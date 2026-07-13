@@ -46,8 +46,8 @@ jobs:
       - name: Run ESLint
         run: pnpm lint -- --ignore-pattern .expo
 
-      - name: Run Expo Doctor
-        run: pnpm dlx expo-doctor@latest
+      - name: Expo Doctor
+        run: pnpm exec expo-doctor
 
       # - name: Check Unused Dependencies
       #   run: pnpm dlx depcheck

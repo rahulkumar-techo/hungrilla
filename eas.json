@@ -1,9 +1,19 @@
 {
-  "cli": {
-    "version": ">= 3.0.0"
-  },
   "build": {
     "prototype": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "autoIncrement": true
+    },
+    "production-apk": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
