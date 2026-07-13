@@ -1,5 +1,4 @@
 import { memo } from "react";
-import Ionicons from "@react-native-vector-icons/ionicons";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { theme } from "@/themes";
@@ -41,11 +40,13 @@ const HighlightedTitle = memo(
     );
   }
 );
+HighlightedTitle.displayName = "HighlightedTitle";
 
 /* ─── Sub-components ─── */
 const ResultImage = memo(({ uri }: { uri: string }) => (
   <Image source={{ uri }} style={styles.image} resizeMode="cover" />
 ));
+ResultImage.displayName = "ResultImage";
 
 /* ─── Main Component ─── */
 function SearchResultItem({
@@ -78,9 +79,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: theme.spacing[3],
-    // paddingHorizontal: theme.spacing[4],
     gap: theme.spacing[4],
-    // backgroundColor: theme.colors.surface.primary,
   },
 
   pressed: {

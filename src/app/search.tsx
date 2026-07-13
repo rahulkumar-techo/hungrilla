@@ -1,4 +1,4 @@
-import { FlatList, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
+import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";

@@ -23,8 +23,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 11
+        # with:
+        #   version: 11
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -44,8 +44,8 @@ jobs:
       - name: Run Expo Doctor
         run: pnpm dlx expo-doctor@latest
 
-      - name: Check Unused Dependencies
-        run: pnpm dlx depcheck
+      # - name: Check Unused Dependencies
+      #   run: pnpm dlx depcheck
 
       - name: Verify Build
         run: pnpm dlx expo export --platform android

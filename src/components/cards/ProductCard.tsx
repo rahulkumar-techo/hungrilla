@@ -45,6 +45,7 @@ const FavoriteButton = memo(
     </Pressable>
   )
 );
+FavoriteButton.displayName = "FavoriteButton";
 
 const AddButton = memo(
   ({ onPress, disabled }: { onPress?: () => void; disabled?: boolean }) => (
@@ -58,6 +59,7 @@ const AddButton = memo(
     </Pressable>
   )
 );
+AddButton.displayName = "AddButton";
 
 const RatingBadge = memo(({ rating }: { rating: number }) => (
   <View style={styles.rating}>
@@ -65,6 +67,7 @@ const RatingBadge = memo(({ rating }: { rating: number }) => (
     <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
   </View>
 ));
+RatingBadge.displayName = "RatingBadge";
 
 /* ─── Main Component ─── */
 function ProductCard({
@@ -73,7 +76,6 @@ function ProductCard({
   restaurant,
   price,
   rating,
-  width = "100%",
   imageHeight = DEFAULT_IMAGE_HEIGHT,
   isFavorite = false,
   disabled = false,
@@ -116,7 +118,6 @@ function ProductCard({
 }
 
 export default memo(ProductCard);
-
 /* ─── Styles ─── */
 const styles = StyleSheet.create({
   card: {
