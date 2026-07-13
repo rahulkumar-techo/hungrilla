@@ -33,6 +33,7 @@
     "@types/react": "~19.2.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.0",
+    "expo-doctor": "^1.20.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -43,6 +44,7 @@
     "lint": "expo lint",
     "check": "./check-quality.sh",
     "check:fix": "./check-quality.sh --fix",
+    "doctor": "expo-doctor",
     "ci": "pnpm typecheck && pnpm lint -- --ignore-pattern .expo && pnpm doctor && pnpm export:android"
   },
   "private": true
