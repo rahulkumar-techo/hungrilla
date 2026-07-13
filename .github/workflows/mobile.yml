@@ -1,0 +1,83 @@
+name: Hungrilla Mobile CI
+
+on:
+  push:
+    branches:
+      - main
+
+   
+  pull_request:
+    branches:
+      - main
+     
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-ci:
+    name: Expo Validation & Quality Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript Check
+        run: npx tsc --noEmit
+
+      - name: Run ESLint
+        run: npm run lint -- --ignore-pattern .expo
+
+      - name: Run Expo Doctor
+        run: npx expo-doctor@latest
+
+      - name: Check Unused Dependencies
+        run: npx depcheck
+
+      - name: Verify Build
+        run: npx expo export --platform android
+
+  eas-build:
+    name: EAS Android Production Build
+    runs-on: ubuntu-latest
+    needs: mobile-ci
+    if: |
+     github.ref == 'refs/heads/main' ||
+     startsWith(github.ref, 'refs/tags/') ||
+     github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Verify Expo Authentication
+        run: eas whoami
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build Android AAB
+        run: eas build --platform android --profile production --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

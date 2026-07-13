@@ -132,6 +132,7 @@ export const typography = {
     bold: "Poppins-Bold",
   },
 
+
   size: {
     xs: 10,
     sm: 12,

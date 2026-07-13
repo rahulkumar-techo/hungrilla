@@ -1,0 +1,164 @@
+# Hungrilla
+
+A modern React Native food delivery app built with Expo SDK 57, Expo Router, and TypeScript.
+
+## Tech Stack
+
+- **Expo SDK** 57
+- **React Native** 0.86.0
+- **Expo Router** ~57.0.4
+- **TypeScript** ~6.0.3
+- **React** 19.2.3
+- **React Native Reanimated** 4.5.0
+- **React Native Gesture Handler** ~2.32.0
+- **React Native Safe Area Context** ~5.7.0
+- **@react-native-vector-icons/ionicons** ^13.1.2
+- **pnpm** (package manager)
+
+## Prerequisites
+
+- Node.js (LTS)
+- pnpm
+- Expo CLI
+- EAS CLI (for builds)
+
+## Installation
+
+```bash
+pnpm install
+```
+
+## Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `pnpm start` | Start Expo dev server |
+| `pnpm android` | Start on Android |
+| `pnpm ios` | Start on iOS |
+| `pnpm web` | Start on Web |
+| `pnpm lint` | Run ESLint |
+| `npx tsc --noEmit` | TypeScript type check |
+| `npx expo-doctor` | Run Expo diagnostics |
+
+## Project Structure
+
+```
+src/
+├── app/
+│   ├── _layout.tsx          # Root layout (font loading + Stack navigator)
+│   ├── search.tsx           # Search screen
+│   └── (tabs)/
+│       ├── _layout.tsx      # Tab navigator (Home, Explore, Cart, Favorites, Profile)
+│       ├── home.tsx         # Home screen with categories, popular products, products list
+│       ├── explore.tsx      # Explore screen
+│       ├── cart.tsx         # Cart screen
+│       ├── favorites.tsx    # Favorites screen
+│       └── profile.tsx      # Profile screen
+├── components/
+│   ├── buttons/
+│   │   ├── Button.tsx       # Primary/secondary/outline/text/danger button variants
+│   │   └── IconButton.tsx   # Icon-only circular button
+│   ├── cards/
+│   │   ├── Card.tsx         # Base card wrapper
+│   │   ├── ProductCard.tsx  # Product card with image, name, price, rating
+│   │   ├── RestaurantCard.tsx
+│   │   ├── OrderCard.tsx
+│   │   ├── PaymentCard.tsx
+│   │   ├── AddressCard.tsx
+│   │   ├── ReviewCard.tsx
+│   │   ├── ProfileCard.tsx
+│   │   └── SearchResultItem.tsx
+│   ├── feedback/
+│   │   ├── EmptyState.tsx   # Empty state with icon, title, description, action
+│   │   ├── ErrorState.tsx   # Error state with retry button
+│   │   ├── FullScreenLoader.tsx
+│   │   ├── Skeleton.tsx     # Animated skeleton loading
+│   │   └── Spinner.tsx      # Loading spinner
+│   ├── layout/
+│   │   ├── Screen.tsx       # Screen wrapper with SafeAreaView + KeyboardAvoidingView
+│   │   ├── Container.tsx
+│   │   ├── Stack.tsx
+│   │   ├── VStack.tsx
+│   │   └── HStack.tsx
+│   ├── sections/
+│   │   ├── PopularProductsSection.tsx  # Horizontal scrolling popular products
+│   │   └── ProductsSection.tsx         # Products by category
+│   ├── sliders/
+│   │   └── CategorySlider.tsx # Horizontal category chips with sticky first item
+│   └── ui/
+│       ├── Header.tsx       # App header with user info, location, notifications
+│       ├── SearchBar.tsx    # Search input with filter and voice actions
+│       └── Chip.tsx         # Category chip/tag component
+├── dummy/
+│   └── popular.ts           # Dummy product data
+└── themes/
+    └── theme.ts             # Design tokens (colors, spacing, typography, shadows, etc.)
+```
+
+## Theming
+
+The app uses a centralized design token system in `src/themes/theme.ts`:
+
+- `colors` — Primary, secondary, success, warning, danger, info, background, surface, text, border, overlay
+- `spacing` — 0-24 scale
+- `radius` — none to full
+- `typography` — Font families, sizes, line heights, weights
+- `shadow` — xs, sm, md, lg elevation presets
+- `layout` — Screen padding, card gap, section gap
+
+## Screens
+
+- **Home** — Header, search bar, sticky category slider, popular products, filtered products
+- **Explore** — Browse and discover
+- **Cart** — Shopping cart
+- **Favorites** — Saved items
+- **Profile** — User profile
+- **Search** — Full search with suggestions, restaurants, and dishes
+
+## CI/CD
+
+### GitHub Actions
+
+| Workflow | File | Triggers |
+|----------|------|----------|
+| Production CI | `.github/workflows/mobile.yml` | Push/PR to `main`, `temp`, `dev` |
+| Dev CI | `.github/workflows/mobile-dev.yml` | Push/PR to `dev`, `temp`, `feature/**`, `fix/**` |
+
+Both workflows run:
+- TypeScript type check
+- ESLint
+- Expo Doctor
+- Dependency check (depcheck)
+- Android export build
+
+Production workflow also builds an Android AAB via EAS.
+
+Dev workflow builds a prototype APK via EAS for internal testing.
+
+### EAS Build
+
+```bash
+# Prototype APK (internal testing)
+eas build --platform android --profile prototype
+
+# Production AAB
+eas build --platform android --profile production
+```
+
+Required secrets:
+- `EXPO_TOKEN` — Expo authentication token
+- `EAS_TOKEN` — EAS authentication token
+
+## Branch Strategy
+
+| Branch | Purpose |
+|--------|---------|
+| `main` | Production-ready code |
+| `temp` | Staging/pre-release |
+| `dev` | Development integration |
+| `feature/*` | Feature branches |
+| `fix/*` | Bug fix branches |
+
+## License
+
+Private
