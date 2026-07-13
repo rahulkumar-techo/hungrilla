@@ -3,7 +3,7 @@ name: Hungrilla Mobile CI - Dev
 on:
   pull_request:
     branches:
-      - main
+      # - main
       - temp
       - dev
   push:
