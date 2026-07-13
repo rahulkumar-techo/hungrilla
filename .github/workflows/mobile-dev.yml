@@ -28,30 +28,32 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
+        with:
+          version: 11
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 24
           cache: pnpm
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
       - name: TypeScript Check
-        run: npx tsc --noEmit
+        run: pnpm tsc --noEmit
 
       - name: Run ESLint
-        run: npm run lint -- --ignore-pattern .expo
+        run: pnpm lint -- --ignore-pattern .expo
 
       - name: Run Expo Doctor
-        run: npx expo-doctor@latest
+        run: pnpm dlx expo-doctor@latest
 
       - name: Check Unused Dependencies
-        run: npx depcheck
+        run: pnpm dlx depcheck
 
       - name: Verify Build
-        run: npx expo export --platform android
+        run: pnpm dlx expo export --platform android
 
   prototype-apk:
     name: Prototype APK Build
@@ -69,11 +71,13 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
+        with:
+          version: 11  # FIXED: was 9
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 24
           cache: pnpm
 
       - name: Install Dependencies
