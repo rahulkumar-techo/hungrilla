@@ -42,7 +42,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "check": "./check-quality.sh",
-    "check:fix": "./check-quality.sh --fix"
+    "check:fix": "./check-quality.sh --fix",
+    "ci": "pnpm typecheck && pnpm lint -- --ignore-pattern .expo && pnpm doctor && pnpm export:android"
   },
   "private": true
 }
