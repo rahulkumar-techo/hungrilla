@@ -40,7 +40,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "check": "./check-quality.sh",
+    "check:fix": "./check-quality.sh --fix"
   },
   "private": true
 }
