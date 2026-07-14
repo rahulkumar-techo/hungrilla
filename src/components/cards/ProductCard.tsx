@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { theme } from "@/themes";
+import { useFavorites } from "@/store/favorites.store";
 import AddToCartButton from "@/components/buttons/AddToCartButton";
 import Card from "./Card";
 
@@ -25,15 +26,29 @@ interface ProductCardProps {
 }
 
 const FavoriteButton = memo(
-  ({ isFavorite, onPress }: { isFavorite: boolean; onPress?: () => void }) => (
-    <Pressable style={styles.favoriteBtn} onPress={onPress} hitSlop={8}>
-      <Ionicons
-        name={isFavorite ? "heart" : "heart-outline"}
-        size={20}
-        color={isFavorite ? theme.colors.favorite : theme.colors.text.primary}
-      />
-    </Pressable>
-  )
+  ({
+    id,
+    isFavorite: isFavoriteProp,
+    onPress,
+  }: {
+    id: string;
+    isFavorite?: boolean;
+    onPress?: () => void;
+  }) => {
+    const favorites = useFavorites();
+    const favorite = isFavoriteProp ?? favorites.isFavorite(id);
+    const handlePress = onPress ?? (() => favorites.toggleFavorite(id));
+
+    return (
+      <Pressable style={styles.favoriteBtn} onPress={handlePress} hitSlop={8}>
+        <Ionicons
+          name={favorite ? "heart" : "heart-outline"}
+          size={20}
+          color={favorite ? theme.colors.favorite : theme.colors.text.primary}
+        />
+      </Pressable>
+    );
+  }
 );
 FavoriteButton.displayName = "FavoriteButton";
 
@@ -46,7 +61,7 @@ function ProductCard({
   price,
   rating,
   imageHeight = 150,
-  isFavorite = false,
+  isFavorite,
   disabled = false,
   onPress,
   onFavoritePress,
@@ -59,7 +74,11 @@ function ProductCard({
           style={[styles.image, { height: imageHeight }]}
           resizeMode="cover"
         />
-        <FavoriteButton isFavorite={isFavorite} onPress={onFavoritePress} />
+        <FavoriteButton
+          id={id}
+          isFavorite={isFavorite}
+          onPress={onFavoritePress}
+        />
       </View>
 
       <View style={styles.content}>

@@ -1,9 +1,12 @@
-// src/store/cart.ts
+// src/store/cart.store.ts
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import storage from "@/lib/storage";
 import { StorageKeys } from "@/lib/storageKeys";
 
+/**
+ * Represents a single item in the cart.
+ */
 export interface CartItem {
   id: string;
   name: string;
@@ -15,12 +18,23 @@ export interface CartItem {
   options?: Record<string, string[]>;
 }
 
+/**
+ * Result of adding an item to the cart.
+ * - `added`: item was not in cart and was added
+ * - `updated`: item already exists and quantity was incremented
+ * - `restaurant_mismatch`: cart contains items from a different restaurant
+ */
 export type AddResult = "added" | "updated" | "restaurant_mismatch";
 
+/**
+ * Cart state interface.
+ */
 interface CartState {
   items: CartItem[];
   restaurantId: string | null;
   restaurantName: string | null;
+  lastAddedItem: CartItem | null;
+  notificationDismissed: boolean;
 
   // Actions
   addItem: (item: Omit<CartItem, "quantity">) => AddResult;
@@ -28,14 +42,25 @@ interface CartState {
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
+  setLastAddedItem: (item: CartItem | null) => void;
+  clearLastAddedItem: () => void;
+  dismissNotification: () => void;
 }
 
+/**
+ * Zustand cart store with persistence.
+ *
+ * Persisted keys: `items`, `restaurantId`, `restaurantName`
+ * Transient keys: `lastAddedItem`, `notificationDismissed`
+ */
 export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
       restaurantId: null,
       restaurantName: null,
+      lastAddedItem: null,
+      notificationDismissed: false,
 
       addItem: (newItem) => {
         const { items, restaurantId } = get();
@@ -51,14 +76,19 @@ export const useCart = create<CartState>()(
             items: items.map((i) =>
               i.id === newItem.id ? { ...i, quantity: i.quantity + 1 } : i
             ),
+            lastAddedItem: { ...existing, quantity: existing.quantity + 1 },
+            notificationDismissed: false,
           });
           return "updated";
         }
 
+        const added = { ...newItem, quantity: 1 };
         set({
-          items: [...items, { ...newItem, quantity: 1 }],
+          items: [...items, added],
           restaurantId: newItem.restaurantId,
           restaurantName: newItem.restaurantName,
+          lastAddedItem: added,
+          notificationDismissed: false,
         });
         return "added";
       },
@@ -101,7 +131,13 @@ export const useCart = create<CartState>()(
           items: [],
           restaurantId: null,
           restaurantName: null,
+          lastAddedItem: null,
+          notificationDismissed: false,
         }),
+
+      setLastAddedItem: (item) => set({ lastAddedItem: item }),
+      clearLastAddedItem: () => set({ lastAddedItem: null }),
+      dismissNotification: () => set({ notificationDismissed: true }),
     }),
     {
       name: StorageKeys.CART,
@@ -115,21 +151,31 @@ export const useCart = create<CartState>()(
   )
 );
 
-// ─── Derived selectors (use these in components) ───
-
+/**
+ * Calculates the total number of items in the cart
+ * by summing up all item quantities.
+ */
 export function getTotalItems(state: CartState): number {
   return state.items.reduce((sum, i) => sum + i.quantity, 0);
 }
 
+/**
+ * Calculates the total price of all items in the cart.
+ */
 export function getTotalPrice(state: CartState): number {
   return state.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 }
 
+/**
+ * Returns the quantity of a specific item in the cart.
+ */
 export function getItemCount(state: CartState, itemId: string): number {
   return state.items.find((i) => i.id === itemId)?.quantity ?? 0;
 }
 
-// Convenience hook for computed values
+/**
+ * Convenience hook that returns cart totals.
+ */
 export function useCartTotals() {
   return useCart((state) => ({
     totalItems: getTotalItems(state),

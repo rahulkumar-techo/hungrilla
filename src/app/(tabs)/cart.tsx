@@ -1,6 +1,7 @@
 // src/app/(tabs)/cart.tsx
 import { FlatList, Text, View, StyleSheet } from "react-native";
 import Screen from "@/components/layout/Screen";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import { useCart, getTotalItems, getTotalPrice } from "@/store/cart.store";
 import CartItemCard from "@/components/cards/CartItemCard";
 
@@ -14,6 +15,7 @@ export default function Cart() {
     if (items.length === 0) {
         return (
             <Screen>
+                <ScreenHeader title="My Cart" />
                 <View style={styles.empty}>
                     <Text style={styles.emptyEmoji}>🛒</Text>
                     <Text style={styles.emptyTitle}>Your cart is empty</Text>
@@ -25,6 +27,7 @@ export default function Cart() {
 
     return (
         <Screen>
+            <ScreenHeader title="My Cart" />
             <FlatList
                 data={items}
                 keyExtractor={(item) => item.id}

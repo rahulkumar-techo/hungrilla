@@ -3,6 +3,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors } from "@/themes";
 import { getTotalItems, useCart } from "@/store/cart.store";
+import CartNotification from "@/components/ui/CartNotification";
+import { View } from "react-native";
 
 
 const TAB_HEIGHT = 64;
@@ -12,9 +14,19 @@ const TAB_HEIGHT = 64;
 export default function TabLayout() {
   const { bottom } = useSafeAreaInsets();
   const totalItems = useCart((s) => getTotalItems(s));
+  const lastAddedItem = useCart((s) => s.lastAddedItem);
+  const notificationDismissed = useCart((s) => s.notificationDismissed);
+  const dismissNotification = useCart((s) => s.dismissNotification);
+
+  const showNotification = totalItems > 0 && !notificationDismissed;
 
   return (
-    <Tabs
+    <View style={{ flex: 1 }}>
+      <CartNotification
+        item={showNotification ? lastAddedItem : null}
+        onClose={dismissNotification}
+      />
+      <Tabs
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
@@ -120,5 +132,6 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    </View>
   );
 }

@@ -12,8 +12,8 @@ interface CartItemCardProps {
   price: number;
   quantity: number;
 
-  onIncrement: () => void;
-  onDecrement: () => void;
+  onIncrement?: () => void;
+  onDecrement?: () => void;
   onRemove?: () => void;
 }
 

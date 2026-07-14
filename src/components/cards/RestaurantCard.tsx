@@ -1,10 +1,12 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useFavorites } from "@/store/favorites.store";
 import Card from "./Card";
 import { theme } from "@/themes";
 
 export interface RestaurantCardProps {
+  id: string;
   image: string;
   name: string;
   cuisine: string;
@@ -21,6 +23,7 @@ export interface RestaurantCardProps {
 }
 
 export default function RestaurantCard({
+  id,
   image,
   name,
   cuisine,
@@ -28,10 +31,14 @@ export default function RestaurantCard({
   deliveryTime,
   deliveryFee,
   distance,
-  isFavorite = false,
+  isFavorite,
   onPress,
   onFavoritePress,
 }: RestaurantCardProps) {
+  const favorites = useFavorites();
+  const favorite = isFavorite ?? favorites.isFavorite(id);
+  const handleFavoritePress = onFavoritePress ?? (() => favorites.toggleFavorite(id));
+
   return (
     <Card
       noPadding
@@ -48,13 +55,13 @@ export default function RestaurantCard({
         <Pressable
           style={styles.favorite}
           hitSlop={8}
-          onPress={onFavoritePress}
+          onPress={handleFavoritePress}
         >
           <Ionicons
-            name={isFavorite ? "heart" : "heart-outline"}
+            name={favorite ? "heart" : "heart-outline"}
             size={20}
             color={
-              isFavorite
+              favorite
                 ? theme.colors.favorite
                 : theme.colors.text.primary
             }
@@ -203,15 +210,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-    delivery: {
-        flexDirection: "row",
-        alignItems: "center",
-    },
+  delivery: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
 
-    deliveryText: {
-        marginLeft: 6,
-        fontFamily: theme.typography.family.medium,
-        fontSize: theme.typography.size.sm,
-        color: theme.colors.primary[500],
-    },
+  deliveryText: {
+    marginLeft: 6,
+    fontFamily: theme.typography.family.medium,
+    fontSize: theme.typography.size.sm,
+    color: theme.colors.primary[500],
+  },
 });

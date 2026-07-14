@@ -13,6 +13,7 @@ type ScreenProps = {
   contentContainerStyle?: StyleProp<ViewStyle>;
   scrollProps?: ScrollViewProps;
    stickyHeaderIndices?: number[];
+  horizontalPadding?: number | boolean;
 };
 
 export default function Screen({
@@ -25,13 +26,20 @@ export default function Screen({
   contentContainerStyle,
   stickyHeaderIndices,
   scrollProps,
+  horizontalPadding,
 }: ScreenProps) {
   // Dynamic wrapper choice 
   const Container = scroll ? ScrollView : View;
 
+  const padding = typeof horizontalPadding === "number"
+    ? horizontalPadding
+    : horizontalPadding === false
+      ? 0
+      : theme.layout.screenPadding;
+
   // Unify default layout styles based on wrapper type
   const containerStyle: StyleProp<ViewStyle> = [
-    { paddingHorizontal: theme.layout.screenPadding },
+    { paddingHorizontal: padding },
     scroll ? { flexGrow: 1 } : { flex: 1 },
     contentContainerStyle,
   ];

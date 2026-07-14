@@ -1,10 +1,10 @@
+import { useState , memo } from "react";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { memo } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
 import { theme } from "@/themes";
 import { useCart } from "@/store/cart.store";
-import { router } from "expo-router";
+import CartAddedModal from "@/components/ui/CartAddedModal";
 
 interface CartItemData {
   id: string;
@@ -21,9 +21,10 @@ interface AddToCartButtonProps {
 
 function AddToCartButton({ item }: AddToCartButtonProps) {
   const { addItem } = useCart();
+  const [modalVisible, setModalVisible] = useState(false);
 
   const handleAdd = () => {
-    addItem({
+    const result = addItem({
       id: item.id,
       name: item.name,
       price: item.price,
@@ -31,15 +32,37 @@ function AddToCartButton({ item }: AddToCartButtonProps) {
       restaurantId: item.restaurantId,
       restaurantName: item.restaurantName,
     });
-
-    router.push("/(tabs)/cart")
-
+    if (result === "added") {
+      useCart.getState().setLastAddedItem({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        image: item.image,
+        restaurantId: item.restaurantId,
+        restaurantName: item.restaurantName,
+        quantity: 1,
+      });
+    } else if (result === "updated") {
+      const current = useCart.getState().items.find((i) => i.id === item.id);
+      if (current) {
+        useCart.getState().setLastAddedItem(current);
+      }
+    }
+    setModalVisible(true);
   };
 
   return (
-    <Pressable style={styles.addBtn} onPress={handleAdd} hitSlop={8}>
-      <Ionicons name="add" size={20} color={theme.colors.white} />
-    </Pressable>
+    <>
+      <Pressable style={styles.addBtn} onPress={handleAdd} hitSlop={8}>
+        <Ionicons name="add" size={20} color={theme.colors.white} />
+      </Pressable>
+
+      <CartAddedModal
+        visible={modalVisible}
+        itemId={item.id}
+        onClose={() => setModalVisible(false)}
+      />
+    </>
   );
 }
 
