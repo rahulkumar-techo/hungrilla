@@ -8,6 +8,12 @@ import CategorySlider from "@/components/sliders/CategorySlider";
 import Header from "@/components/ui/Header";
 import SearchBar from "@/components/ui/SearchBar";
 import { products } from "../../../dummy/popular";
+import { StyleSheet, Text, View } from "react-native";
+import { Button } from "@/components/buttons/Button";
+import FilterModal from "@/components/ui/FilterModal";
+import { FILTERS } from "../../../dummy/filters";
+import { theme } from "@/themes";
+import Chip from "@/components/ui/Chip";
 
 export const categories = [
   { id: "all", name: "🍽️ All" },
@@ -31,6 +37,18 @@ export default function Home() {
       ? products
       : products.filter((item) => item.categoryId === selectedCategory);
 
+  const [showFilters, setShowFilters] = useState(false);
+
+  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
+
+  const toggleFilter = (value: string) => {
+    setSelectedFilters((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value]
+    );
+  };
+
   return (
     <Screen scroll
       stickyHeaderIndices={[2]}
@@ -43,7 +61,50 @@ export default function Home() {
 
       <SearchBar
         onPress={() => router.push("/search")}
-        onFilterPress={() => { }}
+        onFilterPress={() => setShowFilters(true)}
+        filterModal={
+          <FilterModal
+            visible={showFilters}
+            onClose={() => setShowFilters(false)}
+          >
+            {FILTERS.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  {section.title}
+                </Text>
+
+                <View style={styles.chips}>
+                  {section.items.map((item) => (
+                    <Chip
+                      key={item}
+                      label={item}
+                      selected={selectedFilters.includes(item)}
+                      onPress={() => toggleFilter(item)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
+
+            <View style={styles.footer}>
+              <Button
+                title="Reset"
+                variant="outline"
+                // style={{ flex: 1 }}
+                onPress={() => setSelectedFilters([])}
+              />
+
+              <Button
+                title="Apply"
+                // style={{ flex: 1 }}
+                onPress={() => {
+                  setShowFilters(false);
+                  console.log(selectedFilters);
+                }}
+              />
+            </View>
+          </FilterModal>
+        }
       />
 
       <CategorySlider
@@ -66,3 +127,28 @@ export default function Home() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    marginBottom: theme.spacing[5],
+  },
+
+  sectionTitle: {
+    marginBottom: theme.spacing[3],
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: theme.typography.size.lg,
+    color: theme.colors.text.primary,
+  },
+
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing[2],
+  },
+
+  footer: {
+    flexDirection: "row",
+    gap: theme.spacing[3],
+    marginTop: theme.spacing[4],
+  },
+});

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { router } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
 
 import Screen from "@/components/layout/Screen";
 import SearchBar from "@/components/ui/SearchBar";
@@ -9,40 +10,125 @@ import FullScreenMap from "@/features/explores/components/FullScreenMap";
 import RestaurantSection from "@/features/explores/components/RestaurantSection";
 
 import { featuredRestaurants } from "../../../dummy/restaurants";
+import FilterModal from "@/components/ui/FilterModal";
+
+import { FILTERS } from "../../../dummy/filters";
+import { Button } from "@/components/buttons/Button";
+import Chip from "@/components/ui/Chip";
+
+import { theme } from "@/themes";
 
 export default function Explore() {
-  const [mapVisible, setMapVisible] = useState(false);
+    const [mapVisible, setMapVisible] = useState(false);
+    const [showFilters, setShowFilters] = useState(false);
 
-  return (
-    <>
-      <Screen scroll>
-        <SearchBar
-          onPress={() => router.push("/search")}
-          onFilterPress={() => {}}
-        />
+    const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
 
-        <ExploreMap onPress={() => setMapVisible(true)} />
+    const toggleFilter = (value: string) => {
+        setSelectedFilters((prev) =>
+            prev.includes(value)
+                ? prev.filter((item) => item !== value)
+                : [...prev, value]
+        );
+    };
+    return (
+        <>
+            <Screen scroll>
+                <SearchBar
+                    onPress={() => router.push("/search")}
+                    onFilterPress={() => setShowFilters(true)}
+                    filterModal={
+                        <FilterModal
+                            visible={showFilters}
+                            onClose={() => setShowFilters(false)}
+                        >
+                            {FILTERS.map((section) => (
+                                <View key={section.title} style={styles.section}>
+                                    <Text style={styles.sectionTitle}>
+                                        {section.title}
+                                    </Text>
 
-        <RestaurantSection
-          title="Nearby Restaurants"
-          data={featuredRestaurants}
-        />
+                                    <View style={styles.chips}>
+                                        {section.items.map((item) => (
+                                            <Chip
+                                                key={item}
+                                                label={item}
+                                                selected={selectedFilters.includes(item)}
+                                                onPress={() => toggleFilter(item)}
+                                            />
+                                        ))}
+                                    </View>
+                                </View>
+                            ))}
 
-        <RestaurantSection
-          title="Fast Delivery"
-          data={featuredRestaurants}
-        />
+                            <View style={styles.footer}>
+                                <Button
+                                    title="Reset"
+                                    variant="outline"
+                                    // style={{ flex: 1 }}
+                                    onPress={() => setSelectedFilters([])}
+                                />
 
-        <RestaurantSection
-          title="Top Rated"
-          data={featuredRestaurants}
-        />
-      </Screen>
+                                <Button
+                                    title="Apply"
+                                    // style={{ flex: 1 }}
+                                    onPress={() => {
+                                        setShowFilters(false);
+                                        console.log(selectedFilters);
+                                    }}
+                                />
+                            </View>
+                        </FilterModal>
+                    }
+                />
 
-      <FullScreenMap
-        visible={mapVisible}
-        onClose={() => setMapVisible(false)}
-      />
-    </>
-  );
+                <ExploreMap onPress={() => setMapVisible(true)} />
+
+                <RestaurantSection
+                    title="Nearby Restaurants"
+                    data={featuredRestaurants}
+                />
+
+                <RestaurantSection
+                    title="Fast Delivery"
+                    data={featuredRestaurants}
+                />
+
+                <RestaurantSection
+                    title="Top Rated"
+                    data={featuredRestaurants}
+                />
+            </Screen>
+
+            <FullScreenMap
+                visible={mapVisible}
+                onClose={() => setMapVisible(false)}
+            />
+        </>
+    );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    marginBottom: theme.spacing[5],
+  },
+
+  sectionTitle: {
+    marginBottom: theme.spacing[3],
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: theme.typography.size.lg,
+    color: theme.colors.text.primary,
+  },
+
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing[2],
+  },
+
+  footer: {
+    flexDirection: "row",
+    gap: theme.spacing[3],
+    marginTop: theme.spacing[4],
+  },
+});

@@ -9,6 +9,8 @@ type SearchBarProps = {
   onFilterPress?: () => void;
   onVoicePress?: () => void;
   onPress?: () => void;
+  filterModal?: React.ReactNode;
+
 };
 
 export default function SearchBar({
@@ -18,6 +20,7 @@ export default function SearchBar({
   onFilterPress,
   onVoicePress,
   onPress,
+  filterModal
 }: SearchBarProps) {
   const SearchInput = (
     <View style={styles.search}>
@@ -27,15 +30,15 @@ export default function SearchBar({
         color={theme.colors.text.tertiary}
       />
 
-        <TextInput
-          value={value ?? ""}
-          onChangeText={onChangeText ?? (() => {})}
-          placeholder={placeholder}
-          placeholderTextColor={theme.colors.text.tertiary}
-          style={styles.input}
-          returnKeyType="search"
-          editable={!!onChangeText}
-        />
+      <TextInput
+        value={value ?? ""}
+        onChangeText={onChangeText ?? (() => { })}
+        placeholder={placeholder}
+        placeholderTextColor={theme.colors.text.tertiary}
+        style={styles.input}
+        returnKeyType="search"
+        editable={!!onChangeText}
+      />
 
       {onVoicePress && (
         <Pressable onPress={onVoicePress} hitSlop={8}>
@@ -69,6 +72,7 @@ export default function SearchBar({
           color={theme.colors.white}
         />
       </Pressable>
+      {filterModal}
     </View>
   );
 }
