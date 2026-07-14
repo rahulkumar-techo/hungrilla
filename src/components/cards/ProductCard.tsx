@@ -1,45 +1,35 @@
+// src/components/ProductCard.tsx
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { memo } from "react";
-import { DimensionValue, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { theme } from "@/themes";
+import AddToCartButton from "@/components/buttons/AddToCartButton";
 import Card from "./Card";
 
-/* ─── Types ─── */
-export interface ProductCardProps {
+interface ProductCardProps {
   id: string;
   image: string;
   name: string;
   restaurant: string;
+  restaurantId: string;
   price: number;
   rating: number;
-  width?: DimensionValue;
+
   imageHeight?: number;
   isFavorite?: boolean;
   disabled?: boolean;
+
   onPress?: () => void;
   onFavoritePress?: () => void;
-  onAddPress?: () => void;
 }
 
-/* ─── Constants ─── */
-const DEFAULT_IMAGE_HEIGHT = 150;
-const ICON_SIZE = 20;
-const BUTTON_SIZE = 36;
-const ADD_BUTTON_SIZE = 34;
-
-/* ─── Sub-components ─── */
 const FavoriteButton = memo(
-  ({ isFavorite, onPress, disabled }: { isFavorite: boolean; onPress?: () => void; disabled?: boolean }) => (
-    <Pressable
-      style={styles.favoriteButton}
-      onPress={onPress}
-      hitSlop={8}
-      disabled={disabled}
-    >
+  ({ isFavorite, onPress }: { isFavorite: boolean; onPress?: () => void }) => (
+    <Pressable style={styles.favoriteBtn} onPress={onPress} hitSlop={8}>
       <Ionicons
         name={isFavorite ? "heart" : "heart-outline"}
-        size={ICON_SIZE}
+        size={20}
         color={isFavorite ? theme.colors.favorite : theme.colors.text.primary}
       />
     </Pressable>
@@ -47,69 +37,53 @@ const FavoriteButton = memo(
 );
 FavoriteButton.displayName = "FavoriteButton";
 
-const AddButton = memo(
-  ({ onPress, disabled }: { onPress?: () => void; disabled?: boolean }) => (
-    <Pressable
-      style={styles.addButton}
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={8}
-    >
-      <Ionicons name="add" size={ICON_SIZE} color={theme.colors.white} />
-    </Pressable>
-  )
-);
-AddButton.displayName = "AddButton";
-
-const RatingBadge = memo(({ rating }: { rating: number }) => (
-  <View style={styles.rating}>
-    <Ionicons name="star" size={14} color={theme.colors.rating} />
-    <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
-  </View>
-));
-RatingBadge.displayName = "RatingBadge";
-
-/* ─── Main Component ─── */
 function ProductCard({
+  id,
   image,
   name,
   restaurant,
+  restaurantId,
   price,
   rating,
-  imageHeight = DEFAULT_IMAGE_HEIGHT,
+  imageHeight = 150,
   isFavorite = false,
   disabled = false,
   onPress,
   onFavoritePress,
-  onAddPress,
 }: ProductCardProps) {
   return (
     <Card noPadding disabled={disabled} onPress={onPress}>
-      {/* Image with Favorite */}
-      <View style={styles.imageContainer}>
+      <View style={styles.imageWrap}>
         <Image
           source={{ uri: image }}
           style={[styles.image, { height: imageHeight }]}
           resizeMode="cover"
         />
-        <FavoriteButton
-          isFavorite={isFavorite}
-          onPress={onFavoritePress}
-          disabled={disabled}
-        />
+        <FavoriteButton isFavorite={isFavorite} onPress={onFavoritePress} />
       </View>
 
-      {/* Content */}
       <View style={styles.content}>
         <Text numberOfLines={1} style={styles.name}>{name}</Text>
         <Text numberOfLines={1} style={styles.restaurant}>{restaurant}</Text>
 
         <View style={styles.footer}>
-          <RatingBadge rating={rating} />
+          <View style={styles.rating}>
+            <Ionicons name="star" size={14} color={theme.colors.rating} />
+            <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+          </View>
 
           <View style={styles.actions}>
             <Text style={styles.price}>₹{price}</Text>
-            <AddButton onPress={onAddPress} disabled={disabled} />
+            <AddToCartButton
+              item={{
+                id,
+                name,
+                price,
+                image,
+                restaurantId,
+                restaurantName: restaurant,
+              }}
+            />
           </View>
         </View>
       </View>
@@ -118,13 +92,9 @@ function ProductCard({
 }
 
 export default memo(ProductCard);
-/* ─── Styles ─── */
-const styles = StyleSheet.create({
-  card: {
-    overflow: "hidden",
-  },
 
-  imageContainer: {
+const styles = StyleSheet.create({
+  imageWrap: {
     position: "relative",
   },
 
@@ -132,12 +102,12 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 
-  favoriteButton: {
+  favoriteBtn: {
     position: "absolute",
     top: theme.spacing[3],
     right: theme.spacing[3],
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
+    width: 36,
+    height: 36,
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.white,
     alignItems: "center",
@@ -191,14 +161,5 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.bold,
     fontSize: theme.typography.size.lg,
     color: theme.colors.primary[500],
-  },
-
-  addButton: {
-    width: ADD_BUTTON_SIZE,
-    height: ADD_BUTTON_SIZE,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primary[500],
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

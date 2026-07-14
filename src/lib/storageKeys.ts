@@ -1,0 +1,12 @@
+// src/lib/storageKeys.ts
+export const StorageKeys = {
+  USER: "@app:user",
+  TOKEN: "@app:token",
+  CART: "@app:cart",
+  ONBOARDING: "@app:onboarding_seen",
+  THEME: "@app:theme",
+  LANGUAGE: "@app:language",
+  RECENT_SEARCHES: "@app:recent_searches",
+} as const;
+
+export type StorageKey = (typeof StorageKeys)[keyof typeof StorageKeys];

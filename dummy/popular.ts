@@ -1,8 +1,12 @@
-import { ProductCardProps } from "@/components/cards/ProductCard";
-
 /* ─── Types ─── */
-export interface Product extends ProductCardProps {
+export interface Product {
+  id: string;
   categoryId: string;
+  image: string;
+  name: string;
+  restaurant: string;
+  price: number;
+  rating: number;
 }
 
 /* ─── Data ─── */

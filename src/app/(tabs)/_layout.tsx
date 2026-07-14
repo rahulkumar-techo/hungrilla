@@ -2,11 +2,16 @@ import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors } from "@/themes";
+import { getTotalItems, useCart } from "@/store/cart.store";
+
 
 const TAB_HEIGHT = 64;
 
+
+
 export default function TabLayout() {
   const { bottom } = useSafeAreaInsets();
+  const totalItems = useCart((s) => getTotalItems(s));
 
   return (
     <Tabs
@@ -70,6 +75,13 @@ export default function TabLayout() {
         name="cart"
         options={{
           title: "Cart",
+          tabBarBadge: totalItems > 0 ? totalItems : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: "#FF6B35",
+            color: "#fff",
+            fontSize: 12,
+            fontWeight: "600",
+          },
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? "cart" : "cart-outline"}
