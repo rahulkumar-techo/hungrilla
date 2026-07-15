@@ -171,3 +171,11 @@ Required secrets:
 ## License
 
 Private
+
+<!--
+ pnpm install --node-linker=hoisted --symlink=false 
+mklink /J C:\h E:\hungrilla
+cd C:\h
+npx expo run:android
+
+-->

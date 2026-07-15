@@ -2,9 +2,7 @@
   "name": "hungrilla",
   "main": "expo-router/entry",
   "version": "1.0.0",
-  "packageManager": "pnpm@11.11.0",
   "dependencies": {
-    "@expo/ui": "~57.0.4",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-vector-icons/ionicons": "^13.1.2",
     "expo": "~57.0.4",
@@ -28,7 +26,7 @@
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "4.25.2",
     "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.0",
+    "react-native-worklets": "0.10.2",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
@@ -43,18 +41,27 @@
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.10"
   },
+
+
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
+
+    "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "check": "./check-quality.sh",
-    "check:fix": "./check-quality.sh --fix",
     "doctor": "expo-doctor",
+
+    "export": "expo export",
+    "export:android": "expo export --platform android",
+
     "test": "vitest run",
     "test:watch": "vitest",
-    "ci": "pnpm typecheck && pnpm lint -- --ignore-pattern .expo && pnpm doctor && pnpm export:android"
+
+    "ci": "tsc --noEmit && expo lint -- --ignore-pattern .expo && expo-doctor && expo export --platform android"
   },
+
+
   "private": true
 }
