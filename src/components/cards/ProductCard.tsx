@@ -8,12 +8,12 @@ import { useFavorites } from "@/store/favorites.store";
 import AddToCartButton from "@/components/buttons/AddToCartButton";
 import Card from "./Card";
 
-interface ProductCardProps {
+export interface ProductCardProps {
   id: string;
   image: string;
   name: string;
   restaurant: string;
-  restaurantId: string;
+  restaurantId?: string;
   price: number;
   rating: number;
 
@@ -57,7 +57,7 @@ function ProductCard({
   image,
   name,
   restaurant,
-  restaurantId,
+  restaurantId = "",
   price,
   rating,
   imageHeight = 150,

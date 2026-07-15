@@ -1,6 +1,12 @@
 # Hungrilla
 
+
+
 A modern React Native food delivery app built with Expo SDK 57, Expo Router, and TypeScript.
+
+## Hungrilla App flow :
+
+![UserDashboard](./assets\flow-doc/hungrilla-app-flow.png)
 
 ## Tech Stack
 
@@ -158,6 +164,9 @@ Required secrets:
 | `dev` | Development integration |
 | `feature/*` | Feature branches |
 | `fix/*` | Bug fix branches |
+
+
+
 
 ## License
 

@@ -99,7 +99,7 @@ const storage = {
     try {
       const keys = await AsyncStorage.getAllKeys();
       markNativeStatus(true);
-      return keys;
+      return [...keys];
     } catch (error) {
       markNativeStatus(false);
       console.warn("[storage] native getAllKeys failed:", error);

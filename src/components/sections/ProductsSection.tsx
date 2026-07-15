@@ -28,7 +28,6 @@ export default function ProductsSection({
         isFavorite={item.isFavorite}
         onPress={item.onPress}
         onFavoritePress={item.onFavoritePress}
-        onAddPress={item.onAddPress}
       />
     </View>
   );
