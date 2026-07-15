@@ -32,32 +32,26 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Enable Corepack
-        run: corepack enable
+          cache: npm
 
       - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: TypeScript Check
-        run: pnpm tsc --noEmit
+        run: npx tsc --noEmit
 
       - name: Run ESLint
-        run: pnpm lint -- --ignore-pattern .expo
+        run: npm run lint -- --ignore-pattern .expo
 
       - name: Expo Doctor
-        run: pnpm exec expo-doctor
+        run: npx expo-doctor
 
       - name: Verify Android Export
-        run: pnpm exec expo export --platform android
+        run: npx expo export --platform android
 
   prototype-apk:
     name: EAS Android Prototype APK
@@ -75,20 +69,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Enable Corepack
-        run: corepack enable
+          cache: npm
 
       - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Install EAS CLI
         run: npm install -g eas-cli
