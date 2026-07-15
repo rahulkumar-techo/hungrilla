@@ -1,4 +1,4 @@
-import { FlatList } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 
 import HelpSupportCard from "@/features/profile/components/HelpSupportCard";
 import Screen from '@/components/layout/Screen'
@@ -9,7 +9,7 @@ const Help = () => {
     return (
         <Screen>
             <ScreenHeader title="Help & Support" />
-            <FlatList
+            <FlashList
                 data={HELP_SUPPORT}
                 keyExtractor={(item) => item.id}
                 showsVerticalScrollIndicator={false}

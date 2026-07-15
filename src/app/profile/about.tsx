@@ -1,4 +1,4 @@
-import { FlatList } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/features/profile/components/ScreenHeader";
@@ -10,7 +10,7 @@ export default function AboutScreen() {
   return (
     <Screen>
       <ScreenHeader title="About" />
-      <FlatList
+      <FlashList
         data={ABOUT_ITEMS}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}

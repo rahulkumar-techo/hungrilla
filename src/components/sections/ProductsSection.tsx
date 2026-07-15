@@ -1,4 +1,5 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 
 import ProductCard, { ProductCardProps } from "@/components/cards/ProductCard";
 import { theme } from "@/themes";
@@ -9,15 +10,20 @@ interface Props {
   products: ProductCardProps[];
   onSeeAll?: () => void;
 }
-
+const GAP = theme.layout.cardGap;
 /* ─── Component ─── */
 export default function ProductsSection({
   title,
   products,
   onSeeAll,
 }: Props) {
-  const renderItem = ({ item }: { item: ProductCardProps }) => (
-    <View style={styles.item}>
+  const renderItem = ({ item ,index}: { item: ProductCardProps,index:number }) => (
+    <View  style={[
+      styles.item,
+      index % 2 === 0
+        ? { marginRight: GAP / 2 } // left column
+        : { marginLeft: GAP / 2 }, // right column
+    ]}>
       <ProductCard
         id={item.id}
         image={item.image}
@@ -48,14 +54,16 @@ export default function ProductsSection({
       </View>
 
       {/* Grid */}
-      <FlatList
+      <FlashList
         data={products}
         numColumns={2}
         scrollEnabled={false}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.content}
-        columnWrapperStyle={styles.row}
         renderItem={renderItem}
+        overrideItemLayout={(layout) => {
+          layout.span = 1;
+        }}
       />
     </View>
   );
@@ -72,7 +80,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: theme.spacing[4],
-    paddingHorizontal: theme.layout.screenPadding,
+    // paddingHorizontal: theme.layout.screenPadding,
   },
 
   title: {
@@ -87,15 +95,18 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    gap: theme.layout.cardGap,
+    // paddingHorizontal: theme.layout.cardGap / 2,
+    paddingTop: theme.layout.cardGap / 2,
     paddingBottom: theme.spacing[6],
+
   },
 
   row: {
-    gap: theme.layout.cardGap,
+    gap: theme.layout.cardGap, // Horizontal gap between columns
   },
 
   item: {
     flex: 1,
+    marginBottom: theme.layout.cardGap, // Vertical gap
   },
 });

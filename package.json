@@ -2,9 +2,22 @@
   "name": "hungrilla",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "expo": {
+    "install": {
+      "exclude": [
+        "@shopify/flash-list"
+      ]
+    }
+  },
+    "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix"
+    ]
+  },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-vector-icons/ionicons": "^13.1.2",
+    "@shopify/flash-list": "^2.3.2",
     "expo": "~57.0.4",
     "expo-constants": "~57.0.5",
     "expo-device": "~57.0.1",
@@ -37,33 +50,27 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.0",
     "expo-doctor": "^1.20.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.8",
     "react-test-renderer": "19.2.3",
     "typescript": "~6.0.3",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.10"
   },
-
-
-
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "doctor": "expo-doctor",
-
     "export": "expo export",
     "export:android": "expo export --platform android",
-
     "test": "vitest run",
     "test:watch": "vitest",
-
-    "ci": "tsc --noEmit && expo lint -- --ignore-pattern .expo && expo-doctor && expo export --platform android"
+    "ci": "tsc --noEmit && expo lint -- --ignore-pattern .expo && expo-doctor && expo export --platform android",
+    "prepare": "husky"
   },
-
-
   "private": true
 }

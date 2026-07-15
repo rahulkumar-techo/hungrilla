@@ -1,4 +1,5 @@
-import { FlatList, StyleSheet, TextStyle, Text, View } from "react-native";
+import { StyleSheet, TextStyle, Text, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 
 import ProductCard, { ProductCardProps } from "@/components/cards/ProductCard";
 import { theme } from "@/themes";
@@ -9,11 +10,13 @@ interface Props {
 }
 
 export default function RestaurantSection({ title, data }: Props) {
+
+
     return (
         <View style={styles.container}>
             <Text style={styles.title}>{title}</Text>
 
-            <FlatList
+            <FlashList
                 horizontal
                 data={data}
                 keyExtractor={(item) => item.id}
@@ -27,6 +30,9 @@ export default function RestaurantSection({ title, data }: Props) {
                         rating={item.rating}
                     />
                 )}
+                ItemSeparatorComponent={() => (
+                    <View style={{ width: theme.layout.cardGap }} />
+                )}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.list}
             />
@@ -38,13 +44,18 @@ const styles = StyleSheet.create({
     container: {
         marginTop: theme.spacing[7],
     },
+
     title: {
         fontSize: theme.typography.size.xl,
         fontWeight: theme.typography.weight.semiBold as TextStyle["fontWeight"],
         marginBottom: theme.spacing[3],
     },
+
     list: {
-        gap: theme.layout.cardGap,
         paddingRight: theme.layout.screenPadding,
+    },
+
+    item: {
+        // Empty unless you need additional styling
     },
 });

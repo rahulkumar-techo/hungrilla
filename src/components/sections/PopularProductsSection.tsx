@@ -1,12 +1,11 @@
 import { memo } from "react";
 import {
-    FlatList,
-    ListRenderItem,
     Pressable,
     StyleSheet,
     Text,
     View,
 } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 
 import ProductCard, { ProductCardProps } from "@/components/cards/ProductCard";
 import { theme } from "@/themes";
@@ -16,14 +15,19 @@ interface PopularProductsSectionProps {
   products: ProductCardProps[];
   onSeeAll?: () => void;
 }
-
+const GAP = theme.layout.cardGap;
 function PopularProductsSection({
   title = "Popular Near You",
   products,
   onSeeAll,
 }: PopularProductsSectionProps) {
-  const renderItem: ListRenderItem<ProductCardProps> = ({ item }) => (
-    <View style={styles.item}>
+  const renderItem = ({ item ,index}: { item: ProductCardProps ,index:number}) => (
+    <View  style={[
+      styles.item,
+      index % 2 === 0
+        ? { marginRight: GAP / 2 } // left column
+        : { marginLeft: GAP / 2 }, // right column
+    ]}>
       <ProductCard {...item} />
     </View>
   );
@@ -40,7 +44,7 @@ function PopularProductsSection({
         )}
       </View>
 
-      <FlatList
+      <FlashList
         data={products}
         horizontal
         scrollEnabled
@@ -65,7 +69,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: theme.spacing[4],
-    paddingHorizontal: theme.layout.screenPadding,
   },
 
   title: {
@@ -81,7 +84,7 @@ const styles = StyleSheet.create({
 
   content: {
     paddingBottom: theme.spacing[6],
-    gap: theme.layout.cardGap,
+
   },
 
   item: {

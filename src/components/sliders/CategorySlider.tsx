@@ -1,4 +1,5 @@
-import { FlatList, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import Chip from "../ui/Chip";
 import { theme } from "@/themes";
 
@@ -19,7 +20,7 @@ export default function CategorySlider({
   onSelect,
 }: CategorySliderProps) {
   return (
-    <FlatList
+    <FlashList
       horizontal
       data={data}
       keyExtractor={(item) => item.id}

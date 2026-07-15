@@ -1,5 +1,6 @@
 // src/app/(tabs)/cart.tsx
-import { FlatList, Pressable, Text, View, StyleSheet } from "react-native";
+import { Pressable, Text, View, StyleSheet } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -50,7 +51,7 @@ export default function Cart() {
     <Screen>
       <ScreenHeader title="My Cart" />
 
-      <FlatList
+      <FlashList
         data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
