@@ -2,19 +2,37 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
- * AsyncStorage v3 throws an `AsyncStorageError` ("Native module is null")
- * whenever the native module isn't linked in the running build (e.g. a dev
- * build that wasn't rebuilt after installing the package). Those rejections
- * surface as unhandled promise errors and crash the app.
+ * AsyncStorage throws ("Native module is null") when the native module isn't
+ * linked in the running build (e.g. a dev build that wasn't rebuilt after
+ * installing the package). Those rejections surface as unhandled promise
+ * errors and can crash the app.
  *
- * To stay resilient we keep an in-memory map and, on every operation, try the
- * native layer first and silently fall back to memory when it's unavailable.
- * The app keeps working and persistence is restored automatically once the
- * native module is present again (after a rebuild).
+ * To stay resilient we keep an in-memory `Map` and, on every operation, try
+ * the native layer first and silently fall back to memory when it's
+ * unavailable. The app keeps working and persistence is restored
+ * automatically once the native module is present again (after a rebuild).
+ *
+ * Logging policy:
+ * - In tests (`NODE_ENV === "test"` / Vitest) we stay silent. AsyncStorage
+ *   is mocked in tests, so the native module being "unavailable" is
+ *   expected, not an error — we must not spam the console.
+ * - In `development` and `production` we still `warn`, so genuine native
+ *   failures remain visible and are never hidden.
  */
 const memoryStore = new Map<string, string>();
 
 let nativeUsable: boolean | null = null;
+
+const isTest = (): boolean => {
+  if (typeof process === "undefined") return false;
+  const env = process.env ?? {};
+  return env.NODE_ENV === "test" || env.VITEST === "true";
+};
+
+function warn(...args: unknown[]): void {
+  if (isTest()) return;
+  console.warn("[storage]", ...args);
+}
 
 function markNativeStatus(ok: boolean) {
   nativeUsable = ok;
@@ -27,7 +45,7 @@ async function nativeGet(key: string): Promise<string | null> {
     return value;
   } catch (error) {
     markNativeStatus(false);
-    console.warn(`[storage] native get failed for "${key}", using memory:`, error);
+    warn(`native get failed for "${key}", using memory:`, error);
     return memoryStore.get(key) ?? null;
   }
 }
@@ -39,7 +57,7 @@ async function nativeSet(key: string, value: string): Promise<void> {
     markNativeStatus(true);
   } catch (error) {
     markNativeStatus(false);
-    console.warn(`[storage] native set failed for "${key}", using memory:`, error);
+    warn(`native set failed for "${key}", using memory:`, error);
   }
 }
 
@@ -50,7 +68,7 @@ async function nativeRemove(key: string): Promise<void> {
     markNativeStatus(true);
   } catch (error) {
     markNativeStatus(false);
-    console.warn(`[storage] native remove failed for "${key}", using memory:`, error);
+    warn(`native remove failed for "${key}", using memory:`, error);
   }
 }
 
@@ -85,7 +103,7 @@ const storage = {
       markNativeStatus(true);
     } catch (error) {
       markNativeStatus(false);
-      console.warn("[storage] native clearAll failed:", error);
+      warn("native clearAll failed:", error);
     }
   },
 
@@ -102,7 +120,7 @@ const storage = {
       return [...keys];
     } catch (error) {
       markNativeStatus(false);
-      console.warn("[storage] native getAllKeys failed:", error);
+      warn("native getAllKeys failed:", error);
       return Array.from(memoryStore.keys());
     }
   },

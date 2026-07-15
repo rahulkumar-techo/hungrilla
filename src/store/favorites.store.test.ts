@@ -1,13 +1,27 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useFavorites, getFavoritesCount } from "./favorites.store";
 
-vi.mock("@react-native-async-storage/async-storage", () => ({
-  default: {
-    getItem: () => Promise.reject(new Error("Native module not available")),
-    setItem: () => Promise.reject(new Error("Native module not available")),
-    removeItem: () => Promise.reject(new Error("Native module not available")),
-  },
-}));
+vi.mock("@react-native-async-storage/async-storage", () => {
+  const store = new Map<string, string>();
+  return {
+    default: {
+      getItem: (key: string) => Promise.resolve(store.get(key) ?? null),
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+        return Promise.resolve();
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+        return Promise.resolve();
+      },
+      getAllKeys: () => Promise.resolve(Array.from(store.keys())),
+      clear: () => {
+        store.clear();
+        return Promise.resolve();
+      },
+    },
+  };
+});
 
 beforeEach(() => {
   useFavorites.setState({
