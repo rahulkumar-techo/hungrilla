@@ -59,6 +59,7 @@ const profile = useUserStore((state) => state.profile);
         userName={profile?.fullName??""}
         location="Darbhanga, Bihar"
         notificationCount={20}
+        onNotificationPress={()=>router.push("/notifications")}
       />
 
       <SearchBar

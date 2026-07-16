@@ -35,6 +35,7 @@ export default function Card({
 }: CardProps) {
   const outerStyle: ViewStyle[] = [
     {
+      width: "100%",           // <-- default width so Card never relies solely on caller
       borderRadius: radius,
       overflow: "hidden",
     },
