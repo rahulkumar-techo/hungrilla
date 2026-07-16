@@ -2,6 +2,11 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    "plugins": [
+      {
+        "name": "expo-router/routes"
+      }
+    ],
     "paths": {
       "@/*": [
         "./src/*"
