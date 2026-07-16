@@ -1,5 +1,6 @@
-import { StyleSheet, TextStyle, Text, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
+import { memo } from "react";
+import { StyleSheet, Text, TextStyle, View } from "react-native";
+import { FlashList, ListRenderItem } from "@shopify/flash-list";
 
 import ProductCard, { ProductCardProps } from "@/components/cards/ProductCard";
 import { theme } from "@/themes";
@@ -9,9 +10,25 @@ interface Props {
     data: ProductCardProps[];
 }
 
-export default function RestaurantSection({ title, data }: Props) {
+const Separator = memo(function Separator() {
+    return <View style={{ width: theme.layout.cardGap }} />;
+});
+Separator.displayName = "RestaurantSectionSeparator";
 
+const renderItem: ListRenderItem<ProductCardProps> = ({ item }) => (
+    <View style={styles.item}>
+        <ProductCard
+            id={item.id}
+            image={item.image}
+            name={item.name}
+            restaurant={item.restaurant}
+            price={item.price}
+            rating={item.rating}
+        />
+    </View>
+);
 
+function RestaurantSection({ title, data }: Props) {
     return (
         <View style={styles.container}>
             <Text style={styles.title}>{title}</Text>
@@ -20,25 +37,16 @@ export default function RestaurantSection({ title, data }: Props) {
                 horizontal
                 data={data}
                 keyExtractor={(item) => item.id}
-                renderItem={({ item }) => (
-                    <ProductCard
-                        id={item.id}
-                        image={item.image}
-                        name={item.name}
-                        restaurant={item.restaurant}
-                        price={item.price}
-                        rating={item.rating}
-                    />
-                )}
-                ItemSeparatorComponent={() => (
-                    <View style={{ width: theme.layout.cardGap }} />
-                )}
+                renderItem={renderItem}
+                ItemSeparatorComponent={Separator}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.list}
             />
         </View>
     );
 }
+
+export default memo(RestaurantSection);
 
 const styles = StyleSheet.create({
     container: {
@@ -56,6 +64,6 @@ const styles = StyleSheet.create({
     },
 
     item: {
-        // Empty unless you need additional styling
+        width: 180,
     },
 });
