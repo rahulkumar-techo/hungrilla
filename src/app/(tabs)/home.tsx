@@ -14,6 +14,7 @@ import FilterModal from "@/components/ui/FilterModal";
 import { FILTERS } from "../../../dummy/filters";
 import { theme } from "@/themes";
 import Chip from "@/components/ui/Chip";
+import { useUserStore } from "@/store/user.store";
 
 export const categories = [
   { id: "all", name: "🍽️ All" },
@@ -48,13 +49,14 @@ export default function Home() {
         : [...prev, value]
     );
   };
+const profile = useUserStore((state) => state.profile);
 
   return (
     <Screen scroll
       stickyHeaderIndices={[2]}
     >
       <Header
-        userName="Abhay Kumar"
+        userName={profile?.fullName??""}
         location="Darbhanga, Bihar"
         notificationCount={20}
       />

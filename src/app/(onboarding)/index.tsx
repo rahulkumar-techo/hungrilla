@@ -5,7 +5,6 @@ import {
   Dimensions,
   FlatList,
   Image,
-  ImageSourcePropType,
   ListRenderItemInfo,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -124,7 +123,7 @@ export default function OnboardingScreen() {
     }
 
     useUserStore.getState().completeOnboarding();
-    router.replace('/home');
+    router.replace("/(auth)/login");
   }, [currentIndex, isLastPage, router, scrollToIndex]);
 
   const handlePressIn = useCallback(() => {
