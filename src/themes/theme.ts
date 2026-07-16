@@ -268,7 +268,7 @@ export const zIndex = {
 };
 
 export const layout = {
-  screenPadding: 8,
+  screenPadding: 10,
   cardGap: 10,
   sectionGap: 24,
   maxWidth: 600,

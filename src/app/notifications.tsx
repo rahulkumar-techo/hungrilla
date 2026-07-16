@@ -1,46 +1,64 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
-import Screen from '@/components/layout/Screen'
-import NotificationCard from '@/components/cards/NotificationsCard'
+import React, { useCallback } from 'react';
+import { View } from 'react-native';
+import { FlashList, ListRenderItem } from '@shopify/flash-list';
 
-const notifications = () => {
+import Screen from '@/components/layout/Screen';
+import NotificationHeader from '@/features/notification/components/NotificationHeader';
+import NotificationsCard from '@/features/notification/components/NotificationsCard';
+import { Notification, notifications } from '../../dummy/notifications';
+import { theme } from '@/themes';
+
+import Animated, {
+    FadeInDown,
+    LinearTransition,
+} from 'react-native-reanimated';
+
+
+const Separator = () => (
+    <View style={{ height: theme.layout.cardGap }} />
+);
+
+const NotificationsScreen = () => {
+    const renderItem = useCallback<ListRenderItem<Notification>>(
+        ({ item, index }) => (
+            <Animated.View
+                entering={FadeInDown.delay(index * 60)
+                    .duration(400)
+                    .springify()}
+                layout={LinearTransition.springify()}
+            >
+                <NotificationsCard
+                    title={item.title}
+                    description={item.description}
+                    time={item.time}
+                    unread={item.unread}
+                    icon={item.icon}
+                />
+            </Animated.View>
+        ),
+        []
+    );
+
     return (
-        <Screen scroll>
-            <NotificationCard
-                title="Order Accepted"
-                description="Pizza Palace has accepted your order and started preparing it."
-                time="2 min ago"
-                unread
-                icon="restaurant-outline"
-            />
+        <Screen>
+            <Animated.View
+                entering={FadeInDown.duration(500)}
+            >
+                <NotificationHeader />
 
-            <NotificationCard
-                title="Driver Arriving"
-                description="Rahul is arriving in 3 minutes."
-                time="5 min ago"
-                icon="bicycle-outline"
-            />
-
-            <NotificationCard
-                title="New Orders"
-                description="You received a new order #HG2458."
-                time="Just now"
-                unread
-                icon="receipt-outline"
-            />
-
-            
-
-            <NotificationCard
-                title="Payment Received"
-                description="₹845 has been credited to your wallet."
-                time="1 hour ago"
-                icon="wallet-outline"
+            </Animated.View>
+            <FlashList
+                data={notifications}
+                renderItem={renderItem}
+                keyExtractor={(item) => item.id}
+                ItemSeparatorComponent={Separator}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{
+                    paddingBottom: theme.spacing[6],
+                }}
             />
         </Screen>
-    )
-}
+    );
+};
 
-export default notifications
-
-const styles = StyleSheet.create({})
+export default NotificationsScreen;

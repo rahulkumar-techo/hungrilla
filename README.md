@@ -166,7 +166,60 @@ Required secrets:
 | `fix/*` | Bug fix branches |
 
 
+```
+Login
+   │
+   ▼
+Verify OTP
+   │
+   ▼
+GET /auth/me
+   │
+   ▼
+role
+├── CUSTOMER
+│      └── /(tabs)
+│
+├── RESTAURANT_OWNER
+│      └── /(restaurant)
+│
+├── DELIVERY_PARTNER
+│      └── /(driver)
+│
+└── ADMIN
+       └── /(admin)
 
+```
+## Router file stru
+```md
+app/
+│
+├── (auth)
+│
+├── (tabs)              // Customer
+│   ├── home
+│   ├── search
+│   ├── cart
+│   ├── profile
+│   └── ...
+│
+├── (restaurant)
+│   ├── dashboard
+│   ├── orders
+│   ├── menu
+│   ├── analytics
+│   ├── earnings
+│   └── profile
+│
+├── (driver)
+│   ├── home
+│   ├── active-order
+│   ├── earnings
+│   ├── history
+│   └── profile
+│
+└── (admin)
+```
 
 ## License
 
@@ -177,5 +230,25 @@ Private
 mklink /J C:\h E:\hungrilla
 cd C:\h
 npx expo run:android
+
+
+
+switch (user.role) {
+  case 'CUSTOMER':
+    router.replace('/(tabs)');
+    break;
+
+  case 'RESTAURANT_OWNER':
+    router.replace('/(restaurant)');
+    break;
+
+  case 'DELIVERY_PARTNER':
+    router.replace('/(driver)');
+    break;
+
+  case 'ADMIN':
+    router.replace('/(admin)');
+    break;
+}
 
 -->
