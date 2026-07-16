@@ -251,4 +251,17 @@ switch (user.role) {
     break;
 }
 
+
+Invoice.tsx
+        ↓
+Generate HTML from the same order data
+        ↓
+expo-print
+        ↓
+PDF
+        ↓
+expo-sharing
+        ↓
+Download / Share
+
 -->
