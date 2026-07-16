@@ -110,7 +110,9 @@ export const buildInvoice = (order: HistoricalOrder): Invoice => {
     : normalizedPayment.toUpperCase();
 
   return {
+    id: order.id,
     date: order.orderDate.split('•')[0].trim(),
+    time: order.orderDate.split('•')[1]?.trim(),
     orderNumber: order.orderNumber,
     paymentMethod: paymentMethodLabel,
     customer: {
@@ -118,14 +120,12 @@ export const buildInvoice = (order: HistoricalOrder): Invoice => {
       phone: 'N/A',
       address: order.deliveryAddress,
     },
-    // Map data definitions cleanly onto the useInvoiceGenerator interface rules
     items: order.items.map((item): InvoiceItem => ({
       id: item.id,
       name: item.name,
       quantity: item.quantity,
       amount: item.price * item.quantity,
-      // Pass image downwards if your HTML templates can render <img src="" /> fields
-      ...(item.image && { image: item.image }), 
+      ...(item.image && { image: item.image }),
     } as any)),
     subtotal,
     deliveryCharge,

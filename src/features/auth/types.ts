@@ -1,11 +1,11 @@
 // features/auth/types.ts
-import type { Ionicons } from '@expo/vector-icons';
+import type { IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import type { LoginFormValues } from './validation/login.schema';
 import type { RegisterFormValues } from './validation/register.schema';
 
 export type AuthMode = 'login' | 'register';
 
-export type IoniconName = keyof typeof Ionicons.glyphMap;
+export type IoniconName = IoniconsIconName;
 
 /** Resolves the correct form-value shape for a given AuthMode. */
 export type AuthFormValues<M extends AuthMode> = M extends 'login'

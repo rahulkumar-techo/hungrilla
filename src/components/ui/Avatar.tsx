@@ -7,7 +7,8 @@ import {
     Text,
     View,
 } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { IoniconsIconName } from '@react-native-vector-icons/ionicons';
+import Ionicons from '@react-native-vector-icons/ionicons';
 
 import { theme } from '@/themes';
 
@@ -15,7 +16,7 @@ interface AvatarProps {
     source?: ImageSourcePropType | { uri: string };
     name?: string;
     size?: number;
-    icon?: keyof typeof Ionicons.glyphMap;
+    icon?: IoniconsIconName;
     onPress?: () => void;
     online?: boolean;
 }

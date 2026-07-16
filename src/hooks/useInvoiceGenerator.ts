@@ -15,9 +15,12 @@ export interface InvoiceItem {
 }
 
 export interface Invoice {
+  id: string;
   date: string;
+  time?: string;
   orderNumber: string;
   paymentMethod: string;
+  paymentStatus?: 'Paid' | 'Pending' | 'Failed';
   customer: {
     name: string;
     phone: string;

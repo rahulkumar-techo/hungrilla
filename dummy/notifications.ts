@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { IoniconsIconName } from '@react-native-vector-icons/ionicons';
 
 export interface Notification {
     id: string;
@@ -6,7 +6,7 @@ export interface Notification {
     description: string;
     time: string;
     unread: boolean;
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: IoniconsIconName;
 }
 
 

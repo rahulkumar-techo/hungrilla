@@ -10,13 +10,15 @@ import { theme } from '@/themes';
 import OrderCard, { OrderStatus } from './OrderCard';
 import OrderItem from './OrderItem';
 import OrderActions from './OrderActions';
+import Invoice from './Invoice';
+import { buildInvoice } from '../../../../dummy/order';
 
 export interface OrderItemData {
   id: string;
   name: string;
   quantity: number;
   price: number;
-  image?: string; 
+  image?: string;
 }
 
 export interface OrderAccordionProps {
@@ -76,15 +78,9 @@ const OrderAccordion = ({
       {expanded && (
         <View style={styles.content}>
           <View style={styles.section}>
-            {order.items.map(item => (
-              <OrderItem
-                key={item.id}
-                name={item.name}
-                quantity={item.quantity}
-                price={item.price}
-                image={item.image} 
-              />
-            ))}
+            <Invoice
+              invoice={buildInvoice(order)}
+            />
           </View>
 
           <View style={styles.divider} />

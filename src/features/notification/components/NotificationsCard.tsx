@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { IoniconsIconName } from '@react-native-vector-icons/ionicons';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import React from 'react';
 import {
     Image,
@@ -17,7 +18,7 @@ interface NotificationCardProps {
     time: string;
     avatar?: string;
     image?: string;
-    icon?: keyof typeof Ionicons.glyphMap;
+    icon?: IoniconsIconName;
     unread?: boolean;
     onPress?: () => void;
 }

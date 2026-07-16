@@ -2,6 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '@/themes';
 
+import QRCode from "react-native-qrcode-svg";
+
 export interface InvoiceItem {
     id: string;
     name: string;
@@ -11,9 +13,12 @@ export interface InvoiceItem {
 
 export interface InvoiceProps {
     invoice: {
+        id: string;
         date: string;
+        time?: string;
         orderNumber: string;
         paymentMethod: string;
+        paymentStatus?: 'Paid' | 'Pending' | 'Failed';
         customer: {
             name: string;
             phone: string;
@@ -46,41 +51,66 @@ const Row = ({
     </View>
 );
 
+const StatusBadge = ({ status = 'Paid' }: { status?: string }) => {
+    const isPaid = status.toLowerCase() === 'paid';
+    return (
+        <View
+            style={[
+                styles.badge,
+                { backgroundColor: isPaid ? theme.colors.primary[50] ?? theme.colors.background.secondary : theme.colors.background.secondary },
+            ]}
+        >
+            <Text
+                style={[
+                    styles.badgeText,
+                    { color: isPaid ? theme.colors.primary[500] : theme.colors.text.secondary },
+                ]}
+            >
+                {status} {isPaid ? '✓' : ''}
+            </Text>
+        </View>
+    );
+};
+
 const Invoice = ({ invoice }: InvoiceProps) => {
     return (
         <View style={styles.container}>
+            {/* Header */}
             <Text style={styles.brand}>HUNGRILLA</Text>
-            <Text style={styles.title}>ORDER INVOICE</Text>
+            <Text style={styles.subtitle}>Tax Invoice / Payment Receipt</Text>
 
             <Divider />
 
-            <Row label="Date" value={invoice.date} />
-            <Row label="Order No" value={invoice.orderNumber} />
-            <Row label="Payment" value={invoice.paymentMethod} />
-
-            <Divider />
-
-            <Text style={styles.sectionTitle}>CUSTOMER DETAILS</Text>
-
-            <Row label="Name" value={invoice.customer.name} />
-            <Row label="Phone" value={invoice.customer.phone} />
-
-            <View style={styles.addressContainer}>
-                <Text style={styles.label}>Address</Text>
-                <Text style={styles.address}>{invoice.customer.address}</Text>
+            {/* Invoice # + status */}
+            <View style={styles.headerRow}>
+                <Text style={styles.invoiceNo}>#{invoice.orderNumber}</Text>
+                <StatusBadge status={invoice.paymentStatus} />
             </View>
+            <Text style={styles.dateTime}>
+                {invoice.date}
+                {invoice.time ? `  •  ${invoice.time}` : ''}
+            </Text>
 
             <Divider />
 
+            {/* Customer */}
+            <Text style={styles.sectionTitle}>CUSTOMER</Text>
+            <Text style={styles.customerName}>{invoice.customer.name}</Text>
+            <Text style={styles.customerMeta}>{invoice.customer.phone}</Text>
+            <Text style={styles.customerMeta}>{invoice.customer.address}</Text>
+
+            <Divider />
+
+            {/* Items */}
             <View style={styles.tableHeader}>
                 <Text style={[styles.tableHeading, styles.qty]}>QTY</Text>
                 <Text style={[styles.tableHeading, styles.item]}>ITEM</Text>
-                <Text style={[styles.tableHeading, styles.amount]}>AMT</Text>
+                <Text style={[styles.tableHeading, styles.amount]}>PRICE</Text>
             </View>
 
             {invoice.items.map(item => (
                 <View key={item.id} style={styles.itemRow}>
-                    <Text style={styles.qty}>{item.quantity}x</Text>
+                    <Text style={styles.qty}>{item.quantity}</Text>
                     <Text style={styles.item}>{item.name}</Text>
                     <Text style={styles.amount}>₹{item.amount}</Text>
                 </View>
@@ -88,9 +118,10 @@ const Invoice = ({ invoice }: InvoiceProps) => {
 
             <Divider />
 
+            {/* Totals */}
             <Row label="Subtotal" value={`₹${invoice.subtotal}`} />
-            <Row label="Delivery Charge" value={`₹${invoice.deliveryCharge}`} />
-            <Row label="Taxes & Fees" value={`₹${invoice.tax}`} />
+            <Row label="Delivery" value={`₹${invoice.deliveryCharge}`} />
+            <Row label="GST" value={`₹${invoice.tax}`} />
 
             <Divider />
 
@@ -101,12 +132,23 @@ const Invoice = ({ invoice }: InvoiceProps) => {
 
             <Divider />
 
-            <Text style={styles.footer}>
-                THANK YOU FOR ORDERING WITH HUNGRILLA!
-            </Text>
+            {/* QR */}
+            <View style={styles.qrSection}>
+                <QRCode
+                    value={`https://hungrilla.app/invoice/${invoice.id}`}
+                    size={110}
+                    color={theme.colors.text.primary}
+                    backgroundColor="transparent"
+                />
+                <Text style={styles.qrCaption}>Scan to verify this invoice</Text>
+            </View>
 
-            <Text style={styles.footerMeta}>FSSAI: {invoice.fssai}</Text>
+            <Divider />
+
+            {/* Footer */}
             <Text style={styles.footerMeta}>GSTIN: {invoice.gstin}</Text>
+            <Text style={styles.footerMeta}>FSSAI: {invoice.fssai}</Text>
+            <Text style={styles.poweredBy}>Powered by Hungrilla</Text>
         </View>
     );
 };
@@ -125,14 +167,15 @@ const styles = StyleSheet.create({
         fontSize: 22,
         fontWeight: '700',
         textAlign: 'center',
+        letterSpacing: 1,
         color: theme.colors.text.primary,
     },
-    title: {
+    subtitle: {
         marginTop: 4,
-        fontSize: 16,
-        fontWeight: '600',
+        fontSize: 13,
+        fontWeight: '500',
         textAlign: 'center',
-        color: theme.colors.text.primary,
+        color: theme.colors.text.secondary,
     },
     divider: {
         borderBottomWidth: 1,
@@ -140,11 +183,47 @@ const styles = StyleSheet.create({
         borderColor: theme.colors.border.medium,
         marginVertical: 16,
     },
+    headerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    invoiceNo: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: theme.colors.text.primary,
+    },
+    badge: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    badgeText: {
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    dateTime: {
+        marginTop: 6,
+        fontSize: 13,
+        color: theme.colors.text.secondary,
+    },
     sectionTitle: {
+        fontSize: 12,
+        fontWeight: '700',
+        letterSpacing: 0.5,
+        marginBottom: 8,
+        color: theme.colors.text.secondary,
+    },
+    customerName: {
         fontSize: 15,
         fontWeight: '700',
-        marginBottom: 12,
         color: theme.colors.text.primary,
+    },
+    customerMeta: {
+        marginTop: 4,
+        fontSize: 14,
+        lineHeight: 20,
+        color: theme.colors.text.secondary,
     },
     row: {
         flexDirection: 'row',
@@ -166,31 +245,23 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         color: theme.colors.text.primary,
     },
-    addressContainer: {
-        marginTop: 4,
-    },
-    address: {
-        marginTop: 6,
-        fontSize: 14,
-        lineHeight: 20,
-        color: theme.colors.text.primary,
-    },
     tableHeader: {
         flexDirection: 'row',
         marginBottom: 10,
     },
     tableHeading: {
-        fontSize: 13,
+        fontSize: 12,
         fontWeight: '700',
-        color: theme.colors.text.primary,
+        letterSpacing: 0.5,
+        color: theme.colors.text.secondary,
     },
     itemRow: {
         flexDirection: 'row',
-        marginBottom: 8,
+        marginBottom: 10,
         alignItems: 'center',
     },
     qty: {
-        width: 50,
+        width: 40,
         fontSize: 14,
         color: theme.colors.text.primary,
     },
@@ -211,7 +282,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     totalLabel: {
-        fontSize: 20,
+        fontSize: 18,
         fontWeight: '700',
         color: theme.colors.text.primary,
     },
@@ -220,17 +291,27 @@ const styles = StyleSheet.create({
         fontWeight: '800',
         color: theme.colors.primary[500],
     },
-    footer: {
-        marginTop: 8,
-        textAlign: 'center',
-        fontSize: 13,
+    qrSection: {
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    qrCaption: {
+        marginTop: 10,
+        fontSize: 12,
         fontWeight: '600',
-        color: theme.colors.text.primary,
+        color: theme.colors.text.secondary,
     },
     footerMeta: {
-        marginTop: 6,
         textAlign: 'center',
         fontSize: 12,
+        marginTop: 4,
         color: theme.colors.text.secondary,
+    },
+    poweredBy: {
+        marginTop: 10,
+        textAlign: 'center',
+        fontSize: 12,
+        fontWeight: '700',
+        color: theme.colors.text.primary,
     },
 });
