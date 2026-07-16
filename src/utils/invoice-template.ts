@@ -1,6 +1,11 @@
 import { Invoice } from '@/hooks/useInvoiceGenerator';
 
-export const generateInvoiceHtml = (invoice: Invoice) => `
+export const generateInvoiceHtml = (invoice: Invoice) => {
+  const isPaid = (invoice.paymentStatus ?? 'Paid').toLowerCase() === 'paid';
+  const qrData = encodeURIComponent(`https://hungrilla.app/invoice/${invoice.id}`);
+  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${qrData}`;
+
+  return `
 <!DOCTYPE html>
 <html>
 <head>
@@ -20,7 +25,7 @@ export const generateInvoiceHtml = (invoice: Invoice) => `
   }
   .brand-header {
     text-align: center;
-    margin-bottom: 24px;
+    margin-bottom: 4px;
   }
   .brand-name {
     font-size: 28px;
@@ -41,6 +46,30 @@ export const generateInvoiceHtml = (invoice: Invoice) => `
     border: none;
     border-top: 1px dashed #cccccc;
     margin: 16px 0;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .invoice-no {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background-color: ${isPaid ? '#fdeceb' : '#f1f1f1'};
+    color: ${isPaid ? '#e63946' : '#666666'};
+  }
+  .date-time {
+    margin-top: 6px;
+    font-size: 13px;
+    color: #666666;
   }
   .metadata-row {
     display: flex;
@@ -133,18 +162,32 @@ export const generateInvoiceHtml = (invoice: Invoice) => `
     color: #1a1a1a;
     margin-top: 12px;
   }
+  .qr-section {
+    text-align: center;
+    margin: 8px 0;
+  }
+  .qr-section img {
+    width: 110px;
+    height: 110px;
+  }
+  .qr-caption {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #666666;
+  }
   .footer {
     text-align: center;
-    margin-top: 32px;
+    margin-top: 8px;
     font-size: 11px;
     color: #888888;
-    line-height: 1.6;
+    line-height: 1.8;
   }
   .footer-thanks {
     font-size: 13px;
     font-weight: 700;
-    color: #e63946;
-    margin-bottom: 8px;
+    color: #1a1a1a;
+    margin-top: 24px;
     letter-spacing: 0.5px;
   }
 </style>
@@ -154,20 +197,18 @@ export const generateInvoiceHtml = (invoice: Invoice) => `
 
 <div class="brand-header">
   <h1 class="brand-name">HUNGRILLA</h1>
-  <p class="brand-subtitle">Order Invoice</p>
+  <p class="brand-subtitle">Tax Invoice / Payment Receipt</p>
 </div>
 
 <hr/>
 
-<div class="metadata-row">
-  <span class="metadata-label">Date</span>
-  <span class="metadata-value">${invoice.date}</span>
+<div class="header-row">
+  <span class="invoice-no">#${invoice.orderNumber}</span>
+  <span class="badge">${invoice.paymentStatus ?? 'Paid'} ${isPaid ? '✓' : ''}</span>
 </div>
+<div class="date-time">${invoice.date}${invoice.time ? `  •  ${invoice.time}` : ''}</div>
 
-<div class="metadata-row">
-  <span class="metadata-label">Order No</span>
-  <span class="metadata-value">${invoice.orderNumber}</span>
-</div>
+<hr/>
 
 <div class="metadata-row">
   <span class="metadata-label">Payment Mode</span>
@@ -219,6 +260,8 @@ export const generateInvoiceHtml = (invoice: Invoice) => `
   </tbody>
 </table>
 
+<hr/>
+
 <div class="summary-row">
   <span class="metadata-label">Subtotal</span>
   <span class="metadata-value">₹${invoice.subtotal}</span>
@@ -234,19 +277,29 @@ export const generateInvoiceHtml = (invoice: Invoice) => `
   <span class="metadata-value">₹${invoice.tax}</span>
 </div>
 
+<hr/>
+
 <div class="summary-row summary-total">
-  <span>TOTAL PAID</span>
+  <span>TOTAL</span>
   <span>₹${invoice.total}</span>
 </div>
 
 <hr/>
 
+<div class="qr-section">
+  <img src="${qrSrc}" alt="Invoice QR code" />
+  <div class="qr-caption">Scan to verify this invoice</div>
+</div>
+
+<hr/>
+
 <div class="footer">
-  <div class="footer-thanks">THANK YOU FOR ORDERING WITH US!</div>
-  <div>FSSAI License No: ${invoice.fssai}</div>
   <div>GSTIN: ${invoice.gstin}</div>
+  <div>FSSAI License No: ${invoice.fssai}</div>
+  <div class="footer-thanks">Powered by Hungrilla</div>
 </div>
 
 </body>
 </html>
 `;
+};

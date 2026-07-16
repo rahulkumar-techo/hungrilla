@@ -40,6 +40,15 @@
           "supportsOpeningDocumentsInPlace": true,
           "enableFileSharing": true
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow hungrilla to access your camera",
+          "microphonePermission": "Allow hungrilla to access your microphone",
+          "recordAudioAndroid": true,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {

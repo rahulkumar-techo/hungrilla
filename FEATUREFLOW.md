@@ -67,3 +67,19 @@ This implementation uses the updated architecture guidelines required by modern 
 ```
 
 *Note: For SDK 54 through 57+, file actions pull directly from the legacy namespace bindings via `expo-file-system/legacy` internally to guarantee compiler compliance across pipeline verification passes.*
+
+```
+| Package                     | Purpose                                            |
+| --------------------------- | -------------------------------------------------- |
+| ✅ `expo-file-system`        | Download and save the invoice PDF to the device    |
+| ✅ `expo-sharing`            | Share the downloaded PDF via WhatsApp, Gmail, etc. |
+| ✅ `react-native-qrcode-svg` | Generate and display a QR code                     |
+| ✅ `expo-camera`             | Scan QR codes                                      |
+
+```
+
+## A good production approach for Hungrilla
+📄 Download Invoice → Downloads the PDF (expo-file-system)
+📤 Share → Shares the PDF (expo-sharing)
+📱 Invoice QR → Opens the invoice URL when scanned (react-native-qrcode-svg)
+✉️ Email Invoice → Sends the PDF to the customer's email
