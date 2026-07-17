@@ -78,7 +78,7 @@ export default function OrderConfirmedCard({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const handleTrackOrder = onTrackOrder ?? (() => router.push("/order/trackOrder"));
+    const handleTrackOrder = onTrackOrder ?? (() => router.push("/orders/trackOrder"));
     const handleBackHome = onBackHome ?? (() => router.replace("/home"));
 
     const containerStyle = useAnimatedStyle(() => ({

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "440838067603",
+    "project_id": "hungrilla-a44f6",
+    "storage_bucket": "hungrilla-a44f6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:440838067603:android:aff2a4ebc776cb2ff18466",
+        "android_client_info": {
+          "package_name": "com.bnintelhub.hungrilla"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYt8g0fBbbA8T2FsJsjveP0yqSROuXdzM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
