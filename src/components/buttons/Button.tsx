@@ -1,4 +1,11 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  ViewStyle,
+} from "react-native";
 import { theme } from "../../themes";
 
 type Variant =
@@ -17,6 +24,7 @@ interface ButtonProps {
   size?: Size;
   disabled?: boolean;
   loading?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 const variants = {
@@ -72,6 +80,7 @@ export function Button({
   size = "md",
   disabled,
   loading,
+  style: styleProp,
 }: ButtonProps) {
   const style = variants[variant];
   const s = sizes[size];
@@ -88,6 +97,7 @@ export function Button({
           backgroundColor: disabled ? theme.colors.surface.secondary : style.backgroundColor,
           borderColor: disabled ? theme.colors.surface.secondary : style.borderColor,
         },
+        styleProp,
       ]}
     >
       {loading ? (

@@ -1,13 +1,13 @@
-import Screen from "@/components/layout/Screen";
-import Container from "@/components/layout/Container";
-import { StyleSheet, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
+import ProductCard from "@/components/cards/MenuCard";
 import EmptyState from "@/components/feedback/EmptyState";
-import ProductCard from "@/components/cards/ProductCard";
+import Container from "@/components/layout/Container";
+import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { useFavorites } from "@/store/favorites.store";
-import { products } from "../../../dummy/popular";
 import { theme } from "@/themes";
+import { FlashList } from "@shopify/flash-list";
+import { StyleSheet, View } from "react-native";
+import { products } from "../../../dummy/popular";
 
 const GAP = theme.layout.cardGap;
 
@@ -46,7 +46,7 @@ export default function Favorites() {
                 : { marginLeft: GAP / 2 }, // right column
             ]}
           >
-            <ProductCard
+            {/* <ProductCard
               id={item.id}
               image={item.image}
               name={item.name}
@@ -54,7 +54,7 @@ export default function Favorites() {
               restaurantId={item.id}
               price={item.price}
               rating={item.rating}
-            />
+            /> */}
           </View>
         )}
         contentContainerStyle={styles.content}

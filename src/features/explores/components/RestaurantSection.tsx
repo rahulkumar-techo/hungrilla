@@ -1,13 +1,15 @@
+import { FlashList, ListRenderItem } from "@shopify/flash-list";
 import { memo } from "react";
 import { StyleSheet, Text, TextStyle, View } from "react-native";
-import { FlashList, ListRenderItem } from "@shopify/flash-list";
 
-import ProductCard, { ProductCardProps } from "@/components/cards/ProductCard";
+import MenuCard from "@/components/cards/MenuCard";
+import { Menu } from "@/features/menus";
+import { Restaurant } from "../../../../dummy/restaurants";
 import { theme } from "@/themes";
 
 interface Props {
     title: string;
-    data: ProductCardProps[];
+    data: Restaurant[];
 }
 
 const Separator = memo(function Separator() {
@@ -15,15 +17,32 @@ const Separator = memo(function Separator() {
 });
 Separator.displayName = "RestaurantSectionSeparator";
 
-const renderItem: ListRenderItem<ProductCardProps> = ({ item }) => (
+/**
+ * Adapts the flat dummy `Restaurant` shape into the `Menu` object that
+ * `MenuCard` expects, filling sensible defaults for the missing fields.
+ */
+function toMenu(item: Restaurant): Menu {
+    return {
+        id: Number(item.id),
+        name: item.name,
+        description: item.restaurant,
+        price: item.price,
+        category: "Combos",
+        rating: item.rating,
+        image: item.image,
+        vegOrNonVeg: "Veg",
+        stock: 10,
+        isAvailable: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+    };
+}
+
+const renderItem: ListRenderItem<Restaurant> = ({ item }) => (
     <View style={styles.item}>
-        <ProductCard
-            id={item.id}
-            image={item.image}
-            name={item.name}
-            restaurant={item.restaurant}
-            price={item.price}
-            rating={item.rating}
+        <MenuCard
+            menu={toMenu(item)}
+            restaurantName={item.restaurant}
         />
     </View>
 );

@@ -1,3 +1,4 @@
+import { FlashList } from "@shopify/flash-list";
 import { memo } from "react";
 import {
     Pressable,
@@ -5,14 +6,14 @@ import {
     Text,
     View,
 } from "react-native";
-import { FlashList } from "@shopify/flash-list";
 
-import ProductCard, { ProductCardProps } from "@/components/cards/ProductCard";
+import ProductCard from "@/components/cards/MenuCard";
+import { Menu } from "@/features/menus";
 import { theme } from "@/themes";
 
 interface PopularProductsSectionProps {
   title?: string;
-  products: ProductCardProps[];
+  products: Menu[];
   onSeeAll?: () => void;
 }
 const GAP = theme.layout.cardGap;
@@ -21,14 +22,16 @@ function PopularProductsSection({
   products,
   onSeeAll,
 }: PopularProductsSectionProps) {
-  const renderItem = ({ item ,index}: { item: ProductCardProps ,index:number}) => (
-    <View  style={[
-      styles.item,
-      index % 2 === 0
-        ? { marginRight: GAP / 2 } // left column
-        : { marginLeft: GAP / 2 }, // right column
-    ]}>
-      <ProductCard {...item} />
+  const renderItem = ({ item, index }: { item: Menu; index: number }) => (
+    <View
+      style={[
+        styles.item,
+        index % 2 === 0
+          ? { marginRight: GAP / 2 } // left column
+          : { marginLeft: GAP / 2 }, // right column
+      ]}
+    >
+      <ProductCard menu={item} />
     </View>
   );
 
@@ -49,7 +52,7 @@ function PopularProductsSection({
         horizontal
         scrollEnabled
         showsHorizontalScrollIndicator={false}
-        keyExtractor={(item, index) => item.id ?? `${item.name}-${index}`}
+        keyExtractor={(item, index) => item.id?.toString() ?? `${item.name}-${index}`}
         contentContainerStyle={styles.content}
         renderItem={renderItem}
       />

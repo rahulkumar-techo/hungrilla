@@ -1,30 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Redirect } from 'expo-router';
-import { useUserStore } from '@/store/user.store';
-import HomeSkeleton from '@/components/skeleton/HomeSkeleton';
-import Screen from '@/components/layout/Screen';
+import { Redirect } from "expo-router";
 
+import { useUserStore } from "@/store/user.store";
+
+/**
+ * App entry route.
+ *
+ * By the time this renders, the root layout has already restored the auth
+ * session (see `app/_layout.tsx`) and kept the native splash visible until it
+ * finished. That means `isAuthenticated` is known immediately here, so we can
+ * redirect straight to the correct destination with no skeleton flash, no
+ * blank frame, and no duplicate data fetching (menus are loaded on the Home
+ * screen itself, not here).
+ */
 export default function Index() {
-  const [ready, setReady] = useState(false);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
-  const isLoading = useUserStore((state) => state.isLoading);
-  const hydrateSession = useUserStore((state) => state.hydrateSession);
 
-  useEffect(() => {
-    hydrateSession().finally(() => setReady(true));
-  }, [hydrateSession]);
-
-  if (!ready || isLoading) {
-    return (
-      <Screen>
-        <HomeSkeleton />
-      </Screen>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Redirect href="/(auth)/login" />;
-  }
-
-  return <Redirect href="/home" />;
+  // Not signed in -> auth flow. Signed in -> home tabs.
+  return <Redirect href={isAuthenticated ? "/home" : "/(auth)/login"} />;
 }

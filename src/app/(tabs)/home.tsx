@@ -1,47 +1,54 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import Screen from "@/components/layout/Screen";
-import PopularProductsSection from "@/components/sections/PopularProductsSection";
-import ProductsSection from "@/components/sections/ProductsSection";
 import CategorySlider from "@/components/sliders/CategorySlider";
-import Header from "@/components/ui/Header";
-import SearchBar from "@/components/ui/SearchBar";
-import { products } from "../../../dummy/popular";
-import { StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
+import SearchBar from "@/components/ui/SearchBar";
+import Header from "@/components/ui/Header";
 import FilterModal from "@/components/ui/FilterModal";
-import { FILTERS } from "../../../dummy/filters";
-import { theme } from "@/themes";
 import Chip from "@/components/ui/Chip";
-import { useUserStore } from "@/store/user.store";
-import Container from "@/components/layout/Container";
+import HomeSkeleton from "@/components/skeleton/HomeSkeleton";
 
-export const categories = [
+import { useUserStore } from "@/store/user.store";
+import { theme } from "@/themes";
+
+import { FILTERS } from "../../../dummy/filters";
+import { useMenus } from "@/features/menus";
+import MenuSection from "@/components/sections/MenusSection";
+
+const categories = [
   { id: "all", name: "🍽️ All" },
-  { id: "1", name: "🍕 Pizza" },
-  { id: "2", name: "🍔 Burger" },
-  { id: "3", name: "🍣 Sushi" },
-  { id: "4", name: "🌮 Taco" },
-  { id: "5", name: "🍜 Noodles" },
-  { id: "6", name: "🥗 Healthy" },
-  { id: "7", name: "🍰 Dessert" },
-  { id: "8", name: "☕ Coffee" },
-  { id: "9", name: "🥤 Drinks" },
+  { id: "Pizza", name: "🍕 Pizza" },
+  { id: "Burger", name: "🍔 Burger" },
+  { id: "Rolls", name: "🌯 Rolls" },
+  { id: "Beverages", name: "🥤 Beverages" },
+  { id: "Desserts", name: "🍰 Desserts" },
+  { id: "Combos", name: "🍱 Combos" },
+  { id: "Starters", name: "🍟 Starters" },
 ];
 
 export default function Home() {
   const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState("all");
 
-  const filteredProducts =
-    selectedCategory === "all"
-      ? products
-      : products.filter((item) => item.categoryId === selectedCategory);
+  const user = useUserStore((state) => state.user);
+
+  const { data: menus = [], isLoading } = useMenus();
+
+  const [selectedCategory, setSelectedCategory] = useState("all");
 
   const [showFilters, setShowFilters] = useState(false);
 
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
+
+  const filteredMenus = useMemo(() => {
+    if (selectedCategory === "all") return menus;
+
+    return menus.filter(
+      (menu) => menu.category === selectedCategory
+    );
+  }, [menus, selectedCategory]);
 
   const toggleFilter = (value: string) => {
     setSelectedFilters((prev) =>
@@ -50,17 +57,27 @@ export default function Home() {
         : [...prev, value]
     );
   };
-  const user = useUserStore((state) => state.user);
+
+  // While the menus are loading for the first time, show the full-screen Home
+  // skeleton instead of a partial UI. This keeps the whole screen in a single,
+  // cohesive loading state until the data is ready.
+  if (isLoading) {
+    return (
+      <Screen>
+        <HomeSkeleton />
+      </Screen>
+    );
+  }
 
   return (
-    <Screen scroll
-      stickyHeaderIndices={[2]}
-    >
+    <Screen scroll stickyHeaderIndices={[2]}>
       <Header
         userName={user?.fullName ?? ""}
         location="Darbhanga, Bihar"
         notificationCount={20}
-        onNotificationPress={() => router.push("/notifications")}
+        onNotificationPress={() =>
+          router.push("/notifications")
+        }
       />
 
       <SearchBar
@@ -72,7 +89,10 @@ export default function Home() {
             onClose={() => setShowFilters(false)}
           >
             {FILTERS.map((section) => (
-              <View key={section.title} style={styles.section}>
+              <View
+                key={section.title}
+                style={styles.section}
+              >
                 <Text style={styles.sectionTitle}>
                   {section.title}
                 </Text>
@@ -94,16 +114,13 @@ export default function Home() {
               <Button
                 title="Reset"
                 variant="outline"
-                // style={{ flex: 1 }}
                 onPress={() => setSelectedFilters([])}
               />
 
               <Button
                 title="Apply"
-                // style={{ flex: 1 }}
                 onPress={() => {
                   setShowFilters(false);
-                  console.log(selectedFilters);
                 }}
               />
             </View>
@@ -119,16 +136,17 @@ export default function Home() {
         />
       </View>
 
-      <PopularProductsSection
-        title="🔥 Popular Near You"
-        products={products.slice(0, 6)}
-      />
-
-      <ProductsSection
+      <MenuSection
         title={
-          categories.find((c) => c.id === selectedCategory)?.name ?? "Products"
+          categories.find(
+            (c) => c.id === selectedCategory
+          )?.name ?? "🍽️ All"
         }
-        products={filteredProducts}
+        menus={filteredMenus}
+        isLoading={isLoading}
+        onMenuPress={(menu) =>
+          router.push(`/menu/${String(menu.id)}` as any)
+        }
       />
     </Screen>
   );
@@ -138,6 +156,7 @@ const styles = StyleSheet.create({
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
   },
+
   section: {
     marginBottom: theme.spacing[5],
   },

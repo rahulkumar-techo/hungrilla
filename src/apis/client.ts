@@ -1,6 +1,6 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig, type AxiosResponse } from "axios";
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:5000";
+const API_BASE = process.env.EXPO_PUBLIC_API_URL ;
 
 export const api: AxiosInstance = axios.create({
   baseURL: `${API_BASE}/api`,

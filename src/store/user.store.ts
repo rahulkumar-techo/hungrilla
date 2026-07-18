@@ -29,6 +29,10 @@ export interface AuthTokens {
 export interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
+  // True once the initial session restore (from secure storage) has finished,
+  // regardless of whether a valid session was found. Used to gate startup so
+  // the native splash stays up until we know where to navigate.
+  isHydrated: boolean;
   accessToken: string | null;
   user: User | null;
   isOnboardingCompleted: boolean;
@@ -46,6 +50,7 @@ interface AuthActions {
 const initialState: AuthState = {
   isLoading: false,
   isAuthenticated: false,
+  isHydrated: false,
   accessToken: null,
   user: null,
   isOnboardingCompleted: false,
@@ -65,7 +70,8 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
   logout: async () => {
     await secureStorage.removeTokens();
-    set(initialState);
+    // Preserve `isHydrated` so logging out never re-triggers the startup gate.
+    set({ ...initialState, isHydrated: true });
   },
 
   updateTokens: async (tokens) => {
@@ -99,9 +105,18 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   },
 
   hydrateSession: async () => {
+    // Guard against duplicate hydration (e.g. a re-mount) so we never fire the
+    // `me()` request more than once during startup.
+    if (get().isHydrated || get().isLoading) {
+      return;
+    }
+
     const stored = await secureStorage.getTokens();
 
+    // No stored token: nothing to restore. Mark hydrated and let the app route
+    // the user to the auth flow.
     if (!stored?.accessToken) {
+      set({ isHydrated: true });
       return;
     }
 
@@ -126,9 +141,9 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
           updatedAt: new Date().toISOString(),
         },
         isAuthenticated: true,
-        isLoading: false,
       });
     } catch {
+      // Access token likely expired: try a refresh, then retry `me()` once.
       const refreshed = await get().refreshSession();
 
       if (refreshed) {
@@ -150,14 +165,17 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
               updatedAt: new Date().toISOString(),
             },
             isAuthenticated: true,
-            isLoading: false,
           });
         } catch {
-          set(initialState);
+          set({ ...initialState });
         }
       } else {
-        set(initialState);
+        set({ ...initialState });
       }
+    } finally {
+      // Always clear loading and mark hydration complete so the startup gate
+      // resolves exactly once, whatever the outcome.
+      set({ isLoading: false, isHydrated: true });
     }
   },
 

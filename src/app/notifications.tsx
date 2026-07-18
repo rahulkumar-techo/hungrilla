@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { FlashList, ListRenderItem } from '@shopify/flash-list';
+import { useRouter } from 'expo-router';
 
 import Screen from '@/components/layout/Screen';
 import NotificationHeader from '@/features/notification/components/NotificationHeader';
@@ -19,6 +20,8 @@ const Separator = () => (
 );
 
 const NotificationsScreen = () => {
+    const router = useRouter();
+
     const renderItem = useCallback<ListRenderItem<Notification>>(
         ({ item, index }) => (
             <Animated.View
@@ -33,10 +36,16 @@ const NotificationsScreen = () => {
                     time={item.time}
                     unread={item.unread}
                     icon={item.icon}
+                    onPress={() =>
+                        router.push({
+                            pathname: '/notification/[id]',
+                            params: { id: item.id },
+                        })
+                    }
                 />
             </Animated.View>
         ),
-        []
+        [router]
     );
 
     return (
