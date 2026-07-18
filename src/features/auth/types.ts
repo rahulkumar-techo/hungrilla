@@ -7,7 +7,6 @@ export type AuthMode = 'login' | 'register';
 
 export type IoniconName = IoniconsIconName;
 
-/** Resolves the correct form-value shape for a given AuthMode. */
 export type AuthFormValues<M extends AuthMode> = M extends 'login'
   ? LoginFormValues
   : RegisterFormValues;
@@ -20,23 +19,16 @@ export interface SocialProvider {
   icon: IoniconName;
 }
 
-export interface AuthHeaderProps {
-  mode: AuthMode;
-}
-
 export interface AuthFormProps {
   mode: AuthMode;
   onForgotPassword: () => void;
-  onSuccess?: () => void;
+  onSubmit: (values: any) => void;
+  isSubmitting?: boolean;
+  submitError?: string | null;
 }
 
 export interface SocialAuthProps {
   onProviderPress: (provider: SocialProviderId) => void;
-}
-
-export interface AuthFooterProps {
-  mode: AuthMode;
-  onToggle: () => void;
 }
 
 export interface AuthSubmitResult {

@@ -1,7 +1,5 @@
 // src/lib/storageKeys.ts
 export const StorageKeys = {
-  USER: "@app:user",
-  TOKEN: "@app:token",
   CART: "@app:cart",
   FAVORITES: "@app:favorites",
   ONBOARDING: "@app:onboarding_seen",

@@ -1,32 +1,27 @@
 // features/auth/components/AuthHeader.tsx
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, Layout } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { theme } from '@/themes';
-import { AUTH_COPY } from '../constants';
-import type { AuthHeaderProps } from '../types';
 
 const { colors, spacing, radius, typography } = theme;
 
-function AuthHeaderBase({ mode }: AuthHeaderProps) {
-  const copy = AUTH_COPY[mode];
+interface AuthHeaderProps {
+  heading?: string;
+  subheading?: string;
+}
 
+function AuthHeaderBase({ heading = 'Welcome', subheading = '' }: AuthHeaderProps) {
   return (
     <View style={styles.container}>
       <View style={styles.logoWrapper}>
         <Ionicons name="restaurant" size={theme.icon.lg} color={colors.primary[500]} />
       </View>
 
-      <Animated.View
-        key={mode}
-        entering={FadeIn.duration(theme.animation.normal)}
-        exiting={FadeOut.duration(theme.animation.fast)}
-        layout={Layout.duration(theme.animation.normal)}
-        style={styles.textWrapper}
-      >
-        <Text style={styles.heading}>{copy.heading}</Text>
-        <Text style={styles.subheading}>{copy.subheading}</Text>
+      <Animated.View entering={FadeIn.duration(theme.animation.normal)} style={styles.textWrapper}>
+        <Text style={styles.heading}>{heading}</Text>
+        {subheading ? <Text style={styles.subheading}>{subheading}</Text> : null}
       </Animated.View>
     </View>
   );

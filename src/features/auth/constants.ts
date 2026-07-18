@@ -2,7 +2,7 @@
 import type { AuthMode, SocialProvider } from './types';
 
 export const ROUTES = {
-  FORGOT_PASSWORD: '/(auth)/fo',
+  FORGOT_PASSWORD: '/(auth)/forgot-password',
   HOME: '/(tabs)/home',
 } as const;
 
@@ -35,16 +35,16 @@ export const SOCIAL_PROVIDERS: SocialProvider[] = [
 export const AUTH_STRINGS = {
   orContinueWith: 'or continue with',
   forgotPassword: 'Forgot Password?',
-  emailLabel: 'Email',
-  emailPlaceholder: 'you@example.com',
+  usernameLabel: 'Username',
+  usernamePlaceholder: 'Enter your username',
   passwordLabel: 'Password',
   passwordPlaceholder: 'Enter your password',
-  confirmPasswordLabel: 'Confirm Password',
-  confirmPasswordPlaceholder: 'Re-enter your password',
-  fullNameLabel: 'Full Name',
-  fullNamePlaceholder: 'John Doe',
+  nameLabel: 'Full Name',
+  namePlaceholder: 'John Doe',
   phoneLabel: 'Phone Number',
   phonePlaceholder: '+1 234 567 8900',
+  emailLabel: 'Email',
+  emailPlaceholder: 'you@example.com',
   forgotPasswordHeading: 'Reset Password',
   forgotPasswordSubheading:
     "Enter the email associated with your account and we'll send you a link to reset your password.",

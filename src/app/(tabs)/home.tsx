@@ -50,91 +50,94 @@ export default function Home() {
         : [...prev, value]
     );
   };
-  const profile = useUserStore((state) => state.profile);
+  const user = useUserStore((state) => state.user);
 
   return (
     <Screen scroll
       stickyHeaderIndices={[2]}
     >
-      <Container>
-        <Header
-          userName={profile?.fullName ?? ""}
-          location="Darbhanga, Bihar"
-          notificationCount={20}
-          onNotificationPress={() => router.push("/notifications")}
-        />
+      <Header
+        userName={user?.fullName ?? ""}
+        location="Darbhanga, Bihar"
+        notificationCount={20}
+        onNotificationPress={() => router.push("/notifications")}
+      />
 
-        <SearchBar
-          onPress={() => router.push("/search")}
-          onFilterPress={() => setShowFilters(true)}
-          filterModal={
-            <FilterModal
-              visible={showFilters}
-              onClose={() => setShowFilters(false)}
-            >
-              {FILTERS.map((section) => (
-                <View key={section.title} style={styles.section}>
-                  <Text style={styles.sectionTitle}>
-                    {section.title}
-                  </Text>
+      <SearchBar
+        onPress={() => router.push("/search")}
+        onFilterPress={() => setShowFilters(true)}
+        filterModal={
+          <FilterModal
+            visible={showFilters}
+            onClose={() => setShowFilters(false)}
+          >
+            {FILTERS.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  {section.title}
+                </Text>
 
-                  <View style={styles.chips}>
-                    {section.items.map((item) => (
-                      <Chip
-                        key={item}
-                        label={item}
-                        selected={selectedFilters.includes(item)}
-                        onPress={() => toggleFilter(item)}
-                      />
-                    ))}
-                  </View>
+                <View style={styles.chips}>
+                  {section.items.map((item) => (
+                    <Chip
+                      key={item}
+                      label={item}
+                      selected={selectedFilters.includes(item)}
+                      onPress={() => toggleFilter(item)}
+                    />
+                  ))}
                 </View>
-              ))}
-
-              <View style={styles.footer}>
-                <Button
-                  title="Reset"
-                  variant="outline"
-                  // style={{ flex: 1 }}
-                  onPress={() => setSelectedFilters([])}
-                />
-
-                <Button
-                  title="Apply"
-                  // style={{ flex: 1 }}
-                  onPress={() => {
-                    setShowFilters(false);
-                    console.log(selectedFilters);
-                  }}
-                />
               </View>
-            </FilterModal>
-          }
-        />
+            ))}
 
+            <View style={styles.footer}>
+              <Button
+                title="Reset"
+                variant="outline"
+                // style={{ flex: 1 }}
+                onPress={() => setSelectedFilters([])}
+              />
+
+              <Button
+                title="Apply"
+                // style={{ flex: 1 }}
+                onPress={() => {
+                  setShowFilters(false);
+                  console.log(selectedFilters);
+                }}
+              />
+            </View>
+          </FilterModal>
+        }
+      />
+
+      <View style={styles.categorySticky}>
         <CategorySlider
           data={categories}
           selectedId={selectedCategory}
           onSelect={setSelectedCategory}
         />
+      </View>
 
-        <PopularProductsSection
-          title="🔥 Popular Near You"
-          products={products.slice(0, 6)}
-        />
+      <PopularProductsSection
+        title="🔥 Popular Near You"
+        products={products.slice(0, 6)}
+      />
 
-        <ProductsSection
-          title={
-            categories.find((c) => c.id === selectedCategory)?.name ?? "Products"
-          }
-          products={filteredProducts}
-        />
-      </Container>
+      <ProductsSection
+        title={
+          categories.find((c) => c.id === selectedCategory)?.name ?? "Products"
+        }
+        products={filteredProducts}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  categorySticky: {
+    backgroundColor: theme.colors.background.primary,
+  },
   section: {
     marginBottom: theme.spacing[5],
   },

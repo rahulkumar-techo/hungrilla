@@ -15,4 +15,3 @@ export { loginSchema } from './validation/login.schema';
 export type { LoginFormValues } from './validation/login.schema';
 export { registerSchema } from './validation/register.schema';
 export type { RegisterFormValues } from './validation/register.schema';
-export { useAuthForm } from './hooks/useAuthForm';

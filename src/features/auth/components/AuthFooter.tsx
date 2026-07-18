@@ -1,25 +1,30 @@
 // features/auth/components/AuthFooter.tsx
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { theme } from '@/themes';
-import { AUTH_COPY } from '../constants';
-import type { AuthFooterProps } from '../types';
 
 const { colors, spacing, typography } = theme;
 
-function AuthFooterBase({ mode, onToggle }: AuthFooterProps) {
-  const copy = AUTH_COPY[mode];
+interface AuthFooterProps {
+  prompt: string;
+  label: string;
+  href: string;
+}
+
+function AuthFooterBase({ prompt, label, href }: AuthFooterProps) {
+  const router = useRouter();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.prompt}>{copy.togglePrompt} </Text>
+      <Text style={styles.prompt}>{prompt} </Text>
       <Pressable
-        onPress={onToggle}
+        onPress={() => router.replace(href as any)}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={copy.toggleLabel}
+        accessibilityLabel={label}
       >
-        <Text style={styles.toggleLabel}>{copy.toggleLabel}</Text>
+        <Text style={styles.toggleLabel}>{label}</Text>
       </Pressable>
     </View>
   );

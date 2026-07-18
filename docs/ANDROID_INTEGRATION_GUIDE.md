@@ -91,7 +91,7 @@ Register a new customer or delivery account.
   "phone": "9876543210"
 }
 ```
-
+  
 **Response (201):**
 ```json
 {

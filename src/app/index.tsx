@@ -1,30 +1,25 @@
+import { useEffect, useState } from 'react';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
 import { useUserStore } from '@/store/user.store';
+import HomeSkeleton from '@/components/skeleton/HomeSkeleton';
+import Screen from '@/components/layout/Screen';
 
 export default function Index() {
-  const isHydrated = useUserStore.persist.hasHydrated();
+  const [ready, setReady] = useState(false);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
-  const isOnboardingCompleted = useUserStore(
-    (state) => state.isOnboardingCompleted
-  );
+  const isLoading = useUserStore((state) => state.isLoading);
+  const hydrateSession = useUserStore((state) => state.hydrateSession);
 
-  if (!isHydrated) {
+  useEffect(() => {
+    hydrateSession().finally(() => setReady(true));
+  }, [hydrateSession]);
+
+  if (!ready || isLoading) {
     return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        <ActivityIndicator />
-      </View>
+      <Screen>
+        <HomeSkeleton />
+      </Screen>
     );
-  }
-
-  if (!isOnboardingCompleted) {
-    return <Redirect href="/(onboarding)" />;
   }
 
   if (!isAuthenticated) {

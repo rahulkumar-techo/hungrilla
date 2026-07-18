@@ -1,31 +1,65 @@
+import { useState } from "react";
 import { router } from "expo-router";
 import { useUserStore } from "@/store/user.store";
-import AuthScreen from "@/features/auth/screens/AuthScreen";
+import { authApi } from "@/apis/auth.api";
 import Screen from "@/components/layout/Screen";
+import AuthScreen from "@/features/auth/screens/AuthScreen";
+import { AuthForm } from "@/features/auth/components/AuthForm";
+import { AuthFooter } from "@/features/auth/components/AuthFooter";
+import { AUTH_COPY } from "@/features/auth/constants";
+import type { LoginFormValues } from "@/features/auth/validation/login.schema";
 
 export default function LoginScreen() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const login = useUserStore((state) => state.login);
-  const existingProfile = useUserStore((state) => state.profile);
 
-  const handleSuccess = () => {
-    const profile = useUserStore.getState().profile;
+  const handleSubmit = async (values: LoginFormValues) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const { user, tokens } = await authApi.login(values);
 
-    if (!profile) return;
+      const profile = {
+        id: user.id,
+        fullName: user.name,
+        firstName: user.name.split(" ")[0] || user.name,
+        lastName: user.name.split(" ").slice(1).join(" ") || "",
+        email: "",
+        phone: user.phone,
+        avatar: null,
+        role: user.role as "USER" | "ADMIN",
+        isEmailVerified: false,
+        isPhoneVerified: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
 
-    login(
-      {
-        accessToken: "",
-        refreshToken: "",
-        accessTokenExpiresAt: 0,
-        refreshTokenExpiresAt: 0,
-      },
-      profile
-    );
-
-    router.replace("/(tabs)/home");
+      await login(tokens, profile);
+      router.replace("/(tabs)/home");
+    } catch {
+      setError("Invalid username or password");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  return <Screen keyboard>
-    <AuthScreen onSuccess={handleSuccess} />
-  </Screen>;
+  return (
+    <Screen>
+      <AuthScreen onForgotPassword={() => router.push("/(auth)/forgot-password")}>
+        <AuthForm
+          mode="login"
+          onForgotPassword={() => router.push("/(auth)/forgot-password")}
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+          submitError={error}
+        />
+      </AuthScreen>
+      <AuthFooter
+        prompt={AUTH_COPY.login.togglePrompt}
+        label={AUTH_COPY.login.toggleLabel}
+        href="/(auth)/signup"
+      />
+    </Screen>
+  );
 }

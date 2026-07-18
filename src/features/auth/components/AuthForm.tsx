@@ -1,241 +1,217 @@
 // features/auth/components/AuthForm.tsx
 import React, { useCallback } from 'react';
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import { Controller, type Control } from 'react-hook-form';
+import { Controller, useForm, type Control } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import Animated, { FadeIn, FadeOut, Layout } from 'react-native-reanimated';
 import { theme } from '@/themes';
 import { Input } from './Input';
 import { PasswordField } from './PasswordField';
-import { useAuthForm } from '../hooks/useAuthForm';
-import { AUTH_COPY, AUTH_STRINGS } from '../constants';
+import { AUTH_STRINGS, AUTH_COPY } from '../constants';
 import type { AuthFormProps } from '../types';
 import type { LoginFormValues } from '../validation/login.schema';
 import type { RegisterFormValues } from '../validation/register.schema';
-import { useUserStore } from '@/store/user.store';
+import { loginSchema, loginDefaultValues } from '../validation/login.schema';
+import { registerSchema, registerDefaultValues } from '../validation/register.schema';
 
-/**
- * At any given moment the active schema matches a single mode, but the
- * component renders a superset of fields across a mode switch. Casting to
- * the merged shape keeps `Controller`'s `name` prop strictly typed against
- * a real field-path union instead of resorting to `any`.
- */
 type MergedFormValues = LoginFormValues & RegisterFormValues;
 
 const { colors, spacing, radius, typography, shadow } = theme;
 
-function AuthFormBase({ mode, onForgotPassword, onSuccess }: AuthFormProps) {
-    const { form, isSubmitting, submitError, onSubmit } = useAuthForm(mode, { onSuccess });
-    const { formState } = form;
-    const control = form.control as unknown as Control<MergedFormValues>;
-    const errors = formState.errors as Partial<
-        Record<keyof MergedFormValues, { message?: string }>
-    >;
-    const isRegister = mode === 'register';
-    const copy = AUTH_COPY[mode];
+function AuthFormBase({
+  mode,
+  onForgotPassword,
+  onSubmit,
+  isSubmitting = false,
+  submitError = null,
+}: AuthFormProps) {
+  const isRegister = mode === 'register';
 
-    const updateProfile = useUserStore((state) => state.updateProfile);
+  const schema = isRegister ? registerSchema : loginSchema;
+  const defaults = isRegister ? registerDefaultValues : loginDefaultValues;
 
-    const handleSubmitPress = useCallback(() => {
-        if (mode === "register") {
-            const values = form.getValues() as RegisterFormValues;
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues | RegisterFormValues>({
+    resolver: zodResolver(schema) as never,
+    defaultValues: defaults as LoginFormValues | RegisterFormValues,
+    mode: 'onBlur',
+  });
 
-            console.log("Before update:", useUserStore.getState().profile);
+  const mergedErrors = errors as Partial<
+    Record<keyof MergedFormValues, { message?: string }>
+  >;
 
-            updateProfile({
-                fullName: values.fullName,
-                email: values.email,
-                phone: values.phone,
-            });
+  const handlePress = useCallback(() => {
+    handleSubmit((values) => {
+      onSubmit(values as LoginFormValues | RegisterFormValues);
+    })();
+  }, [handleSubmit, onSubmit]);
 
-            // console.log("After update:", useUserStore.getState().profile);
-        }
-
-        onSubmit();
-    }, [mode, form, onSubmit, updateProfile]);
-
-    return (
-        <View style={styles.container}>
-            {isRegister && (
-                <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
-                    <Controller
-                        control={control}
-                        name="fullName"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <Input
-                                label={AUTH_STRINGS.fullNameLabel}
-                                placeholder={AUTH_STRINGS.fullNamePlaceholder}
-                                autoCapitalize="words"
-                                value={value}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                error={errors.fullName?.message}
-                                leftIcon="person-outline"
-                            />
-                        )}
-                    />
-                </Animated.View>
+  return (
+    <View style={styles.container}>
+      {isRegister && (
+        <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
+          <Controller
+            control={control as unknown as Control<MergedFormValues>}
+            name="name"
+            render={({ field: { value, onChange, onBlur } }) => (
+              <Input
+                label={AUTH_STRINGS.nameLabel}
+                placeholder={AUTH_STRINGS.namePlaceholder}
+                autoCapitalize="words"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={mergedErrors.name?.message}
+                leftIcon="person-outline"
+              />
             )}
+          />
+        </Animated.View>
+      )}
 
-            <Controller
-                control={control}
-                name="email"
-                render={({ field: { value, onChange, onBlur } }) => (
-                    <Input
-                        label={AUTH_STRINGS.emailLabel}
-                        placeholder={AUTH_STRINGS.emailPlaceholder}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        error={errors.email?.message}
-                        leftIcon="mail-outline"
-                    />
-                )}
-            />
-
-            {isRegister && (
-                <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
-                    <Controller
-                        control={control}
-                        name="phone"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <Input
-                                label={AUTH_STRINGS.phoneLabel}
-                                placeholder={AUTH_STRINGS.phonePlaceholder}
-                                keyboardType="phone-pad"
-                                value={value}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                error={errors.phone?.message}
-                                leftIcon="call-outline"
-                            />
-                        )}
-                    />
-                </Animated.View>
+      {isRegister && (
+        <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
+          <Controller
+            control={control as unknown as Control<MergedFormValues>}
+            name="phone"
+            render={({ field: { value, onChange, onBlur } }) => (
+              <Input
+                label={AUTH_STRINGS.phoneLabel}
+                placeholder={AUTH_STRINGS.phonePlaceholder}
+                keyboardType="phone-pad"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={mergedErrors.phone?.message}
+                leftIcon="call-outline"
+              />
             )}
+          />
+        </Animated.View>
+      )}
 
-            <Controller
-                control={control}
-                name="password"
-                render={({ field: { value, onChange, onBlur } }) => (
-                    <PasswordField
-                        label={AUTH_STRINGS.passwordLabel}
-                        placeholder={AUTH_STRINGS.passwordPlaceholder}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        error={errors.password?.message}
-                        leftIcon="lock-closed-outline"
-                    />
-                )}
-            />
+      <Controller
+        control={control as unknown as Control<MergedFormValues>}
+        name="username"
+        render={({ field: { value, onChange, onBlur } }) => (
+          <Input
+            label={AUTH_STRINGS.usernameLabel}
+            placeholder={AUTH_STRINGS.usernamePlaceholder}
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            error={mergedErrors.username?.message}
+            leftIcon="person-outline"
+          />
+        )}
+      />
 
-            {isRegister && (
-                <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
-                    <Controller
-                        control={control}
-                        name="confirmPassword"
-                        render={({ field: { value, onChange, onBlur } }) => (
-                            <PasswordField
-                                label={AUTH_STRINGS.confirmPasswordLabel}
-                                placeholder={AUTH_STRINGS.confirmPasswordPlaceholder}
-                                value={value}
-                                onChangeText={onChange}
-                                onBlur={onBlur}
-                                error={errors.confirmPassword?.message}
-                                leftIcon="lock-closed-outline"
-                            />
-                        )}
-                    />
-                </Animated.View>
-            )}
+      <Controller
+        control={control as unknown as Control<MergedFormValues>}
+        name="password"
+        render={({ field: { value, onChange, onBlur } }) => (
+          <PasswordField
+            label={AUTH_STRINGS.passwordLabel}
+            placeholder={AUTH_STRINGS.passwordPlaceholder}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            error={mergedErrors.password?.message}
+            leftIcon="lock-closed-outline"
+          />
+        )}
+      />
 
-            {!isRegister && (
-                <Pressable
-                    onPress={onForgotPassword}
-                    hitSlop={8}
-                    style={styles.forgotPasswordButton}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.forgotPasswordText}>{AUTH_STRINGS.forgotPassword}</Text>
-                </Pressable>
-            )}
+      {!isRegister && (
+        <Pressable
+          onPress={onForgotPassword}
+          hitSlop={8}
+          style={styles.forgotPasswordButton}
+          accessibilityRole="button"
+        >
+          <Text style={styles.forgotPasswordText}>{AUTH_STRINGS.forgotPassword}</Text>
+        </Pressable>
+      )}
 
-            {submitError && (
-                <Animated.View entering={FadeIn} exiting={FadeOut}>
-                    <Text style={styles.submitError}>{submitError}</Text>
-                </Animated.View>
-            )}
+      {submitError && (
+        <Animated.View entering={FadeIn} exiting={FadeOut}>
+          <Text style={styles.submitError}>{submitError}</Text>
+        </Animated.View>
+      )}
 
-            <Pressable
-                style={({ pressed }) => [
-                    styles.submitButton,
-                    pressed && styles.submitButtonPressed,
-                    isSubmitting && styles.submitButtonDisabled,
-                ]}
-                onPress={handleSubmitPress}
-                disabled={isSubmitting}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: isSubmitting }}
-            >
-                {isSubmitting ? (
-                    <ActivityIndicator color={colors.text.inverse} />
-                ) : (
-                    <Text style={styles.submitText}>{copy.submitLabel}</Text>
-                )}
-            </Pressable>
-        </View>
-    );
+      <Pressable
+        style={({ pressed }) => [
+          styles.submitButton,
+          pressed && styles.submitButtonPressed,
+          isSubmitting && styles.submitButtonDisabled,
+        ]}
+        onPress={handlePress}
+        disabled={isSubmitting}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isSubmitting }}
+      >
+        {isSubmitting ? (
+          <ActivityIndicator color={colors.text.inverse} />
+        ) : (
+          <Text style={styles.submitText}>{AUTH_COPY[mode].submitLabel}</Text>
+        )}
+      </Pressable>
+    </View>
+  );
 }
 
 export const AuthForm = React.memo(AuthFormBase);
 AuthForm.displayName = 'AuthForm';
 
 const styles = StyleSheet.create({
-    container: {
-        width: '100%',
-    },
-    forgotPasswordButton: {
-        alignSelf: 'flex-end',
-        marginBottom: spacing[6],
-    },
-    forgotPasswordText: {
-        fontFamily: typography.family.medium,
-        fontSize: typography.size.sm,
-        color: colors.text.link,
-    },
-    submitError: {
-        fontFamily: typography.family.regular,
-        fontSize: typography.size.sm,
-        color: colors.danger[500],
-        textAlign: 'center',
-        marginBottom: spacing[4],
-    },
-    submitButton: {
-        height: theme.button.height.lg,
-        borderRadius: theme.button.radius,
-        backgroundColor: colors.primary[500],
-        justifyContent: 'center',
-        alignItems: 'center',
-        ...shadow.sm,
-    },
-    submitButtonPressed: {
-        backgroundColor: colors.primary[600],
-    },
-    submitButtonDisabled: {
-        opacity: theme.opacity.disabled,
-    },
-    submitText: {
-        fontFamily: typography.family.semiBold,
-        fontSize: typography.size.base,
-        color: colors.text.inverse,
-    },
+  container: {
+    width: '100%',
+  },
+  forgotPasswordButton: {
+    alignSelf: 'flex-end',
+    marginBottom: spacing[6],
+  },
+  forgotPasswordText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.sm,
+    color: colors.text.link,
+  },
+  submitError: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.sm,
+    color: colors.danger[500],
+    textAlign: 'center',
+    marginBottom: spacing[4],
+  },
+  submitButton: {
+    height: theme.button.height.lg,
+    borderRadius: theme.button.radius,
+    backgroundColor: colors.primary[500],
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...shadow.sm,
+  },
+  submitButtonPressed: {
+    backgroundColor: colors.primary[600],
+  },
+  submitButtonDisabled: {
+    opacity: theme.opacity.disabled,
+  },
+  submitText: {
+    fontFamily: typography.family.semiBold,
+    fontSize: typography.size.base,
+    color: colors.text.inverse,
+  },
 });
