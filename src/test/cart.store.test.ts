@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { useCart, getTotalItems, getTotalPrice } from "./cart.store";
+import { useCart, getTotalItems, getTotalPrice } from "@/store/cart.store";
 
 vi.mock("@react-native-async-storage/async-storage", () => {
   const store = new Map<string, string>();

@@ -1,6 +1,9 @@
 import { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
+import Animated from "react-native-reanimated";
+
+import { signatureEntering, signatureExiting } from "@/components/layout/Container";
 import { theme } from "@/themes";
 
 type ScreenProps = {
@@ -14,6 +17,13 @@ type ScreenProps = {
   scrollProps?: ScrollViewProps;
    stickyHeaderIndices?: number[];
   horizontalPadding?: number | boolean;
+  /**
+   * Whether to play the shared premium content entrance animation (fade +
+   * slide-up) when the screen mounts. On by default so every screen feels
+   * consistent — including tab switches, which have no native stack
+   * transition. Disable for screens that manage their own entrance.
+   */
+  animate?: boolean;
 };
 
 export default function Screen({
@@ -27,6 +37,7 @@ export default function Screen({
   stickyHeaderIndices,
   scrollProps,
   horizontalPadding,
+  animate = true,
 }: ScreenProps) {
   // Dynamic wrapper choice 
   const Container = scroll ? ScrollView : View;
@@ -60,15 +71,29 @@ export default function Screen({
     </Container>
   );
 
+  // Wrap the whole screen in the shared entrance/exit animation so navigation
+  // (including tab switches) always has the same premium feel.
+  const animatedWrapper = animate ? (
+    <Animated.View
+      style={{ flex: 1 }}
+      entering={signatureEntering}
+      exiting={signatureExiting}
+    >
+      {content}
+    </Animated.View>
+  ) : (
+    content
+  );
+
   // Clean wrap with conditional KeyboardAvoidingView
   return (
     <SafeAreaView edges={safeArea} style={[{ flex: 1, backgroundColor }, style]}>
       {keyboard ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          {content}
+          {animatedWrapper}
         </KeyboardAvoidingView>
       ) : (
-        content
+        animatedWrapper
       )}
     </SafeAreaView>
   );

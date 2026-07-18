@@ -85,6 +85,7 @@
     "export:android": "expo export --platform android",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "ci": "tsc --noEmit && expo lint -- --ignore-pattern .expo && expo-doctor && expo export --platform android",
     "prepare": "husky"
   },

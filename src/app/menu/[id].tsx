@@ -14,6 +14,7 @@ import { useMenu } from "@/features/menus";
 import { theme } from "@/themes";
 import MenuDetailsSkeleton from "@/components/skeleton/MenuDetailsSkeleton";
 import { getItemCount, useCart } from "@/store/cart.store";
+import Container from "@/components/layout/Container";
 
 export default function MenuDetailsScreen() {
   const router = useRouter();
@@ -81,7 +82,8 @@ export default function MenuDetailsScreen() {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false}>
+   <Container>
+       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero image with overlaid back button and veg/non-veg badge */}
         <View style={styles.imageContainer}>
           <Image
@@ -244,6 +246,7 @@ export default function MenuDetailsScreen() {
           </View>
         </View>
       </ScrollView>
+   </Container>
     </Screen>
   );
 }

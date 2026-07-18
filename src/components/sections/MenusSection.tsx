@@ -1,5 +1,4 @@
-import { FlashList } from "@shopify/flash-list";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import MenuCard from "@/components/cards/MenuCard";
 
@@ -13,7 +12,6 @@ interface Props {
   restaurantName?: string;
   onMenuPress?: (menu: Menu) => void;
   onSeeAll?: () => void;
-  isLoading?: boolean;
 }
 
 const GAP = theme.layout.cardGap;
@@ -25,25 +23,11 @@ export default function MenuSection({
   restaurantName,
   onMenuPress,
   onSeeAll,
-  isLoading = false,
 }: Props) {
-
-
-  const renderItem = ({
-    item,
-    index,
-  }: {
-    item: Menu;
-    index: number;
-  }) => (
-    <View
-      style={[
-        styles.item,
-        index % 2 === 0
-          ? { marginRight: GAP / 2 }
-          : { marginLeft: GAP / 2 },
-      ]}
-    >
+  
+  // Clean renderItem: letting FlatList distribute width evenly across flex: 1 cells
+  const renderItem = ({ item }: { item: Menu }) => (
+    <View style={styles.itemWrapper}>
       <MenuCard
         menu={item}
         restaurantId={restaurantId}
@@ -65,26 +49,14 @@ export default function MenuSection({
         )}
       </View>
 
-      <FlashList
+      <FlatList
         data={menus}
         numColumns={2}
-        // @ts-ignore
-        estimatedItemSize={260}
-        scrollEnabled={false}
+        scrollEnabled={false} // Prevents gesture conflicts inside parent ScrollView
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderItem}
         contentContainerStyle={styles.content}
-        overrideItemLayout={(layout) => {
-          layout.span = 1;
-        }}
-        ListFooterComponent={
-          isLoading ? (
-            <View style={styles.loadingFooter}>
-              <ActivityIndicator size="small" color={theme.colors.primary[500]} />
-              <Text style={styles.loadingText}>Loading...</Text>
-            </View>
-          ) : null
-        }
+        columnWrapperStyle={styles.columnWrapper} // Handles the horizontal grid gutter perfectly
       />
     </View>
   );
@@ -114,26 +86,16 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingTop: theme.layout.cardGap / 2,
+    paddingTop: GAP / 2,
     paddingBottom: theme.spacing[6],
   },
 
-  item: {
-    flex: 1,
-    marginBottom: theme.layout.cardGap,
+  columnWrapper: {
+    gap: GAP,              // Adds perfect gaps between the left and right card items
+    marginBottom: GAP,     // Replaces item marginBottom to prevent row-overlapping glitches
   },
 
-  loadingFooter: {
-    paddingVertical: theme.spacing[4],
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: theme.spacing[2],
-  },
-
-  loadingText: {
-    fontFamily: theme.typography.family.medium,
-    fontSize: theme.typography.size.sm,
-    color: theme.colors.text.secondary,
+  itemWrapper: {
+    flex: 1,               // Forces FlatList to divide column widths exactly 50/50
   },
 });

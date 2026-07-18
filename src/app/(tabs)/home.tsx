@@ -70,6 +70,10 @@ export default function Home() {
   }
 
   return (
+    // NOTE: sticky headers only work on DIRECT children of the ScrollView.
+    // Header (0), SearchBar (1), category slider (2 = sticky), MenuSection (3)
+    // must therefore be direct siblings here — no wrapping <Container>, which
+    // would collapse everything into a single child and break stickiness.
     <Screen scroll stickyHeaderIndices={[2]}>
       <Header
         userName={user?.fullName ?? ""}
@@ -128,6 +132,8 @@ export default function Home() {
         }
       />
 
+      {/* Sticky category slider (index 2). The background is opaque so the
+          list scrolling underneath stays hidden while it's pinned. */}
       <View style={styles.categorySticky}>
         <CategorySlider
           data={categories}
@@ -143,7 +149,6 @@ export default function Home() {
           )?.name ?? "🍽️ All"
         }
         menus={filteredMenus}
-        isLoading={isLoading}
         onMenuPress={(menu) =>
           router.push(`/menu/${String(menu.id)}` as any)
         }
@@ -155,6 +160,10 @@ export default function Home() {
 const styles = StyleSheet.create({
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
+    // Bleed edge-to-edge past the Screen's horizontal padding so the opaque
+    // background fully covers the list scrolling underneath while pinned.
+    marginHorizontal: -theme.layout.screenPadding,
+    paddingHorizontal: theme.layout.screenPadding,
   },
 
   section: {
