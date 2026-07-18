@@ -11,8 +11,8 @@
 - [x] Run full test suite.
 - [x] Run TypeScript check.
 - [x] Run lint.
-- [ ] Commit changes with a clear message.
-- [ ] Push to `origin dev`.
+- [x] Commit changes with a clear message.
+- [x] Push to `origin dev`.
 
 | Purpose                  | Recommended                                              | Why                              |
 | ------------------------ | -------------------------------------------------------- | -------------------------------- |
