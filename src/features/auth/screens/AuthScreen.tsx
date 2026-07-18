@@ -8,7 +8,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import Animated, { Layout } from 'react-native-reanimated';
 import { theme } from '@/themes';
 import { AuthHeader } from '../components/AuthHeader';
 import { SocialAuth } from '../components/SocialAuth';
@@ -54,9 +53,7 @@ export default function AuthScreen({
         >
           <AuthHeader />
 
-          <Animated.View layout={Layout.duration(theme.animation.normal)}>
-            {children}
-          </Animated.View>
+          {children}
 
           <SocialAuth onProviderPress={handleSocialProviderPress} />
         </ScrollView>

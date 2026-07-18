@@ -1,13 +1,12 @@
 // OnboardingScreen.tsx
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  Animated,
-  Dimensions,
   FlatList,
   Image,
   ListRenderItemInfo,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Dimensions,
   Pressable,
   StyleSheet,
   Text,
@@ -23,8 +22,6 @@ import { ONBOARDING_DATA, OnboardingItem } from '@/features/onboarding/constants
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const { colors, spacing, radius, typography, shadow } = theme;
 
-
-const VIEWABILITY_CONFIG = { viewAreaCoveragePercentThreshold: 60 };
 
 /* -------------------------------------------------------------------------- */
 /*                                Sub Components                              */
@@ -53,46 +50,23 @@ const Slide = React.memo(({ item }: SlideProps) => (
 Slide.displayName = 'Slide';
 
 interface DotProps {
-  index: number;
-  scrollX: Animated.Value;
+  active: boolean;
 }
 
-const Dot = React.memo(({ index, scrollX }: DotProps) => {
-  const inputRange = [
-    (index - 1) * SCREEN_WIDTH,
-    index * SCREEN_WIDTH,
-    (index + 1) * SCREEN_WIDTH,
-  ];
-
-  const dotWidth = scrollX.interpolate({
-    inputRange,
-    outputRange: [8, 22, 8],
-    extrapolate: 'clamp',
-  });
-
-  const opacity = scrollX.interpolate({
-    inputRange,
-    outputRange: [0.3, 1, 0.3],
-    extrapolate: 'clamp',
-  });
-
-  return (
-    <Animated.View
-      style={[styles.dot, { width: dotWidth, opacity }]}
-    />
-  );
-});
+const Dot = React.memo(({ active }: DotProps) => (
+  <View style={[styles.dot, active && styles.dotActive]} />
+));
 Dot.displayName = 'Dot';
 
 interface PaginationProps {
   data: OnboardingItem[];
-  scrollX: Animated.Value;
+  activeIndex: number;
 }
 
-const Pagination = React.memo(({ data, scrollX }: PaginationProps) => (
+const Pagination = React.memo(({ data, activeIndex }: PaginationProps) => (
   <View style={styles.pagination}>
     {data.map((item, index) => (
-      <Dot key={item.id} index={index} scrollX={scrollX} />
+      <Dot key={item.id} active={index === activeIndex} />
     ))}
   </View>
 ));
@@ -105,10 +79,7 @@ Pagination.displayName = 'Pagination';
 export default function OnboardingScreen() {
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const scrollX = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList<OnboardingItem>>(null);
-  const ctaScale = useRef(new Animated.Value(1)).current;
-  
 
   const isLastPage = currentIndex === ONBOARDING_DATA.length - 1;
 
@@ -126,41 +97,13 @@ export default function OnboardingScreen() {
     router.replace("/(auth)/login");
   }, [currentIndex, isLastPage, router, scrollToIndex]);
 
-  const handlePressIn = useCallback(() => {
-    Animated.spring(ctaScale, {
-      toValue: 0.96,
-      useNativeDriver: true,
-      speed: 40,
-      bounciness: 0,
-    }).start();
-  }, [ctaScale]);
-
-  const handlePressOut = useCallback(() => {
-    Animated.spring(ctaScale, {
-      toValue: 1,
-      useNativeDriver: true,
-      speed: 40,
-      bounciness: 6,
-    }).start();
-  }, [ctaScale]);
-
-  const onScroll = useMemo(
-    () =>
-      Animated.event<NativeSyntheticEvent<NativeScrollEvent>>(
-        [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-        { useNativeDriver: false }
-      ),
-    [scrollX]
+  const onMomentumScrollEnd = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+      setCurrentIndex(index);
+    },
+    []
   );
-
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      const index = viewableItems[0]?.index;
-      if (typeof index === 'number') {
-        setCurrentIndex(index);
-      }
-    }
-  ).current;
 
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<OnboardingItem>) => <Slide item={item} />,
@@ -193,7 +136,7 @@ export default function OnboardingScreen() {
         <Text style={styles.skipText}>Skip</Text>
       </Pressable>
 
-      <Animated.FlatList
+      <FlatList
         ref={listRef}
         data={ONBOARDING_DATA}
         renderItem={renderItem}
@@ -202,10 +145,7 @@ export default function OnboardingScreen() {
         pagingEnabled
         bounces={false}
         showsHorizontalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={VIEWABILITY_CONFIG}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         getItemLayout={getItemLayout}
         removeClippedSubviews
         initialNumToRender={1}
@@ -214,14 +154,12 @@ export default function OnboardingScreen() {
       />
 
       <View style={styles.footer}>
-        <Pagination data={ONBOARDING_DATA} scrollX={scrollX} />
+        <Pagination data={ONBOARDING_DATA} activeIndex={currentIndex} />
 
-        <Animated.View style={{ transform: [{ scale: ctaScale }] }}>
+        <View style={styles.ctaButton}>
           <Pressable
-            style={styles.ctaButton}
+            style={styles.ctaInner}
             onPress={handleNext}
-            onPressIn={handlePressIn}
-            onPressOut={handlePressOut}
             accessibilityRole="button"
             accessibilityLabel={isLastPage ? 'Get started' : 'Next'}
           >
@@ -229,7 +167,7 @@ export default function OnboardingScreen() {
               {isLastPage ? 'Get Started' : 'Next'}
             </Text>
           </Pressable>
-        </Animated.View>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -316,7 +254,12 @@ const styles = StyleSheet.create({
   },
   dot: {
     height: 8,
+    width: 8,
     borderRadius: radius.full,
+    backgroundColor: colors.primary[200],
+  },
+  dotActive: {
+    width: 22,
     backgroundColor: colors.primary[500],
   },
 
@@ -328,6 +271,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...shadow.sm,
+  },
+  ctaInner: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   ctaText: {
     fontFamily: typography.family.semiBold,

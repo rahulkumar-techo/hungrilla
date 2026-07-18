@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
 
 import Screen from "@/components/layout/Screen";
 import CategorySlider from "@/components/sliders/CategorySlider";
@@ -49,6 +50,27 @@ export default function Home() {
       (menu) => menu.category === selectedCategory
     );
   }, [menus, selectedCategory]);
+
+  useEffect(() => {
+    const imageUrls = menus
+      .map((menu) => menu.image)
+      .filter(Boolean);
+
+    if (imageUrls.length > 0) {
+      void ExpoImage.prefetch(imageUrls, "memory-disk");
+    }
+  }, [menus]);
+
+  const openMenuDetails = useCallback(
+    async (menu: (typeof menus)[number]) => {
+      if (menu.image) {
+        await ExpoImage.prefetch(menu.image, "memory-disk");
+      }
+
+      router.push(`/menu/${String(menu.id)}` as any);
+    },
+    [router]
+  );
 
   const toggleFilter = (value: string) => {
     setSelectedFilters((prev) =>
@@ -149,9 +171,7 @@ export default function Home() {
           )?.name ?? "🍽️ All"
         }
         menus={filteredMenus}
-        onMenuPress={(menu) =>
-          router.push(`/menu/${String(menu.id)}` as any)
-        }
+        onMenuPress={openMenuDetails}
       />
     </Screen>
   );

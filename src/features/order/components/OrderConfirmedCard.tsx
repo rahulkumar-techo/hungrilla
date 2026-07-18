@@ -6,14 +6,6 @@ import {
     TouchableOpacity,
     ScrollView,
 } from "react-native";
-import Animated, {
-    useSharedValue,
-    useAnimatedStyle,
-    withSpring,
-    withDelay,
-    withTiming,
-    Easing,
-} from "react-native-reanimated";
 import { useRouter } from "expo-router";
 
 // ─── Theme Tokens ───────────────────────────────────────────────
@@ -29,31 +21,6 @@ import {
     opacity as opacityToken,
 } from "@/themes";
 
-// ─── Animated Checkmark Component ─────────────────────────────
-function AnimatedCheckmark() {
-    const scale = useSharedValue(0);
-    const opacity = useSharedValue(0);
-
-    React.useEffect(() => {
-        scale.value = withDelay(200, withSpring(1, { damping: 12, stiffness: 100 }));
-        opacity.value = withDelay(200, withTiming(1, { duration: 400 }));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    const circleStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: scale.value }],
-        opacity: opacity.value,
-    }));
-
-    return (
-        <Animated.View style={[styles.checkContainer, circleStyle]}>
-            <View style={styles.checkCircle}>
-                <Text style={styles.checkMark}>✓</Text>
-            </View>
-        </Animated.View>
-    );
-}
-
 // ─── Props ──────────────────────────────────────────────────────
 type OrderConfirmedCardProps = {
     onTrackOrder?: () => void;
@@ -66,31 +33,19 @@ export default function OrderConfirmedCard({
     onBackHome,
 }: OrderConfirmedCardProps) {
     const router = useRouter();
-    const translateY = useSharedValue(50);
-    const opacity = useSharedValue(0);
-
-    React.useEffect(() => {
-        translateY.value = withTiming(0, {
-            duration: 600,
-            easing: Easing.out(Easing.cubic),
-        });
-        opacity.value = withTiming(1, { duration: 600 });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     const handleTrackOrder = onTrackOrder ?? (() => router.push("/orders/trackOrder"));
     const handleBackHome = onBackHome ?? (() => router.replace("/home"));
 
-    const containerStyle = useAnimatedStyle(() => ({
-        transform: [{ translateY: translateY.value }],
-        opacity: opacity.value,
-    }));
-
-    // ─── Sub-components ─────────────────────────────────────────
-    const renderHeader = () => (
-        <View style={styles.headerSection}>
-            <AnimatedCheckmark />
-            <Text style={styles.title}>Order Confirmed!</Text>
+// ─── Sub-components ─────────────────────────────────────────
+const renderHeader = () => (
+    <View style={styles.headerSection}>
+        <View style={styles.checkContainer}>
+            <View style={styles.checkCircle}>
+                <Text style={styles.checkMark}>✓</Text>
+            </View>
+        </View>
+        <Text style={styles.title}>Order Confirmed!</Text>
             <Text style={styles.subtitle}>
                 Your order has been sent to Burger Hub.
             </Text>
@@ -174,7 +129,7 @@ export default function OrderConfirmedCard({
 
     // ─── Render ─────────────────────────────────────────────────
     return (
-        <Animated.View style={[styles.container, containerStyle]}>
+        <View style={styles.container}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -184,7 +139,7 @@ export default function OrderConfirmedCard({
                 {renderOrderDetails()}
             </ScrollView>
             {renderActions()}
-        </Animated.View>
+        </View>
     );
 }
 

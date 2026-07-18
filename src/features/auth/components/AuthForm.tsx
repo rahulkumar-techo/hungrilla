@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { Controller, useForm, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Animated, { FadeIn, FadeOut, Layout } from 'react-native-reanimated';
 import { theme } from '@/themes';
 import { Input } from './Input';
 import { PasswordField } from './PasswordField';
@@ -59,7 +58,7 @@ function AuthFormBase({
   return (
     <View style={styles.container}>
       {isRegister && (
-        <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
+        <View>
           <Controller
             control={control as unknown as Control<MergedFormValues>}
             name="name"
@@ -76,11 +75,11 @@ function AuthFormBase({
               />
             )}
           />
-        </Animated.View>
+        </View>
       )}
 
       {isRegister && (
-        <Animated.View entering={FadeIn} exiting={FadeOut} layout={Layout}>
+        <View>
           <Controller
             control={control as unknown as Control<MergedFormValues>}
             name="phone"
@@ -97,7 +96,7 @@ function AuthFormBase({
               />
             )}
           />
-        </Animated.View>
+        </View>
       )}
 
       <Controller
@@ -146,9 +145,9 @@ function AuthFormBase({
       )}
 
       {submitError && (
-        <Animated.View entering={FadeIn} exiting={FadeOut}>
+        <View>
           <Text style={styles.submitError}>{submitError}</Text>
-        </Animated.View>
+        </View>
       )}
 
       <Pressable

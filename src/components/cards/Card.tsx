@@ -56,16 +56,15 @@ export default function Card({
       <Pressable
         disabled={disabled}
         onPress={onPress}
-        android_ripple={{
-          color: theme.colors.overlay.light,
-          borderless: false,
-        }}
+        android_ripple={null}
         style={({ pressed }) => [
           outerStyle,
           style,
+          {
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          },
           pressed && {
             opacity: theme.opacity.pressed,
-            transform: [{ scale: 0.98 }],
           },
           disabled && { opacity: theme.opacity.disabled },
         ]}

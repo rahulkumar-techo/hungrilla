@@ -10,9 +10,9 @@ import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
 import { screenTransition } from "@/lib/screenTransitions";
 import { theme } from "@/themes";
-// import { usePushNotifications } from "@/features/notification/hooks/usePushNotifications";
-// import { useNotificationListener } from "@/features/notification/hooks/useNotificationListener";
-// import { useNotificationNavigation } from "@/features/notification/hooks/useNotificationNavigation";
+import { usePushNotifications } from "@/features/notification/hooks/usePushNotifications";
+import { useNotificationListener } from "@/features/notification/hooks/useNotificationListener";
+import { useNotificationNavigation } from "@/features/notification/hooks/useNotificationNavigation";
 
 // Keep the native splash screen visible while we bootstrap. The splash is only
 // hidden once fonts are loaded AND the auth session has been restored, so the
@@ -38,9 +38,9 @@ export default function RootLayout() {
   }, [hydrateSession]);
 
   // comment it While using ExpoGo
-  // usePushNotifications();
-  // useNotificationListener();
-  // useNotificationNavigation();
+  usePushNotifications();
+  useNotificationListener();
+  useNotificationNavigation();
 
   const fontsReady = loaded || !!error;
   const appReady = fontsReady && isHydrated;

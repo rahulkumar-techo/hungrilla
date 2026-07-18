@@ -1,7 +1,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Image } from "expo-image";
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +14,6 @@ import { useMenu } from "@/features/menus";
 import { theme } from "@/themes";
 import MenuDetailsSkeleton from "@/components/skeleton/MenuDetailsSkeleton";
 import { getItemCount, useCart } from "@/store/cart.store";
-import Container from "@/components/layout/Container";
 
 export default function MenuDetailsScreen() {
   const router = useRouter();
@@ -82,13 +81,16 @@ export default function MenuDetailsScreen() {
 
   return (
     <Screen>
-   <Container>
        <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero image with overlaid back button and veg/non-veg badge */}
         <View style={styles.imageContainer}>
           <Image
             source={{ uri: menu.image }}
+            alt={menu.name}
+            cachePolicy="memory-disk"
+            contentFit="cover"
             style={styles.image}
+            transition={120}
           />
 
           {/* Back navigation button */}
@@ -246,7 +248,6 @@ export default function MenuDetailsScreen() {
           </View>
         </View>
       </ScrollView>
-   </Container>
     </Screen>
   );
 }

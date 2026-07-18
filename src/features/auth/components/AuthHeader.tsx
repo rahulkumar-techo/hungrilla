@@ -1,7 +1,6 @@
 // features/auth/components/AuthHeader.tsx
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { theme } from '@/themes';
 
@@ -19,10 +18,10 @@ function AuthHeaderBase({ heading = 'Welcome', subheading = '' }: AuthHeaderProp
         <Ionicons name="restaurant" size={theme.icon.lg} color={colors.primary[500]} />
       </View>
 
-      <Animated.View entering={FadeIn.duration(theme.animation.normal)} style={styles.textWrapper}>
+      <View style={styles.textWrapper}>
         <Text style={styles.heading}>{heading}</Text>
         {subheading ? <Text style={styles.subheading}>{subheading}</Text> : null}
-      </Animated.View>
+      </View>
     </View>
   );
 }

@@ -1,6 +1,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { memo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 
 import AddToCartButton from "@/components/buttons/AddToCartButton";
 
@@ -72,8 +73,11 @@ function MenuCard({
       <View style={styles.imageContainer}>
         <Image
           source={{ uri: menu.image }}
-          resizeMode="cover"
+          alt={menu.name}
+          cachePolicy="memory-disk"
+          contentFit="cover"
           style={[styles.image, { height: imageHeight }]}
+          transition={120}
         />
 
         <FavoriteButton
@@ -104,7 +108,7 @@ function MenuCard({
           {menu.name}
         </Text>
 
-        <Text numberOfLines={2} style={styles.description}>
+        <Text numberOfLines={1} style={styles.description}>
           {menu.description}
         </Text>
 

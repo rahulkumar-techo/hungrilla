@@ -20,8 +20,9 @@ type StackScreenOptions = NonNullable<
  * Spread `screenTransition` into a Stack's `screenOptions`.
  */
 
-// Timing tuned to feel deliberate but snappy (Apple/Linear-style).
-const OPEN_DURATION = 340;
+// Simple native push/pop timing. Kept modest so it feels smooth without adding
+// custom overlay/shared-element complexity.
+const OPEN_DURATION = 150;
 
 export const screenTransition: StackScreenOptions = {
   headerShown: false,

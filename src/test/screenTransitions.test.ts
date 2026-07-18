@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "@jest/globals";
 
 import {
   screenTransition as screenTransitionRaw,
@@ -71,7 +71,7 @@ describe("screenTransition", () => {
   });
 
   it("pins the transition duration to the tuned value (guards timing drift)", () => {
-    expect(screenTransition.animationDuration).toBe(340);
+    expect(screenTransition.animationDuration).toBe(150);
   });
 
   it("paints a solid themed background during the transition (no white flash)", () => {

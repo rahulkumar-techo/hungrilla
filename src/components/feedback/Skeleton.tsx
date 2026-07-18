@@ -1,5 +1,4 @@
-import { Animated, StyleSheet } from "react-native";
-import { useEffect, useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { theme } from "@/themes";
 
@@ -14,40 +13,14 @@ export default function Skeleton({
   height = 16,
   radius = theme.radius.md,
 }: SkeletonProps) {
-  const opacity = useMemo(() => new Animated.Value(0.4), []);
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.4,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    animation.start();
-
-    return () => {
-      animation.stop();
-    };
-  }, [opacity]);
-
   return (
-    <Animated.View
+    <View
       style={[
         styles.skeleton,
         {
           width: width as any,
           height: height as any,
           borderRadius: radius,
-          opacity,
         },
       ]}
     />

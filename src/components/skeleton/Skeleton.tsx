@@ -1,13 +1,5 @@
-import { memo, useEffect } from "react";
-import { StyleProp, StyleSheet, ViewStyle } from "react-native";
-import Animated, {
-    Easing,
-    interpolate,
-    useAnimatedStyle,
-    useSharedValue,
-    withRepeat,
-    withTiming,
-} from "react-native-reanimated";
+import { memo } from "react";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 import { theme } from "@/themes";
 
@@ -25,25 +17,8 @@ const Skeleton = ({
     borderRadius = theme.radius.md,
     style,
 }: SkeletonProps) => {
-    const progress = useSharedValue(0);
-
-    useEffect(() => {
-        progress.value = withRepeat(
-            withTiming(1, {
-                duration: 900,
-                easing: Easing.inOut(Easing.ease),
-            }),
-            -1,
-            true
-        );
-    }, []);
-
-    const animatedStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(progress.value, [0, 1], [0.45, 1]),
-    }));
-
     return (
-        <Animated.View
+        <View
             style={[
                 styles.container,
                 {
@@ -51,7 +26,6 @@ const Skeleton = ({
                     height: height as any,
                     borderRadius,
                 },
-                animatedStyle,
                 style,
             ]}
         />
