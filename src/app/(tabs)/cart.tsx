@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import Screen from "@/components/layout/Screen";
+import Container from "@/components/layout/Container";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { Button } from "@/components/buttons/Button";
 import CartItemCard from "@/components/cards/CartItemCard";
@@ -38,11 +39,13 @@ export default function Cart() {
     return (
       <Screen>
         <ScreenHeader title="My Cart" />
-        <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>🛒</Text>
-          <Text style={styles.emptyTitle}>Your cart is empty</Text>
-          <Text style={styles.emptySub}>Add items from the menu</Text>
-        </View>
+        <Container>
+          <View style={styles.empty}>
+            <Text style={styles.emptyEmoji}>🛒</Text>
+            <Text style={styles.emptyTitle}>Your cart is empty</Text>
+            <Text style={styles.emptySub}>Add items from the menu</Text>
+          </View>
+        </Container>
       </Screen>
     );
   }
@@ -69,57 +72,69 @@ export default function Cart() {
         )}
       />
 
-      {/* Address + checkout bar */}
-      <View style={styles.bottom}>
-        {selectedAddress ? (
-          <Pressable
-            style={styles.addressRow}
-            onPress={() => setShowAddressModal(true)}
-          >
-            <View style={styles.addressCheck}>
+      <Container>
+        <View style={styles.bottom}>
+          {selectedAddress ? (
+            <Pressable
+              style={styles.addressRow}
+              onPress={() => setShowAddressModal(true)}
+            >
+              <View style={styles.addressCheck}>
+                <Ionicons
+                  name="checkmark"
+                  size={16}
+                  color={theme.colors.white}
+                />
+              </View>
+              <View style={styles.addressContent}>
+                <Text style={styles.addressTitle}>
+                  Deliver to · {selectedAddress.type}
+                </Text>
+                <Text style={styles.addressLine} numberOfLines={1}>
+                  {formatAddress(selectedAddress)}
+                </Text>
+              </View>
+              <Text style={styles.changeText}>Change</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              style={styles.addressPrompt}
+              onPress={() => setShowAddressModal(true)}
+            >
               <Ionicons
-                name="checkmark"
-                size={16}
-                color={theme.colors.white}
+                name="location-outline"
+                size={20}
+                color={theme.colors.primary[500]}
               />
-            </View>
-            <View style={styles.addressContent}>
-              <Text style={styles.addressTitle}>
-                Deliver to · {selectedAddress.type}
+              <Text style={styles.addressPromptText}>
+                Add a delivery address
               </Text>
-              <Text style={styles.addressLine} numberOfLines={1}>
-                {formatAddress(selectedAddress)}
-              </Text>
-            </View>
-            <Text style={styles.changeText}>Change</Text>
-          </Pressable>
-        ) : (
-          <Pressable
-            style={styles.addressPrompt}
-            onPress={() => setShowAddressModal(true)}
-          >
-            <Ionicons
-              name="location-outline"
-              size={20}
-              color={theme.colors.primary[500]}
-            />
-            <Text style={styles.addressPromptText}>
-              Add a delivery address
-            </Text>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={theme.colors.text.tertiary}
-            />
-          </Pressable>
-        )}
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={theme.colors.text.tertiary}
+              />
+            </Pressable>
+          )}
 
-        <Button
-          title={selectedAddress ? "Proceed to Payment" : "Proceed to Checkout"}
-          size="lg"
-          onPress={handleProceed}
-        />
-      </View>
+          <View style={styles.totalRow}>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Item Total</Text>
+              <Text style={styles.totalValue}>₹{items.reduce((sum, item) => sum + item.price * item.quantity, 0)}</Text>
+            </View>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Delivery Fee</Text>
+              <Text style={[styles.totalValue, styles.freeDelivery]}>Free</Text>
+            </View>
+          </View>
+
+          <Button
+            title={selectedAddress ? "Proceed to Payment" : "Proceed to Checkout"}
+            size="lg"
+            onPress={handleProceed}
+          />
+        </View>
+      </Container>
 
       <AddressModal
         visible={showAddressModal}
@@ -218,5 +233,26 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.medium,
     fontSize: theme.typography.size.sm,
     color: theme.colors.text.primary,
+  },
+  totalRow: {
+    gap: theme.spacing[2],
+  },
+  totalLine: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  totalLabel: {
+    fontFamily: theme.typography.family.regular,
+    fontSize: theme.typography.size.sm,
+    color: theme.colors.text.secondary,
+  },
+  totalValue: {
+    fontFamily: theme.typography.family.bold,
+    fontSize: theme.typography.size.base,
+    color: theme.colors.text.primary,
+  },
+  freeDelivery: {
+    color: theme.colors.success[500],
   },
 });

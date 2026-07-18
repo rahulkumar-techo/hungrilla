@@ -17,6 +17,7 @@ import { Button } from "@/components/buttons/Button";
 import Chip from "@/components/ui/Chip";
 
 import { theme } from "@/themes";
+import Container from "@/components/layout/Container";
 
 export default function Explore() {
     const [mapVisible, setMapVisible] = useState(false);
@@ -34,7 +35,8 @@ export default function Explore() {
     return (
         <>
             <Screen scroll>
-                <SearchBar
+              <Container>
+                  <SearchBar
                     onPress={() => router.push("/search")}
                     onFilterPress={() => setShowFilters(true)}
                     filterModal={
@@ -98,6 +100,7 @@ export default function Explore() {
                     title="Top Rated"
                     data={featuredRestaurants}
                 />
+              </Container>
             </Screen>
 
             <FullScreenMap

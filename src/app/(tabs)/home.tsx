@@ -15,6 +15,7 @@ import { FILTERS } from "../../../dummy/filters";
 import { theme } from "@/themes";
 import Chip from "@/components/ui/Chip";
 import { useUserStore } from "@/store/user.store";
+import Container from "@/components/layout/Container";
 
 export const categories = [
   { id: "all", name: "🍽️ All" },
@@ -49,84 +50,86 @@ export default function Home() {
         : [...prev, value]
     );
   };
-const profile = useUserStore((state) => state.profile);
+  const profile = useUserStore((state) => state.profile);
 
   return (
     <Screen scroll
       stickyHeaderIndices={[2]}
     >
-      <Header
-        userName={profile?.fullName??""}
-        location="Darbhanga, Bihar"
-        notificationCount={20}
-        onNotificationPress={()=>router.push("/notifications")}
-      />
+      <Container>
+        <Header
+          userName={profile?.fullName ?? ""}
+          location="Darbhanga, Bihar"
+          notificationCount={20}
+          onNotificationPress={() => router.push("/notifications")}
+        />
 
-      <SearchBar
-        onPress={() => router.push("/search")}
-        onFilterPress={() => setShowFilters(true)}
-        filterModal={
-          <FilterModal
-            visible={showFilters}
-            onClose={() => setShowFilters(false)}
-          >
-            {FILTERS.map((section) => (
-              <View key={section.title} style={styles.section}>
-                <Text style={styles.sectionTitle}>
-                  {section.title}
-                </Text>
+        <SearchBar
+          onPress={() => router.push("/search")}
+          onFilterPress={() => setShowFilters(true)}
+          filterModal={
+            <FilterModal
+              visible={showFilters}
+              onClose={() => setShowFilters(false)}
+            >
+              {FILTERS.map((section) => (
+                <View key={section.title} style={styles.section}>
+                  <Text style={styles.sectionTitle}>
+                    {section.title}
+                  </Text>
 
-                <View style={styles.chips}>
-                  {section.items.map((item) => (
-                    <Chip
-                      key={item}
-                      label={item}
-                      selected={selectedFilters.includes(item)}
-                      onPress={() => toggleFilter(item)}
-                    />
-                  ))}
+                  <View style={styles.chips}>
+                    {section.items.map((item) => (
+                      <Chip
+                        key={item}
+                        label={item}
+                        selected={selectedFilters.includes(item)}
+                        onPress={() => toggleFilter(item)}
+                      />
+                    ))}
+                  </View>
                 </View>
+              ))}
+
+              <View style={styles.footer}>
+                <Button
+                  title="Reset"
+                  variant="outline"
+                  // style={{ flex: 1 }}
+                  onPress={() => setSelectedFilters([])}
+                />
+
+                <Button
+                  title="Apply"
+                  // style={{ flex: 1 }}
+                  onPress={() => {
+                    setShowFilters(false);
+                    console.log(selectedFilters);
+                  }}
+                />
               </View>
-            ))}
+            </FilterModal>
+          }
+        />
 
-            <View style={styles.footer}>
-              <Button
-                title="Reset"
-                variant="outline"
-                // style={{ flex: 1 }}
-                onPress={() => setSelectedFilters([])}
-              />
+        <CategorySlider
+          data={categories}
+          selectedId={selectedCategory}
+          onSelect={setSelectedCategory}
+        />
 
-              <Button
-                title="Apply"
-                // style={{ flex: 1 }}
-                onPress={() => {
-                  setShowFilters(false);
-                  console.log(selectedFilters);
-                }}
-              />
-            </View>
-          </FilterModal>
-        }
-      />
+        <PopularProductsSection
+          title="🔥 Popular Near You"
+          products={products.slice(0, 6)}
+        />
 
-      <CategorySlider
-        data={categories}
-        selectedId={selectedCategory}
-        onSelect={setSelectedCategory}
-      />
-
-      <PopularProductsSection
-        title="🔥 Popular Near You"
-        products={products.slice(0, 6)}
-      />
-
-      <ProductsSection
-        title={
-          categories.find((c) => c.id === selectedCategory)?.name ?? "Products"
-        }
-        products={filteredProducts}
-      />
+        <ProductsSection
+          title={
+            categories.find((c) => c.id === selectedCategory)?.name ?? "Products"
+          }
+          products={filteredProducts}
+        />
+      </Container>
     </Screen>
   );
 }

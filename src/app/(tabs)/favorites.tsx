@@ -1,4 +1,5 @@
 import Screen from "@/components/layout/Screen";
+import Container from "@/components/layout/Container";
 import { StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import EmptyState from "@/components/feedback/EmptyState";
@@ -18,11 +19,13 @@ export default function Favorites() {
     return (
       <Screen>
         <ScreenHeader title="My Favorites" />
-        <EmptyState
-          icon="heart-outline"
-          title="No favorites yet"
-          description="Tap the heart icon on items you love"
-        />
+        <Container>
+          <EmptyState
+            icon="heart-outline"
+            title="No favorites yet"
+            description="Tap the heart icon on items you love"
+          />
+        </Container>
       </Screen>
     );
   }

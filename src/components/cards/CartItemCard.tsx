@@ -56,7 +56,7 @@ function CartItemCard({
 
           <View style={styles.bottom}>
             <Text style={styles.price}>
-              ₹{price}
+              ₹{price * quantity}
             </Text>
 
             <View style={styles.stepper}>

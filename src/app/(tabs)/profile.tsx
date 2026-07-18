@@ -18,6 +18,7 @@ import {
 } from "@/features/profile/constants/profile-menu";
 import { theme } from "@/themes";
 import UserProfile from "@/features/profile/components/UserProfile";
+import Container from "@/components/layout/Container";
 
 export default function Profile() {
     const renderItem: SectionListRenderItem<
@@ -54,7 +55,8 @@ export default function Profile() {
 
     return (
         <Screen>
-            <SectionList
+          <Container>
+              <SectionList
                 sections={PROFILE_MENU}
                 ListHeaderComponent={
                     <UserProfile
@@ -75,6 +77,7 @@ export default function Profile() {
                 windowSize={10}
                 removeClippedSubviews
             />
+          </Container>
         </Screen>
     );
 }
