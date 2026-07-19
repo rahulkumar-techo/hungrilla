@@ -14,9 +14,7 @@ import { usePushNotifications } from "@/features/notification/hooks/usePushNotif
 import { useNotificationListener } from "@/features/notification/hooks/useNotificationListener";
 import { useNotificationNavigation } from "@/features/notification/hooks/useNotificationNavigation";
 
-// Keep the native splash screen visible while we bootstrap. The splash is only
-// hidden once fonts are loaded AND the auth session has been restored, so the
-// user never sees a blank white frame between launch and the first screen.
+// Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -27,34 +25,35 @@ export default function RootLayout() {
     "Inter-ExtraBold": require("@/assets/fonts/Inter-ExtraBold.ttf"),
   });
 
-  // Restore the persisted auth session exactly once, at the root, before any
-  // route renders. This prevents duplicate hydration/API calls from individual
-  // screens and guarantees `isAuthenticated` is known before we navigate.
   const isHydrated = useUserStore((state) => state.isHydrated);
-  const hydrateSession = useUserStore((state) => state.hydrateSession);
 
+  // 🟢 CORRECT PLACE: Is useEffect ko component ke andar yahan rakhein
   useEffect(() => {
-    hydrateSession();
-  }, [hydrateSession]);
+    // Non-reactive approach: Bina component re-trigger ke action fire hoga
+    useUserStore.getState().hydrateSession();
+  }, []);
 
   // comment it While using ExpoGo
-  usePushNotifications();
-  useNotificationListener();
-  useNotificationNavigation();
+  // usePushNotifications();
+  // useNotificationListener();
+  // useNotificationNavigation();
 
   const fontsReady = loaded || !!error;
   const appReady = fontsReady && isHydrated;
 
-  // Hide the native splash only after the first frame of real content has been
-  // committed, avoiding a one-frame blank gap on slower devices.
   const onLayoutRootView = useCallback(async () => {
     if (appReady) {
-      await SplashScreen.hideAsync();
+      // 50ms ka safe delay native aur JS thread syncing ke liye
+      setTimeout(async () => {
+        try {
+          await SplashScreen.hideAsync();
+        } catch (e) {
+          console.warn(e);
+        }
+      }, 50);
     }
   }, [appReady]);
 
-  // While bootstrapping, render nothing — the native splash stays on top, so
-  // there is no empty white React screen during this window.
   if (!appReady) {
     return null;
   }
@@ -68,8 +67,6 @@ export default function RootLayout() {
             onLayout={onLayoutRootView}
           >
             <StatusBar barStyle="dark-content" />
-            {/* Shared premium transition applied to every screen in the root
-                Stack, so navigation always feels consistent. */}
             <Stack screenOptions={screenTransition} />
           </View>
         </SafeAreaProvider>

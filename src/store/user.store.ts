@@ -46,7 +46,7 @@ interface AuthActions {
   updateTokens: (tokens: AuthTokens) => Promise<void>;
   refreshSession: () => Promise<boolean>;
   hydrateSession: () => Promise<void>;
-  completeOnboarding: () => Promise<void>
+  completeOnboarding: () => Promise<void>;
 }
 
 const initialState: AuthState = {
@@ -107,80 +107,87 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   },
 
   hydrateSession: async () => {
-    const onboarding = (await storage.get<boolean>(StorageKeys.ONBOARDING)) ?? false;
-    set({ isOnboardingCompleted: onboarding });
-
-
-    // Guard against duplicate hydration (e.g. a re-mount) so we never fire the
-    // `me()` request more than once during startup.
+    // 1. Genuinely critical: Sabse pehle strict guard check karein
     if (get().isHydrated || get().isLoading) {
       return;
     }
 
-    const stored = await secureStorage.getTokens();
-
-    // No stored token: nothing to restore. Mark hydrated and let the app route
-    // the user to the auth flow.
-    if (!stored?.accessToken) {
-      set({ isHydrated: true });
-      return;
-    }
-
-    set({ isLoading: true, accessToken: stored.accessToken });
+    // 2. Set loading immediately taaki duplicate native triggers block ho sakein
+    set({ isLoading: true });
+    
+    console.log("Hydrate Fired ✅ (Only once now)");
 
     try {
-      const { user } = await authApi.me();
+      // 3. Load onboarding details safely
+      const onboarding = (await storage.get<boolean>(StorageKeys.ONBOARDING)) ?? false;
+      set({ isOnboardingCompleted: onboarding });
 
-      set({
-        user: {
-          id: user.id,
-          fullName: user.name,
-          firstName: user.name.split(" ")[0] || user.name,
-          lastName: user.name.split(" ").slice(1).join(" ") || "",
-          email: "",
-          phone: user.phone,
-          avatar: null,
-          role: user.role as UserRole,
-          isEmailVerified: false,
-          isPhoneVerified: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        isAuthenticated: true,
-      });
-    } catch {
-      // Access token likely expired: try a refresh, then retry `me()` once.
-      const refreshed = await get().refreshSession();
+      const stored = await secureStorage.getTokens();
 
-      if (refreshed) {
-        try {
-          const { user } = await authApi.me();
-          set({
-            user: {
-              id: user.id,
-              fullName: user.name,
-              firstName: user.name.split(" ")[0] || user.name,
-              lastName: user.name.split(" ").slice(1).join(" ") || "",
-              email: "",
-              phone: user.phone,
-              avatar: null,
-              role: user.role as UserRole,
-              isEmailVerified: false,
-              isPhoneVerified: false,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            },
-            isAuthenticated: true,
-          });
-        } catch {
+      // No stored token: nothing to restore. Mark hydrated and let the app route
+      if (!stored?.accessToken) {
+        set({ isHydrated: true, isLoading: false });
+        return;
+      }
+
+      set({ accessToken: stored.accessToken });
+
+      try {
+        const { user } = await authApi.me();
+
+        set({
+          user: {
+            id: user.id,
+            fullName: user.name,
+            firstName: user.name.split(" ")[0] || user.name,
+            lastName: user.name.split(" ").slice(1).join(" ") || "",
+            email: "",
+            phone: user.phone,
+            avatar: null,
+            role: user.role as UserRole,
+            isEmailVerified: false,
+            isPhoneVerified: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          isAuthenticated: true,
+        });
+      } catch {
+        // Access token likely expired: try a refresh, then retry `me()` once.
+        const refreshed = await get().refreshSession();
+
+        if (refreshed) {
+          try {
+            const { user } = await authApi.me();
+            set({
+              user: {
+                id: user.id,
+                fullName: user.name,
+                firstName: user.name.split(" ")[0] || user.name,
+                lastName: user.name.split(" ").slice(1).join(" ") || "",
+                email: "",
+                phone: user.phone,
+                avatar: null,
+                role: user.role as UserRole,
+                isEmailVerified: false,
+                isPhoneVerified: false,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+              isAuthenticated: true,
+            });
+          } catch {
+            set({ ...initialState });
+          }
+        } else {
           set({ ...initialState });
         }
-      } else {
-        set({ ...initialState });
       }
+    } catch (globalError) {
+      console.error("Hydration failed:", globalError);
+      set({ ...initialState });
     } finally {
-      // Always clear loading and mark hydration complete so the startup gate
-      // resolves exactly once, whatever the outcome.
+      // Always clear loading and mark hydration complete so the startup gate resolves
       set({ isLoading: false, isHydrated: true });
     }
   },
