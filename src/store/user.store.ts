@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { authApi } from "@/apis/auth.api";
 import { secureStorage } from "@/lib/secureStorage";
 // import storage from "@/lib/storage";
-import { StorageKeys } from "@/lib/storageKeys";
 
 export type UserRole = "USER" | "ADMIN";
 

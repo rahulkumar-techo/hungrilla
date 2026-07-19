@@ -19,7 +19,7 @@ export function useAddressForm() {
     const { refreshLocation, isLoading } = useLocation();
     const profile = useUserStore((state) => state.user);
 
-    const [userDetail, setUserDetail] = useState<UserDetail | null>(() =>
+    const [userDetail] = useState<UserDetail | null>(() =>
         profile
             ? {
                   fullName: profile.fullName ?? "",

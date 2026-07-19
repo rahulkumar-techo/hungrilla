@@ -68,7 +68,7 @@ export default function AddressList() {
         <Button
           title="Add New Address"
           size="lg"
-          onPress={() => router.push("/addresses/new")}
+          onPress={() => router.push("/addresses/newAddress")}
         />
       </View>
     </Screen>
