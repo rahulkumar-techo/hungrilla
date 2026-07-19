@@ -3,28 +3,25 @@ import { authApi } from "@/apis/auth.api";
 import { secureStorage } from "@/lib/secureStorage";
 // import storage from "@/lib/storage";
 
-export type UserRole = "USER" | "ADMIN";
+export type UserRole =
+  | "customer"
+  | "delivery"
+  | "restaurant"
+  | "admin";
 
-export interface LocationCoordinates {
-  address: string;
+export interface CurrentLocation {
   lat: number;
   lng: number;
+  updatedAt?: string;
 }
 
 export interface User {
   id: string;
-  fullName: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  avatar: string | null;
+  name: string;
+  username: string;
   role: UserRole;
-  isEmailVerified: boolean;
-  isPhoneVerified: boolean;
-  currentLocation: LocationCoordinates | null;
-  createdAt: string;
-  updatedAt: string;
+  phone: string;
+  currentLocation: CurrentLocation | null;
 }
 
 export interface AuthTokens {
@@ -51,7 +48,7 @@ interface AuthActions {
   refreshSession: () => Promise<boolean>;
   hydrateSession: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
-  updateCurrentLocation: (location: LocationCoordinates) => void;
+  updateCurrentLocation: (location: CurrentLocation) => void;
   setLocationPermission: (granted: boolean) => void;
 }
 
@@ -69,14 +66,14 @@ const initialState: AuthState = {
  * Normalizes backend profile schemas safely into standard internal User states.
  */
 const mapApiUserToStoreUser = (apiUser: any): User => {
-  let parsedLocation: LocationCoordinates | null = null;
+  let parsedLocation: CurrentLocation | null = null;
 
   if (apiUser.currentLocation) {
     if (typeof apiUser.currentLocation === "string") {
       try {
         parsedLocation = JSON.parse(apiUser.currentLocation);
       } catch {
-        parsedLocation = { address: apiUser.currentLocation, lat: 0, lng: 0 };
+        // parsedLocation = { address: apiUser.currentLocation, lat: 0, lng: 0 };
       }
     } else if (typeof apiUser.currentLocation === "object" && apiUser.currentLocation.address) {
       parsedLocation = apiUser.currentLocation;
@@ -85,18 +82,11 @@ const mapApiUserToStoreUser = (apiUser: any): User => {
 
   return {
     id: apiUser.id,
-    fullName: apiUser.name || "",
-    firstName: apiUser.name ? apiUser.name.split(" ")[0] : "",
-    lastName: apiUser.name ? apiUser.name.split(" ").slice(1).join(" ") : "",
-    email: apiUser.email || "",
+    username:apiUser.username,
+    name: apiUser.name || "",
     phone: apiUser.phone || "",
-    avatar: apiUser.avatar || null,
     role: (apiUser.role as UserRole) || "USER",
-    isEmailVerified: !!apiUser.isEmailVerified,
-    isPhoneVerified: !!apiUser.isPhoneVerified,
     currentLocation: parsedLocation,
-    createdAt: apiUser.createdAt || new Date().toISOString(),
-    updatedAt: apiUser.updatedAt || new Date().toISOString(),
   };
 };
 
@@ -198,7 +188,7 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
     }
   },
 
-  updateCurrentLocation: (location: LocationCoordinates) => {
+  updateCurrentLocation: (location: CurrentLocation) => {
     const currentUser = get().user;
     if (currentUser) {
       set({

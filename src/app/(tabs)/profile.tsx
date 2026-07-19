@@ -19,8 +19,13 @@ import {
 import { theme } from "@/themes";
 import UserProfile from "@/features/profile/components/UserProfile";
 import Container from "@/components/layout/Container";
+import { useUserStore } from "@/store/user.store";
+
+
 
 export default function Profile() {
+    const profile = useUserStore((state)=>state.user);
+
     const renderItem: SectionListRenderItem<
         ProfileMenuItem,
         ProfileMenuSection
@@ -60,9 +65,8 @@ export default function Profile() {
                 sections={PROFILE_MENU}
                 ListHeaderComponent={
                     <UserProfile
-                        name="Rahul Kumar"
-                        email="rahul@gmail.com"
-                        avatar="https://cdn-icons-png.flaticon.com/512/6858/6858504.png"
+                        name={profile?.name??""}
+                        username={profile?.username??""}
                     />
                 }
                 keyExtractor={(item) => item.id}
@@ -71,7 +75,7 @@ export default function Profile() {
                 renderSectionFooter={renderSectionFooter}
                 stickySectionHeadersEnabled={false}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.content}
+                // contentContainerStyle={styles.content}
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
                 windowSize={10}
@@ -84,7 +88,7 @@ export default function Profile() {
 
 const styles = StyleSheet.create({
     content: {
-        paddingVertical: theme.spacing[2],
+        // paddingVertical: theme.spacing[1],
     },
     sectionTitle: {
         marginBottom: theme.spacing[3],
@@ -97,6 +101,6 @@ const styles = StyleSheet.create({
         letterSpacing: 0.6,
     },
     sectionSpacing: {
-        height: theme.spacing[2],
+        // height: theme.spacing[1],
     },
 });

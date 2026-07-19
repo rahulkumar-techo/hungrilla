@@ -1,15 +1,15 @@
 import { StyleSheet, Text, TouchableOpacity, View, ActivityIndicator, Dimensions } from "react-native";
 import React, { useEffect } from "react";
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withRepeat, 
-  withTiming 
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming
 } from "react-native-reanimated";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, spacing, radius, typography, icon, shadow, button } from "@/themes";
 import { useLocation } from "../hooks/useLocation.hook";
-import { LocationCoordinates } from "@/store/user.store";
+import { CurrentLocation } from "@/store/user.store";
 import { router } from "expo-router";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -18,7 +18,10 @@ interface LocationCardProps {
   label?: string;
   address: string;
   onPress?: () => void;
-  onCurrentLocationPress?: (address: string | null, coords: { latitude: number; longitude: number } | null) => void;
+  onCurrentLocationPress?: (
+    address: string | null,
+    coords: { lat: number; lng: number } | null
+  ) => void;
 }
 
 export default function LocationCard({
@@ -51,16 +54,16 @@ export default function LocationCard({
   }));
 
   const handleShareLiveLocation = async () => {
-    const fresh: LocationCoordinates | null = await refreshLocation();
+    const fresh: CurrentLocation | null = await refreshLocation();
     if (!onCurrentLocationPress) return;
 
     if (fresh) {
-      onCurrentLocationPress(fresh.address, { latitude: fresh.lat, longitude: fresh.lng });
+      onCurrentLocationPress("", { lat: fresh.lat, lng: fresh.lng });
       // Successfully resolved coords → store updates (hasLocationPermission +
       // currentLocation) and the gateway will route to home.
       router.replace("/(tabs)/home");
     } else if (location) {
-      onCurrentLocationPress(location.address, { latitude: location.lat, longitude: location.lng });
+      onCurrentLocationPress("", { lat: location.lat, lng: location.lng });
       router.replace("/(tabs)/home");
     } else {
       //*? Permission denied / fetch failed — stay on the card so the user can
@@ -70,7 +73,7 @@ export default function LocationCard({
 
   return (
     <View style={styles.container}>
-      
+
       {/* 🟢 TOP SECTION: Immersive Large Icon & Interactive Radar Pulsing Rings */}
       <View style={styles.heroSection}>
         <View style={styles.radarWrapper}>
@@ -88,9 +91,9 @@ export default function LocationCard({
 
       {/* 🟢 BOTTOM SECTION: Full Floating Sheet Container Box Layout */}
       <View style={styles.sheetCard}>
-        <TouchableOpacity 
-          activeOpacity={0.75} 
-          onPress={onPress} 
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={onPress}
           style={styles.addressRow}
         >
           <View style={styles.pinWrapper}>

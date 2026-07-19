@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import * as Location from "expo-location";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { usersApi } from "@/apis/users.api";
-import { useUserStore, LocationCoordinates } from "@/store/user.store";
+import { useUserStore, CurrentLocation } from "@/store/user.store";
 
 export interface GeocodeComponents {
     street: string;
@@ -15,16 +15,16 @@ export interface GeocodeComponents {
 }
 
 export interface UseLocationResult {
-    location: (LocationCoordinates & { components: GeocodeComponents }) | null;
+    location: (CurrentLocation & { components: GeocodeComponents }) | null;
     errorMsg: string | null;
     isLoading: boolean;
     hasPermission: boolean;
     checkPermission: () => Promise<boolean>;
-    refreshLocation: () => Promise<(LocationCoordinates & { components: GeocodeComponents }) | null>;
+    refreshLocation: () => Promise<(CurrentLocation & { components: GeocodeComponents }) | null>;
 }
 
 export const useLocation = (): UseLocationResult => {
-    const [location, setLocation] = useState<(LocationCoordinates & { components: GeocodeComponents }) | null>(null);
+    const [location, setLocation] = useState<(CurrentLocation & { components: GeocodeComponents }) | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [hasPermission, setHasPermission] = useState<boolean>(false);
@@ -57,7 +57,7 @@ export const useLocation = (): UseLocationResult => {
         }
     }, []);
 
-    const refreshLocation = async (): Promise<(LocationCoordinates & { components: GeocodeComponents }) | null> => {
+    const refreshLocation = async (): Promise<(CurrentLocation & { components: GeocodeComponents }) | null> => {
         setIsLoading(true);
         setErrorMsg(null);
 
@@ -113,8 +113,7 @@ export const useLocation = (): UseLocationResult => {
                     .join(", ");
             }
 
-            const payload: LocationCoordinates & { components: GeocodeComponents } = {
-                address: address ?? "",
+            const payload: CurrentLocation & { components: GeocodeComponents } = {
                 lat: latitude,
                 lng: longitude,
                 components,

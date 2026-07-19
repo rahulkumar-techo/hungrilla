@@ -4,9 +4,9 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface UserDetail {
-  fullName: string;
+  name: string;
   phone: string;
-  email: string;
+  username: string;
 }
 
 interface ReceiverDetailsCardProps {
@@ -60,7 +60,7 @@ export default function ReceiverDetailsCard({
               <Text style={styles.checkboxLabel}>Use my profile</Text>
               {useMyProfile && userDetail && (
                 <Text style={styles.checkboxSubtext}>
-                  {userDetail.fullName} • {userDetail.phone.replace(/(\d{5})\d{5}/, "$1xxxxx")}
+                  {userDetail.name} • {userDetail.phone.replace(/(\d{5})\d{5}/, "$1xxxxx")}
                 </Text>
               )}
             </View>

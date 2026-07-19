@@ -98,7 +98,7 @@ export default function Home() {
     // would collapse everything into a single child and break stickiness.
     <Screen scroll stickyHeaderIndices={[2]}>
       <Header
-        userName={user?.fullName ?? ""}
+        userName={user?.name ?? ""}
         location="Darbhanga, Bihar"
         notificationCount={20}
         onNotificationPress={() =>

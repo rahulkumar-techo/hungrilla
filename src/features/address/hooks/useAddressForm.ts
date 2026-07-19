@@ -8,9 +8,9 @@ import { useUserStore } from "@/store/user.store";
 export const ADDRESS_TYPES: AddressType[] = ["Home", "Work", "Other"];
 
 interface UserDetail {
-    fullName: string;
+    name: string;
     phone: string;
-    email: string;
+    username: string;
 }
 
 export function useAddressForm() {
@@ -22,9 +22,9 @@ export function useAddressForm() {
     const [userDetail] = useState<UserDetail | null>(() =>
         profile
             ? {
-                  fullName: profile.fullName ?? "",
+                  name: profile.name ?? "",
                   phone: profile.phone ?? "",
-                  email: profile.email ?? "",
+                  username: profile.username ?? "",
               }
             : null
     );
@@ -69,7 +69,7 @@ export function useAddressForm() {
     };
 
     const getReceiver = () => ({
-        name: (useMyProfile && userDetail ? userDetail.fullName ?? "" : name).trim(),
+        name: (useMyProfile && userDetail ? userDetail.name ?? "" : name).trim(),
         phone: (useMyProfile && userDetail ? userDetail.phone ?? "" : phone).trim(),
     });
 

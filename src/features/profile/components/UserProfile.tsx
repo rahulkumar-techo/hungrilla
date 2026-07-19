@@ -2,20 +2,26 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { Image, StyleSheet, Text, View, TouchableOpacity } from "react-native";
 
 import { theme } from "@/themes";
+import Chip from "@/components/ui/Chip";
 
 interface UserProfileProps {
     name: string;
-    email: string;
+    email?: string;
     avatar?: string;
+    username?: string;
     onEditPress?: () => void;
 }
 
 export default function UserProfile({
     name,
-    email,
+    // email,
     avatar,
+    username,
     onEditPress,
 }: UserProfileProps) {
+    // console.log(name,
+    // email,
+    // avatar)
     return (
         <View style={styles.container}>
             <View style={styles.avatarWrapper}>
@@ -23,7 +29,7 @@ export default function UserProfile({
                     source={{
                         uri:
                             avatar ??
-                            "https://i.pravatar.cc/300?img=12",
+                            "https://cdn-icons-png.flaticon.com/512/6858/6858504.png",
                     }}
                     style={styles.avatar}
                 />
@@ -45,9 +51,12 @@ export default function UserProfile({
                 {name}
             </Text>
 
-            <Text numberOfLines={1} style={styles.email}>
-                {email}
-            </Text>
+            {/* <Text numberOfLines={1} style={styles.email}>
+                {email??"no"}
+            </Text> */}
+            <Chip
+                label={username ?? ""}
+            />
         </View>
     );
 }

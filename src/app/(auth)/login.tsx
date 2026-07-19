@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { router } from "expo-router";
-import { useUserStore } from "@/store/user.store";
+import { UserRole, useUserStore } from "@/store/user.store";
 import { authApi } from "@/apis/auth.api";
 import Screen from "@/components/layout/Screen";
 import AuthScreen from "@/features/auth/screens/AuthScreen";
@@ -22,18 +22,11 @@ export default function LoginScreen() {
 
       const profile = {
         id: user.id,
-        fullName: user.name,
-        firstName: user.name.split(" ")[0] || user.name,
-        lastName: user.name.split(" ").slice(1).join(" ") || "",
-        email: "",
-        phone: user.phone,
-        avatar: null,
-        role: user.role as "USER" | "ADMIN",
-        isEmailVerified: false,
-        isPhoneVerified: false,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        currentLocation:null
+        username: user.username,
+        name: user.name || "",
+        phone: user.phone || "",
+        role: (user.role as UserRole) || "USER",
+        currentLocation: null,
       };
 
       await login(tokens, profile);
