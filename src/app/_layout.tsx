@@ -10,9 +10,9 @@ import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
 import { screenTransition } from "@/lib/screenTransitions";
 import { theme } from "@/themes";
-import { usePushNotifications } from "@/features/notification/hooks/usePushNotifications";
-import { useNotificationListener } from "@/features/notification/hooks/useNotificationListener";
-import { useNotificationNavigation } from "@/features/notification/hooks/useNotificationNavigation";
+// import { usePushNotifications } from "@/features/notification/hooks/usePushNotifications";
+// import { useNotificationListener } from "@/features/notification/hooks/useNotificationListener";
+// import { useNotificationNavigation } from "@/features/notification/hooks/useNotificationNavigation";
 
 // Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
