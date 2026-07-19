@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { authApi } from "@/apis/auth.api";
 import { secureStorage } from "@/lib/secureStorage";
+import storage from "@/lib/storage";
+import { StorageKeys } from "@/lib/storageKeys";
 
 export type UserRole = "USER" | "ADMIN";
 
@@ -44,7 +46,7 @@ interface AuthActions {
   updateTokens: (tokens: AuthTokens) => Promise<void>;
   refreshSession: () => Promise<boolean>;
   hydrateSession: () => Promise<void>;
-  completeOnboarding: () => void;
+  completeOnboarding: () => Promise<void>
 }
 
 const initialState: AuthState = {
@@ -105,6 +107,10 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   },
 
   hydrateSession: async () => {
+    const onboarding = (await storage.get<boolean>(StorageKeys.ONBOARDING)) ?? false;
+    set({ isOnboardingCompleted: onboarding });
+
+
     // Guard against duplicate hydration (e.g. a re-mount) so we never fire the
     // `me()` request more than once during startup.
     if (get().isHydrated || get().isLoading) {
@@ -179,7 +185,8 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
     }
   },
 
-  completeOnboarding: () => {
+  completeOnboarding: async() => {
+    storage.set(StorageKeys.ONBOARDING, true);
     set({ isOnboardingCompleted: true });
   },
 }));

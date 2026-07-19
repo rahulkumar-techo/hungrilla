@@ -70,7 +70,13 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+            [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Hungrilla to use your location."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
