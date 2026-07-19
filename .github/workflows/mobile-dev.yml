@@ -89,4 +89,4 @@ jobs:
       - name: Build Android Prototype APK
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: eas build --platform android --profile prototype --non-interactive
+        run: eas build --platform android --profile prototype --clear-cache
