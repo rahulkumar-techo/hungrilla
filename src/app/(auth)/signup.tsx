@@ -31,6 +31,7 @@ export default function SignupScreen() {
         role: user.role as "USER" | "ADMIN",
         isEmailVerified: false,
         isPhoneVerified: false,
+        currentLocation: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -49,7 +50,7 @@ export default function SignupScreen() {
       <AuthScreen>
         <AuthForm
           mode="register"
-          onForgotPassword={() => {}}
+          onForgotPassword={() => { }}
           onSubmit={handleSubmit}
           isSubmitting={isSubmitting}
           submitError={error}

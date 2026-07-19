@@ -1,206 +1,175 @@
-import React, { memo, useCallback, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
-  ListRenderItem,
+  ListRenderItemInfo,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Dimensions,
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
-} from "react-native";
-import { useRouter } from "expo-router";
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { theme } from '@/themes';
+import { useUserStore } from '@/store/user.store';
+import { ONBOARDING_DATA, OnboardingItem } from '@/features/onboarding/constants';
 
-import Screen from "@/components/layout/Screen";
-import { ONBOARDING_DATA, OnboardingItem } from "@/features/onboarding/constants";
-import { useUserStore } from "@/store/user.store";
-import { theme } from "@/themes";
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { colors, spacing, radius, typography, shadow } = theme;
 
-const { colors, spacing, typography, radius, shadow } = theme;
+/* -------------------------------------------------------------------------- */
+/*                                Sub Components                              */
+/* -------------------------------------------------------------------------- */
 
-const Slide = memo(
-  function Slide({ item, width }: { item: OnboardingItem; width: number }) {
-    const imageSize = Math.min(width * 0.72, 340);
+interface SlideProps { item: OnboardingItem; }
 
-    return (
-      <View style={[styles.slide, { width }]}>
-        <Image
-          source={item.image}
-          resizeMode="contain"
-          style={{ width: imageSize, height: imageSize }}
-        />
+const Slide = React.memo(({ item }: SlideProps) => (
+  <View style={styles.slide}>
+    <View style={styles.illustrationWrapper}>
+      <Image source={item.image} style={styles.illustration} resizeMode="contain" />
+    </View>
+    <View style={styles.textWrapper}>
+      <Text style={styles.title}>{item.title}</Text>
+      <Text style={styles.description}>{item.description}</Text>
+    </View>
+  </View>
+));
+Slide.displayName = 'Slide';
 
-        <Text style={styles.title}>{item.title}</Text>
+interface DotProps { active: boolean; }
 
-        <Text style={styles.description}>
-          {item.description}
-        </Text>
-      </View>
-    );
-  }
-);
+const Dot = React.memo(({ active }: DotProps) => (
+  <View style={[styles.dot, active && styles.dotActive]} />
+));
+Dot.displayName = 'Dot';
+
+interface PaginationProps { data: OnboardingItem[]; activeIndex: number; }
+
+const Pagination = React.memo(({ data, activeIndex }: PaginationProps) => (
+  <View style={styles.pagination}>
+    {data.map((item, index) => (
+      <Dot key={item.id} active={index === activeIndex} />
+    ))}
+  </View>
+));
+Pagination.displayName = 'Pagination';
+
+/* -------------------------------------------------------------------------- */
+/*                                Main Screen                                 */
+/* -------------------------------------------------------------------------- */
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-
+  const [currentIndex, setCurrentIndex] = useState(0);
   const listRef = useRef<FlatList<OnboardingItem>>(null);
-  const [index, setIndex] = useState(0);
 
-  const last = index === ONBOARDING_DATA.length - 1;
+  const isLastPage = currentIndex === ONBOARDING_DATA.length - 1;
 
-  const finish = useCallback(() => {
-    useUserStore.getState().completeOnboarding();
-    router.replace("/(tabs)/home");
+  const scrollToIndex = useCallback((index: number) => {
+    listRef.current?.scrollToIndex({ index, animated: true });
+  }, []);
+
+  // 🟢 FIXED CALLBACK MECHANISM: Ensures direct sequential execution thread
+  const handleNext = useCallback(async () => {
+    if (!isLastPage) {
+      scrollToIndex(currentIndex + 1);
+      return;
+    }
+
+    // 1. Await storage writing safely
+    await useUserStore.getState().completeOnboarding();
+
+    // 2. Perform layout transitions cleanly
+    router.replace("/");
+  }, [currentIndex, isLastPage, router, scrollToIndex]);
+
+  const onMomentumScrollEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+    setCurrentIndex(index);
+  }, []);
+
+  const renderItem = useCallback(({ item }: ListRenderItemInfo<OnboardingItem>) => (
+    <Slide item={item} />
+  ), []);
+
+  const keyExtractor = useCallback((item: OnboardingItem) => item.id, []);
+
+  const getItemLayout = useCallback((_: any, index: number) => ({
+    length: SCREEN_WIDTH,
+    offset: SCREEN_WIDTH * index,
+    index,
+  }), []);
+
+  // 🟢 FIXED SKIP ACTIONS CLOSURE POOL
+  const handleSkip = useCallback(async () => {
+    await useUserStore.getState().completeOnboarding();
+    router.replace('/');
   }, [router]);
 
-  const next = useCallback(() => {
-    if (last) return finish();
-
-    listRef.current?.scrollToIndex({
-      index: index + 1,
-      animated: true,
-    });
-  }, [finish, index, last]);
-
-  const renderItem: ListRenderItem<OnboardingItem> = useCallback(
-    ({ item }) => <Slide item={item} width={width} />,
-    [width]
-  );
-
   return (
-    <Screen>
-      <View style={styles.container}>
-        <Pressable style={styles.skip} onPress={finish}>
-          <Text style={styles.skipText}>Skip</Text>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <Pressable
+        style={styles.skipButton}
+        onPress={handleSkip}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel="Skip onboarding"
+      >
+        <Text style={styles.skipText}>Skip</Text>
+      </Pressable>
+
+      <FlatList
+        ref={listRef}
+        data={ONBOARDING_DATA}
+        renderItem={renderItem}
+        keyExtractor={keyExtractor}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onMomentumScrollEnd}
+        getItemLayout={getItemLayout}
+        removeClippedSubviews
+        initialNumToRender={1}
+        maxToRenderPerBatch={2}
+        windowSize={3}
+      />
+
+      <View style={styles.footer}>
+        <Pagination data={ONBOARDING_DATA} activeIndex={currentIndex} />
+
+        <Pressable
+          style={styles.ctaButton}
+          onPress={handleNext}
+          accessibilityRole="button"
+          accessibilityLabel={isLastPage ? 'Get started' : 'Next'}
+        >
+          <Text style={styles.ctaText}>
+            {isLastPage ? 'Get Started' : 'Next'}
+          </Text>
         </Pressable>
-
-        <FlatList
-          ref={listRef}
-          data={ONBOARDING_DATA}
-          horizontal
-          pagingEnabled
-          bounces={false}
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          onMomentumScrollEnd={(e) =>
-            setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
-          }
-          getItemLayout={(_, i) => ({
-            length: width,
-            offset: width * i,
-            index: i,
-          })}
-          removeClippedSubviews
-          initialNumToRender={1}
-          windowSize={3}
-        />
-
-        <View style={styles.footer}>
-          <View style={styles.pagination}>
-            {ONBOARDING_DATA.map((item, i) => (
-              <View
-                key={item.id}
-                style={[
-                  styles.dot,
-                  i === index && styles.dotActive,
-                ]}
-              />
-            ))}
-          </View>
-
-          <Pressable style={styles.button} onPress={next}>
-            <Text style={styles.buttonText}>
-              {last ? "Get Started" : "Next"}
-            </Text>
-          </Pressable>
-        </View>
       </View>
-    </Screen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-
-  skip: {
-    position: "absolute",
-    top: spacing[5],
-    right: spacing[5],
-    zIndex: 10,
-  },
-
-  skipText: {
-    fontFamily: typography.family.medium,
-    color: colors.text.tertiary,
-    fontSize: typography.size.sm,
-  },
-
-  slide: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing[7],
-  },
-
-  title: {
-    marginTop: spacing[8],
-    marginBottom: spacing[3],
-    textAlign: "center",
-    color: colors.text.primary,
-    fontFamily: typography.family.bold,
-    fontSize: typography.size["3xl"],
-    lineHeight: typography.lineHeight["3xl"],
-  },
-
-  description: {
-    textAlign: "center",
-    color: colors.text.secondary,
-    fontFamily: typography.family.regular,
-    fontSize: typography.size.base,
-    lineHeight: 26,
-    maxWidth: 420,
-  },
-
-  footer: {
-    paddingHorizontal: spacing[6],
-    paddingBottom: spacing[6],
-  },
-
-  pagination: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: spacing[2],
-    marginBottom: spacing[6],
-  },
-
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.full,
-    backgroundColor: colors.primary[200],
-  },
-
-  dotActive: {
-    width: 24,
-    backgroundColor: colors.primary[500],
-  },
-
-  button: {
-    height: theme.button.height.lg,
-    borderRadius: theme.button.radius,
-    backgroundColor: colors.primary[500],
-    justifyContent: "center",
-    alignItems: "center",
-    ...shadow.sm,
-  },
-
-  buttonText: {
-    color: colors.text.inverse,
-    fontFamily: typography.family.semiBold,
-    fontSize: typography.size.base,
-  },
+  container: { flex: 1, backgroundColor: colors.background.primary },
+  skipButton: { position: 'absolute', top: spacing[4], right: spacing[5], zIndex: 10, padding: spacing[2] },
+  skipText: { fontFamily: typography.family.medium, fontSize: typography.size.sm, color: colors.text.tertiary },
+  slide: { width: SCREEN_WIDTH, flex: 1, justifyContent: 'flex-start', alignItems: 'center' },
+  illustrationWrapper: { width: SCREEN_WIDTH, height: SCREEN_WIDTH * 0.72, alignItems: 'center', justifyContent: 'center', marginTop: spacing[10] },
+  illustration: { width: SCREEN_WIDTH * 0.72, height: SCREEN_WIDTH * 0.72 },
+  textWrapper: { marginTop: spacing[10], paddingHorizontal: spacing[7], alignItems: 'center' },
+  title: { fontFamily: typography.family.bold, fontSize: typography.size['3xl'], lineHeight: typography.lineHeight['3xl'], color: colors.text.primary, textAlign: 'center', marginBottom: spacing[3] },
+  description: { fontFamily: typography.family.regular, fontSize: typography.size.base, lineHeight: typography.lineHeight.base, color: colors.text.secondary, textAlign: 'center', maxWidth: 300 },
+  footer: { paddingHorizontal: spacing[6], paddingBottom: spacing[6] },
+  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing[2], marginBottom: spacing[6] },
+  dot: { height: 8, width: 8, borderRadius: radius.full, backgroundColor: colors.primary[200] },
+  dotActive: { width: 22, backgroundColor: colors.primary[500] },
+  ctaButton: { height: theme.button.height.lg, borderRadius: theme.button.radius, backgroundColor: colors.primary[500], justifyContent: 'center', alignItems: 'center', width: '100%', ...shadow.sm },
+  ctaText: { fontFamily: typography.family.semiBold, fontSize: typography.size.base, color: colors.text.inverse },
 });

@@ -33,10 +33,11 @@ export default function LoginScreen() {
         isPhoneVerified: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        currentLocation:null
       };
 
       await login(tokens, profile);
-      router.replace("/(tabs)/home");
+      router.replace("/");
     } catch {
       setError("Invalid username or password");
     } finally {

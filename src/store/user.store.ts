@@ -1,10 +1,16 @@
 import { create } from "zustand";
 import { authApi } from "@/apis/auth.api";
 import { secureStorage } from "@/lib/secureStorage";
-import storage from "@/lib/storage";
+// import storage from "@/lib/storage";
 import { StorageKeys } from "@/lib/storageKeys";
 
 export type UserRole = "USER" | "ADMIN";
+
+export interface LocationCoordinates {
+  address: string;
+  lat: number;
+  lng: number;
+}
 
 export interface User {
   id: string;
@@ -17,6 +23,7 @@ export interface User {
   role: UserRole;
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
+  currentLocation: LocationCoordinates | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -31,13 +38,11 @@ export interface AuthTokens {
 export interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
-  // True once the initial session restore (from secure storage) has finished,
-  // regardless of whether a valid session was found. Used to gate startup so
-  // the native splash stays up until we know where to navigate.
   isHydrated: boolean;
   accessToken: string | null;
   user: User | null;
   isOnboardingCompleted: boolean;
+  hasLocationPermission: boolean;
 }
 
 interface AuthActions {
@@ -47,6 +52,8 @@ interface AuthActions {
   refreshSession: () => Promise<boolean>;
   hydrateSession: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
+  updateCurrentLocation: (location: LocationCoordinates) => void;
+  setLocationPermission: (granted: boolean) => void;
 }
 
 const initialState: AuthState = {
@@ -56,6 +63,42 @@ const initialState: AuthState = {
   accessToken: null,
   user: null,
   isOnboardingCompleted: false,
+  hasLocationPermission: false,
+};
+
+/**
+ * Normalizes backend profile schemas safely into standard internal User states.
+ */
+const mapApiUserToStoreUser = (apiUser: any): User => {
+  let parsedLocation: LocationCoordinates | null = null;
+
+  if (apiUser.currentLocation) {
+    if (typeof apiUser.currentLocation === "string") {
+      try {
+        parsedLocation = JSON.parse(apiUser.currentLocation);
+      } catch {
+        parsedLocation = { address: apiUser.currentLocation, lat: 0, lng: 0 };
+      }
+    } else if (typeof apiUser.currentLocation === "object" && apiUser.currentLocation.address) {
+      parsedLocation = apiUser.currentLocation;
+    }
+  }
+
+  return {
+    id: apiUser.id,
+    fullName: apiUser.name || "",
+    firstName: apiUser.name ? apiUser.name.split(" ")[0] : "",
+    lastName: apiUser.name ? apiUser.name.split(" ").slice(1).join(" ") : "",
+    email: apiUser.email || "",
+    phone: apiUser.phone || "",
+    avatar: apiUser.avatar || null,
+    role: (apiUser.role as UserRole) || "USER",
+    isEmailVerified: !!apiUser.isEmailVerified,
+    isPhoneVerified: !!apiUser.isPhoneVerified,
+    currentLocation: parsedLocation,
+    createdAt: apiUser.createdAt || new Date().toISOString(),
+    updatedAt: apiUser.updatedAt || new Date().toISOString(),
+  };
 };
 
 export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
@@ -72,8 +115,11 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
   logout: async () => {
     await secureStorage.removeTokens();
-    // Preserve `isHydrated` so logging out never re-triggers the startup gate.
     set({ ...initialState, isHydrated: true });
+  },
+
+  setLocationPermission: (granted: boolean) => {
+    set({ hasLocationPermission: granted });
   },
 
   updateTokens: async (tokens) => {
@@ -83,14 +129,10 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
   refreshSession: async () => {
     const storedTokens = await secureStorage.getTokens();
-
-    if (!storedTokens?.refreshToken) {
-      return false;
-    }
+    if (!storedTokens?.refreshToken) return false;
 
     try {
       const result = await authApi.refresh({ refreshToken: storedTokens.refreshToken });
-
       const newTokens = {
         accessToken: result.token,
         refreshToken: result.refreshToken,
@@ -101,30 +143,22 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
       await get().updateTokens(newTokens);
       return true;
     } catch {
-      get().logout();
+      await get().logout();
       return false;
     }
   },
 
   hydrateSession: async () => {
-    // 1. Genuinely critical: Sabse pehle strict guard check karein
-    if (get().isHydrated || get().isLoading) {
-      return;
-    }
+    if (get().isHydrated || get().isLoading) return;
 
-    // 2. Set loading immediately taaki duplicate native triggers block ho sakein
     set({ isLoading: true });
-    
-    console.log("Hydrate Fired ✅ (Only once now)");
+    console.log("Hydrate Fired ✅");
 
     try {
-      // 3. Load onboarding details safely
-      const onboarding = (await storage.get<boolean>(StorageKeys.ONBOARDING)) ?? false;
-      set({ isOnboardingCompleted: onboarding });
+      // const onboarding = (await storage.get<boolean>(StorageKeys.ONBOARDING)) ?? false;
+      // set({ isOnboardingCompleted: onboarding });
 
       const stored = await secureStorage.getTokens();
-
-      // No stored token: nothing to restore. Mark hydrated and let the app route
       if (!stored?.accessToken) {
         set({ isHydrated: true, isLoading: false });
         return;
@@ -134,48 +168,13 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
       try {
         const { user } = await authApi.me();
-
-        set({
-          user: {
-            id: user.id,
-            fullName: user.name,
-            firstName: user.name.split(" ")[0] || user.name,
-            lastName: user.name.split(" ").slice(1).join(" ") || "",
-            email: "",
-            phone: user.phone,
-            avatar: null,
-            role: user.role as UserRole,
-            isEmailVerified: false,
-            isPhoneVerified: false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-          isAuthenticated: true,
-        });
+        set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
       } catch {
-        // Access token likely expired: try a refresh, then retry `me()` once.
         const refreshed = await get().refreshSession();
-
         if (refreshed) {
           try {
             const { user } = await authApi.me();
-            set({
-              user: {
-                id: user.id,
-                fullName: user.name,
-                firstName: user.name.split(" ")[0] || user.name,
-                lastName: user.name.split(" ").slice(1).join(" ") || "",
-                email: "",
-                phone: user.phone,
-                avatar: null,
-                role: user.role as UserRole,
-                isEmailVerified: false,
-                isPhoneVerified: false,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              },
-              isAuthenticated: true,
-            });
+            set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
           } catch {
             set({ ...initialState });
           }
@@ -187,13 +186,30 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
       console.error("Hydration failed:", globalError);
       set({ ...initialState });
     } finally {
-      // Always clear loading and mark hydration complete so the startup gate resolves
       set({ isLoading: false, isHydrated: true });
     }
   },
 
-  completeOnboarding: async() => {
-    storage.set(StorageKeys.ONBOARDING, true);
-    set({ isOnboardingCompleted: true });
+  completeOnboarding: async () => {
+    try {
+      // await storage.set(StorageKeys.ONBOARDING, true);
+      set({ isOnboardingCompleted: true });
+    } catch (error) {
+      console.error("❌ Failed to set onboarding configuration flag:", error);
+    }
+  },
+
+  updateCurrentLocation: (location: LocationCoordinates) => {
+    const currentUser = get().user;
+    if (currentUser) {
+      set({
+        user: {
+          ...currentUser,
+          currentLocation: location,
+        },
+        // A successfully resolved coordinate implies foreground permission was granted.
+        hasLocationPermission: true,
+      });
+    }
   },
 }));

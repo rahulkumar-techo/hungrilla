@@ -142,7 +142,7 @@ export default function Cart() {
         onClose={() => setShowAddressModal(false)}
         onAddAddress={() => {
           setShowAddressModal(false);
-          router.push("/addresses/new");
+          router.push("/addresses/newAddress");
         }}
         onChooseAddress={() => {
           setShowAddressModal(false);

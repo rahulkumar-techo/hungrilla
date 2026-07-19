@@ -83,6 +83,7 @@ export const authApi = {
 
   me: async (): Promise<MeResponse> => {
     const { data } = await api.get<MeResponse>("/auth/me");
+    // console.log(JSON.stringify(data,null,3))
     return data;
   },
 };

@@ -1,33 +1,33 @@
 // src/app/payment.tsx
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
-import { useRouter } from "expo-router";
-import Ionicons from "@react-native-vector-icons/ionicons";
 
+import { Button } from "@/components/buttons/Button";
+import Card from "@/components/cards/Card";
+import TextField from "@/components/form/TextField";
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import Card from "@/components/cards/Card";
-import { Button } from "@/components/buttons/Button";
-import TextField from "@/features/payment/components/TextField";
-import PaymentMethodCard from "@/features/payment/components/PaymentMethodCard";
 import OrderSummary from "@/features/payment/components/OrderSummary";
-import { theme } from "@/themes";
+import PaymentMethodCard from "@/features/payment/components/PaymentMethodCard";
 import {
-  useSelectedAddress,
-  formatAddress,
+    formatAddress,
+    useSelectedAddress,
 } from "@/store/address.store";
-import { useCart, getTotalItems } from "@/store/cart.store";
+import { getTotalItems, useCart } from "@/store/cart.store";
 import {
-  useOrder,
-  DELIVERY_FEE,
-  type PaymentMethod,
+    DELIVERY_FEE,
+    useOrder,
+    type PaymentMethod,
 } from "@/store/order.store";
+import { theme } from "@/themes";
 
 const METHODS: { method: PaymentMethod; subtitle?: string }[] = [
   { method: "UPI", subtitle: "Google Pay, PhonePe, Paytm" },

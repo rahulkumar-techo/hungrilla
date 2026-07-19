@@ -17,6 +17,7 @@ export interface Address {
   city: string;
   state: string;
   pincode: string;
+  area:string;
   isDefault?: boolean;
 }
 
