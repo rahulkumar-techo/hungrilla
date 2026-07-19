@@ -37,7 +37,7 @@ export default function SignupScreen() {
       };
 
       await login(tokens, profile);
-      router.replace("/(tabs)/home");
+      router.replace("/");
     } catch {
       setError("Signup failed. Please try again.");
     } finally {
