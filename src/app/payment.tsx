@@ -3,11 +3,12 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import { Button } from "@/components/buttons/Button";
@@ -17,17 +18,24 @@ import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import OrderSummary from "@/features/payment/components/OrderSummary";
 import PaymentMethodCard from "@/features/payment/components/PaymentMethodCard";
+
+import type {
+  CreateOrderRequest,
+  OrderItem,
+  PaymentMethod as ApiPaymentMethod,
+} from "@/features/order/order.types";
 import {
-    formatAddress,
-    useSelectedAddress,
+  formatAddress,
+  useSelectedAddress,
 } from "@/store/address.store";
 import { getTotalItems, useCart } from "@/store/cart.store";
 import {
-    DELIVERY_FEE,
-    useOrder,
-    type PaymentMethod,
+  DELIVERY_FEE,
+  type PaymentMethod,
 } from "@/store/order.store";
+import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
+import { useCreateOrder } from "@/features/order/hooks/useCreateOrderhook";
 
 const METHODS: { method: PaymentMethod; subtitle?: string }[] = [
   { method: "UPI", subtitle: "Google Pay, PhonePe, Paytm" },
@@ -35,25 +43,35 @@ const METHODS: { method: PaymentMethod; subtitle?: string }[] = [
   { method: "COD", subtitle: "Pay with cash on delivery" },
 ];
 
+// UI-level payment method -> API payment method
+const PAYMENT_METHOD_MAP: Record<PaymentMethod, ApiPaymentMethod> = {
+  UPI: "online",
+  Card: "online",
+  COD: "cod",
+};
+
 export default function Payment() {
   const router = useRouter();
 
   const items = useCart((s) => s.items);
+  const profile = useUserStore((s) => s.user);
   const totalItems = useCart((s) => getTotalItems(s));
   const address = useSelectedAddress();
+  const clearCart = useCart((s) => s.clearCart);
 
-  const placeOrder = useOrder((s) => s.placeOrder);
+  // console.log(profile)
+
+  const { mutate: createOrder, isPending: placing } = useCreateOrder();
 
   const [method, setMethod] = useState<PaymentMethod>("UPI");
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
   const [cardCvv, setCardCvv] = useState("");
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
-  const [placing, setPlacing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
 
-
-  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0) + DELIVERY_FEE;
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const total = subtotal + DELIVERY_FEE;
 
   // Guard: cannot pay without items or a delivery address.
   useEffect(() => {
@@ -84,28 +102,77 @@ export default function Payment() {
     return Object.keys(next).length === 0;
   };
 
+  /**
+   * Validates profile/location completeness and maps store state into the
+   * shape the API expects. Returns null (and surfaces an alert) if the
+   * order cannot be built yet.
+   */
+  const buildOrderPayload = (): CreateOrderRequest | null => {
+    if (!profile?.id || !profile.name || !profile.phone) {
+      Alert.alert(
+        "Profile incomplete",
+        "Please add your name and phone number before placing an order.",
+      );
+      router.push("/profile/edit");
+      return null;
+    }
+
+    const orderItems: OrderItem[] = items.map((item) => ({
+      id: Number(item.id),
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+    }));
+
+    return {
+      userId: profile.id,
+      customerName: profile.name,
+      customerPhone: profile.phone,
+      customerLocation: {
+        lat: profile.currentLocation!.lat,
+        lng: profile.currentLocation!.lng,
+      },
+      items: orderItems,
+      subtotal,
+      deliveryCharge: DELIVERY_FEE,
+      totalAmount: total,
+      deliveryAddress: formatAddress(address),
+      pinCode: address.pincode,
+      paymentMethod: PAYMENT_METHOD_MAP[method],
+      paymentStatus: "pending",
+      orderStatus: "placed",
+    };
+  };
+
   const handlePlaceOrder = () => {
     if (method === "Card" && !validateCard()) return;
 
-    setPlacing(true);
+    const payload = buildOrderPayload();
+    if (!payload) return;
 
-    setTimeout(() => {
-      const order = placeOrder({
-        address,
-        paymentMethod: method,
-      });
+    // console.log(buildOrderPayload())
 
-      setOrderPlaced(true);
+    createOrder(payload, {
+      onSuccess: (response) => {
+        setOrderPlaced(true);
+        clearCart();
+        console.log("response ===============>", JSON.stringify(response.order, null, 2))
+        router.replace({
+          pathname: "/orderConfirmed",
+          params: {
+            order: JSON.stringify(response.order),
+          },
+        });
+      },
 
-      router.replace({
-        pathname: "/orderConfirmed",
-        params: {
-          orderId: order.id,
-        },
-      });
-    }, 800);
+      onError: (error) => {
+        Alert.alert(
+          "Order failed",
+          error.message || "Something went wrong. Please try again.",
+        );
+      },
+    });
   };
-
 
   return (
     <Screen>
@@ -152,9 +219,7 @@ export default function Payment() {
         />
 
         {/* Payment methods */}
-        <Text style={styles.sectionTitle}>
-          Payment Method
-        </Text>
+        <Text style={styles.sectionTitle}>Payment Method</Text>
 
         {METHODS.map(({ method: m, subtitle }) => (
           <PaymentMethodCard
@@ -208,7 +273,7 @@ export default function Payment() {
         <View style={styles.spacer} />
       </ScrollView>
 
-      {/* Payment footer  */}
+      {/* Payment footer */}
       <View style={styles.footer}>
         <View style={styles.footerRow}>
           <Text style={styles.footerLabel}>
@@ -223,7 +288,6 @@ export default function Payment() {
           onPress={handlePlaceOrder}
         />
       </View>
-
     </Screen>
   );
 }
@@ -308,51 +372,5 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.bold,
     fontSize: theme.typography.size.lg,
     color: theme.colors.primary[500],
-  },
-  successBackdrop: {
-    flex: 1,
-    backgroundColor: theme.colors.overlay.dark,
-    justifyContent: "center",
-    padding: theme.spacing[5],
-  },
-  successCard: {
-    backgroundColor: theme.colors.surface.primary,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing[6],
-    alignItems: "center",
-  },
-  successIcon: {
-    width: 84,
-    height: 84,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.success[500],
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: theme.spacing[4],
-  },
-  successTitle: {
-    fontFamily: theme.typography.family.bold,
-    fontSize: theme.typography.size.xl,
-    color: theme.colors.text.primary,
-  },
-  successSub: {
-    marginTop: theme.spacing[2],
-    fontFamily: theme.typography.family.regular,
-    fontSize: theme.typography.size.base,
-    color: theme.colors.text.secondary,
-  },
-  successMeta: {
-    width: "100%",
-    marginTop: theme.spacing[5],
-    marginBottom: theme.spacing[5],
-    padding: theme.spacing[4],
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.background.secondary,
-    gap: theme.spacing[2],
-  },
-  successMetaText: {
-    fontFamily: theme.typography.family.medium,
-    fontSize: theme.typography.size.sm,
-    color: theme.colors.text.primary,
   },
 });

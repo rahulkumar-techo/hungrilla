@@ -1,8 +1,8 @@
-import axios, { type AxiosInstance, type InternalAxiosRequestConfig, type AxiosResponse } from "axios";
+import { create, type AxiosInstance, type InternalAxiosRequestConfig, type AxiosResponse } from "axios";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ;
 
-export const api: AxiosInstance = axios.create({
+export const api: AxiosInstance = create({
   baseURL: `${API_BASE}/api`,
   timeout: 10000,
   headers: {

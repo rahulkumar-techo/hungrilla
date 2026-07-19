@@ -11,7 +11,7 @@ import { theme } from '@/themes';
 import type { IoniconName } from '../types';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 
-const { colors, spacing, radius, typography, input } = theme;
+const { colors, spacing, typography, input } = theme;
 
 export interface InputProps extends TextInputProps {
   label: string;

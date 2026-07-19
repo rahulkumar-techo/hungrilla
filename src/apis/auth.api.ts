@@ -7,13 +7,19 @@ export interface AuthTokens {
   refreshTokenExpiresAt: number;
 }
 
+export interface CurrentLocation {
+  lat: number;
+  lng: number;
+  updatedAt?: string;
+}
+
 export interface AuthUser {
   id: string;
   name: string;
   username: string;
   role: string;
   phone: string;
-  currentLocation: string | null;
+  currentLocation: CurrentLocation | null;
 }
 
 export interface LoginRequest {
@@ -83,7 +89,7 @@ export const authApi = {
 
   me: async (): Promise<MeResponse> => {
     const { data } = await api.get<MeResponse>("/auth/me");
-    // console.log(JSON.stringify(data,null,3))
+    console.log(JSON.stringify(data,null,3))
     return data;
   },
 };

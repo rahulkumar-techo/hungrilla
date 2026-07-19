@@ -21,7 +21,7 @@ import { registerSchema, registerDefaultValues } from '../validation/register.sc
 
 type MergedFormValues = LoginFormValues & RegisterFormValues;
 
-const { colors, spacing, radius, typography, shadow } = theme;
+const { colors, spacing, typography, shadow } = theme;
 
 function AuthFormBase({
   mode,

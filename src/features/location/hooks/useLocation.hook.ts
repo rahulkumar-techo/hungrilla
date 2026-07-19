@@ -82,7 +82,6 @@ export const useLocation = (): UseLocationResult => {
             const { latitude, longitude } = current.coords;
 
             const geocode = await Location.reverseGeocodeAsync({ latitude, longitude });
-            let address: string | null = null;
             let components: GeocodeComponents = {
                 street: "",
                 area: "",
@@ -108,9 +107,6 @@ export const useLocation = (): UseLocationResult => {
                     pincode: p.postalCode ?? "",
                     country: p.country ?? "",
                 };
-                address = [components.street, components.area, components.district, components.city, components.state, components.pincode, components.country]
-                    .filter(Boolean)
-                    .join(", ");
             }
 
             const payload: CurrentLocation & { components: GeocodeComponents } = {

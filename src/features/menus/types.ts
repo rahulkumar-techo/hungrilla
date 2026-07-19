@@ -39,4 +39,4 @@ export interface CreateMenuDto {
   isAvailable: boolean;
 }
 
-export interface UpdateMenuDto extends Partial<CreateMenuDto> {}
+export type UpdateMenuDto = Partial<CreateMenuDto>;

@@ -20,34 +20,88 @@ import {
     layout,
     opacity as opacityToken,
 } from "@/themes";
+import { Order, OrderStatus } from "../order.types";
 
 // ─── Props ──────────────────────────────────────────────────────
 type OrderConfirmedCardProps = {
     onTrackOrder?: () => void;
     onBackHome?: () => void;
+    order?: Order;
 };
+
+// ─── Helpers ──────────────────────────────────────────────────
+const formatCurrency = (amount: number) => `₹${amount.toFixed(2)}`;
+
+const formatOrderId = (id: string) => `#${id.slice(-6).toUpperCase()}`;
+
+const formatPlacedAt = (isoDate: string) => {
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString(undefined, {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+};
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+    placed: "Order Placed",
+    accepted: "Accepted",
+    preparing: "Preparing",
+    ready: "Ready for Pickup",
+    picked_up: "Picked Up",
+    on_the_way: "On the Way",
+    delivered: "Delivered",
+    cancelled: "Cancelled",
+};
+
+const isNegativeStatus = (status: OrderStatus) => status === "cancelled";
 
 // ─── Main Component ─────────────────────────────────────────────
 export default function OrderConfirmedCard({
     onTrackOrder,
     onBackHome,
+    order,
 }: OrderConfirmedCardProps) {
     const router = useRouter();
 
     const handleTrackOrder = onTrackOrder ?? (() => router.push("/orders/trackOrder"));
     const handleBackHome = onBackHome ?? (() => router.replace("/home"));
 
-// ─── Sub-components ─────────────────────────────────────────
-const renderHeader = () => (
-    <View style={styles.headerSection}>
-        <View style={styles.checkContainer}>
-            <View style={styles.checkCircle}>
-                <Text style={styles.checkMark}>✓</Text>
+    // No order to render a bill from yet.
+    if (!order) {
+        return (
+            <View style={styles.container}>
+                <View style={styles.emptyState}>
+                    <Text style={styles.subtitle}>
+                        We couldn&apos;t find your order details.
+                    </Text>
+                </View>
+                <View style={styles.actions}>
+                    <TouchableOpacity
+                        activeOpacity={opacityToken.pressed}
+                        style={styles.primaryBtn}
+                        onPress={handleBackHome}
+                    >
+                        <Text style={styles.primaryBtnText}>🏠 Back to Home</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
-        </View>
-        <Text style={styles.title}>Order Confirmed!</Text>
+        );
+    }
+
+    // ─── Sub-components ─────────────────────────────────────────
+    const renderHeader = () => (
+        <View style={styles.headerSection}>
+            <View style={styles.checkContainer}>
+                <View style={styles.checkCircle}>
+                    <Text style={styles.checkMark}>✓</Text>
+                </View>
+            </View>
+            <Text style={styles.title}>Order Confirmed!</Text>
             <Text style={styles.subtitle}>
-                Your order has been sent to Burger Hub.
+                Your order will be delivered to {order.deliveryAddress}.
             </Text>
         </View>
     );
@@ -56,19 +110,34 @@ const renderHeader = () => (
         <View style={[styles.card, styles.orderInfoCard]}>
             <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Order ID</Text>
-                <Text style={styles.infoValue}>#HG-23456</Text>
+                <Text style={styles.infoValue}>{formatOrderId(order.id)}</Text>
             </View>
             <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Restaurant</Text>
-                <Text style={styles.infoValue}>Burger House</Text>
+                <Text style={styles.infoLabel}>Placed</Text>
+                <Text style={styles.infoValue}>{formatPlacedAt(order.createdAt)}</Text>
             </View>
             <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>ETA</Text>
-                <Text style={styles.infoValue}>28–35 min</Text>
+                <Text style={styles.infoLabel}>Payment</Text>
+                <Text style={styles.infoValue}>
+                    {order.paymentMethod === "cod" ? "Cash on Delivery" : "Paid Online"}
+                    {order.paymentStatus === "paid" ? " · Paid" : ""}
+                </Text>
             </View>
             <View style={styles.statusRow}>
-                <View style={styles.statusDot} />
-                <Text style={styles.statusText}>Preparing</Text>
+                <View
+                    style={[
+                        styles.statusDot,
+                        isNegativeStatus(order.orderStatus) && styles.statusDotError,
+                    ]}
+                />
+                <Text
+                    style={[
+                        styles.statusText,
+                        isNegativeStatus(order.orderStatus) && styles.statusTextError,
+                    ]}
+                >
+                    {STATUS_LABELS[order.orderStatus]}
+                </Text>
             </View>
         </View>
     );
@@ -78,31 +147,37 @@ const renderHeader = () => (
             <Text style={styles.detailsTitle}>Order Details</Text>
             <View style={styles.divider} />
 
-            <View style={styles.itemRow}>
-                <Text style={styles.itemName}>Burger ×2</Text>
-                <Text style={styles.itemPrice}>₹320</Text>
-            </View>
-            <View style={styles.itemRow}>
-                <Text style={styles.itemName}>Fries ×1</Text>
-                <Text style={styles.itemPrice}>₹120</Text>
-            </View>
-            <View style={styles.itemRow}>
-                <Text style={styles.itemName}>Coke ×2</Text>
-                <Text style={styles.itemPrice}>₹80</Text>
-            </View>
+            {order.items.map((item) => (
+                <View style={styles.itemRow} key={item.id}>
+                    <Text style={styles.itemName}>
+                        {item.name} ×{item.quantity}
+                    </Text>
+                    <Text style={styles.itemPrice}>
+                        {formatCurrency(item.price * item.quantity)}
+                    </Text>
+                </View>
+            ))}
 
             <View style={styles.divider} />
 
             <View style={styles.itemRow}>
+                <Text style={styles.itemName}>Subtotal</Text>
+                <Text style={styles.itemPrice}>{formatCurrency(order.subtotal)}</Text>
+            </View>
+            <View style={styles.itemRow}>
                 <Text style={styles.itemName}>Delivery</Text>
-                <Text style={styles.itemPrice}>₹40</Text>
+                <Text style={styles.itemPrice}>
+                    {formatCurrency(order.deliveryCharge)}
+                </Text>
             </View>
 
             <View style={styles.divider} />
 
             <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Total</Text>
-                <Text style={styles.totalValue}>₹560</Text>
+                <Text style={styles.totalValue}>
+                    {formatCurrency(order.totalAmount)}
+                </Text>
             </View>
         </View>
     );
@@ -154,6 +229,12 @@ const styles = StyleSheet.create({
         paddingTop: spacing[10],
         paddingBottom: spacing[6],
         alignItems: "center",
+    },
+    emptyState: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: spacing[6],
     },
 
     // ── Header ──────────────────────────────────────────────────
@@ -241,11 +322,17 @@ const styles = StyleSheet.create({
         backgroundColor: colors.success[500],
         marginRight: spacing[2],
     },
+    statusDotError: {
+        backgroundColor: colors.danger[500],
+    },
     statusText: {
         fontFamily: typography.family.medium,
         fontSize: typography.size.sm,
         lineHeight: typography.lineHeight.sm,
         color: colors.success[600],
+    },
+    statusTextError: {
+        color: colors.danger[600],
     },
 
     // ── Order Details ──────────────────────────────────────────

@@ -14,6 +14,8 @@ import AddressModal from "@/components/ui/AddressModal";
 import { useCart } from "@/store/cart.store";
 import { useAddress, useSelectedAddress, formatAddress } from "@/store/address.store";
 import { theme } from "@/themes";
+import { DELIVERY_FEE } from "@/store/order.store";
+
 
 export default function Cart() {
   const router = useRouter();
@@ -26,7 +28,7 @@ export default function Cart() {
   const selectedAddress = useSelectedAddress();
 
   const [showAddressModal, setShowAddressModal] = useState(false);
-
+  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0) + DELIVERY_FEE;
   const handleProceed = () => {
     if (!selectedAddress) {
       setShowAddressModal(true);
@@ -72,7 +74,9 @@ export default function Cart() {
         )}
       />
 
+
       <Container>
+
         <View style={styles.bottom}>
           {selectedAddress ? (
             <Pressable
@@ -124,7 +128,12 @@ export default function Cart() {
             </View>
             <View style={styles.totalLine}>
               <Text style={styles.totalLabel}>Delivery Fee</Text>
-              <Text style={[styles.totalValue, styles.freeDelivery]}>Free</Text>
+              <Text style={[styles.totalValue, styles.freeDelivery]}>₹{DELIVERY_FEE}</Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Item Total</Text>
+              <Text style={styles.totalValue}>₹{total}</Text>
             </View>
           </View>
 
@@ -135,6 +144,7 @@ export default function Cart() {
           />
         </View>
       </Container>
+
 
       <AddressModal
         visible={showAddressModal}
@@ -212,6 +222,11 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.regular,
     fontSize: theme.typography.size.sm,
     color: theme.colors.text.secondary,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: theme.colors.border.light,
+    marginVertical: theme.spacing[3],
   },
   changeText: {
     fontFamily: theme.typography.family.medium,

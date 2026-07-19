@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import React from 'react'
 
 const invoice = () => {
@@ -10,5 +10,3 @@ const invoice = () => {
 }
 
 export default invoice
-
-const styles = StyleSheet.create({})

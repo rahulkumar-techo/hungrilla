@@ -12,7 +12,7 @@ export type UserRole =
 export interface CurrentLocation {
   lat: number;
   lng: number;
-  updatedAt?: string;
+  // updatedAt?: string;
 }
 
 export interface User {
@@ -75,7 +75,11 @@ const mapApiUserToStoreUser = (apiUser: any): User => {
       } catch {
         // parsedLocation = { address: apiUser.currentLocation, lat: 0, lng: 0 };
       }
-    } else if (typeof apiUser.currentLocation === "object" && apiUser.currentLocation.address) {
+    } else if (
+      typeof apiUser.currentLocation === "object" &&
+      typeof apiUser.currentLocation.lat === "number" &&
+      typeof apiUser.currentLocation.lng === "number"
+    ) {
       parsedLocation = apiUser.currentLocation;
     }
   }

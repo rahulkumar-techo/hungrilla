@@ -5,7 +5,7 @@ import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { theme } from '@/themes';
 import { Input, type InputProps } from './Input';
 
-export interface PasswordFieldProps extends Omit<InputProps, 'secureTextEntry' | 'rightElement'> {}
+export type PasswordFieldProps = Omit<InputProps, 'secureTextEntry' | 'rightElement'>;
 
 /**
  * Password input with a secure-entry toggle.

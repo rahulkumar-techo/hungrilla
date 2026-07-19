@@ -4,14 +4,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { theme } from '@/themes';
 import { AuthHeader } from '../components/AuthHeader';
 import { SocialAuth } from '../components/SocialAuth';
-import { ROUTES } from '../constants';
 import type { SocialProviderId } from '../types';
 
 const { colors, spacing } = theme;
@@ -25,16 +22,6 @@ export default function AuthScreen({
   children,
   onForgotPassword,
 }: AuthScreenProps) {
-  const router = useRouter();
-
-  const handleForgotPassword = useCallback(() => {
-    if (onForgotPassword) {
-      onForgotPassword();
-    } else {
-      router.push(ROUTES.FORGOT_PASSWORD);
-    }
-  }, [onForgotPassword, router]);
-
   const handleSocialProviderPress = useCallback((provider: SocialProviderId) => {
     console.log(`[auth] social login pressed: ${provider}`);
   }, []);

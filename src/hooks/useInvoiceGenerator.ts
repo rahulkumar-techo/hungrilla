@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 // Keep legacy bindings for clean Expo 54-57 routing compatibility
 import * as FileSystem from 'expo-file-system/legacy';
 import { StorageAccessFramework } from 'expo-file-system/legacy';
+import { generateInvoiceHtml } from '@/utils/invoice-template';
 
 export interface InvoiceItem {
   id: string;
@@ -46,7 +47,6 @@ export function useInvoiceGenerator() {
    * to guarantee shared files open without corruption.
    */
   const generate = useCallback(async (invoice: any) => {
-    const { generateInvoiceHtml } = require('@/utils/invoice-template');
     const html = generateInvoiceHtml(invoice);
     
     // Generate fresh Base64 data from raw HTML markup
@@ -104,7 +104,6 @@ export function useInvoiceGenerator() {
    * Opens the system print dialog for the invoice.
    */
   const print = useCallback(async (invoice: Invoice) => {
-    const { generateInvoiceHtml } = require('@/utils/invoice-template');
     await Print.printAsync({
       html: generateInvoiceHtml(invoice),
     });
