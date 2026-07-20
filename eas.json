@@ -9,7 +9,9 @@
     "production": {
       "distribution": "store",
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "shrinkResources": true,
+        "gradleCommand": ":app:bundleRelease"
       },
       "autoIncrement": true
     },
