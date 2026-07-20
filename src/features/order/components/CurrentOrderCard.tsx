@@ -10,6 +10,7 @@ import {
   button,
   card,
   shadow,
+  theme,
 } from "@/themes";
 import type { UserOrderQueryOrder } from "../order.types";
 
@@ -53,6 +54,16 @@ const getStepIndex = (status: string) => {
       return 0;
   }
 };
+
+const isOutForDelivery = (status: string) => {
+  const normalized = status?.toLowerCase();
+  return (
+    normalized === "picked_up" ||
+    normalized === "on_the_way" ||
+    normalized === "out_for_delivery"
+  );
+};
+
 
 const isCancelled = (status: string) => status?.toLowerCase() === "cancelled";
 
@@ -278,7 +289,9 @@ const CurrentOrderCard = ({ order, onTrackOrder }: CurrentOrderCardProps) => {
         </View>
 
         {/* Track button — no point tracking a cancelled order */}
-        {!cancelled && (
+
+        {/* ─── ACTION BUTTON ─── */}
+        {!cancelled && isOutForDelivery(order.orderStatus) && (
           <Pressable
             style={({ pressed }) => [
               styles.button,
@@ -286,8 +299,16 @@ const CurrentOrderCard = ({ order, onTrackOrder }: CurrentOrderCardProps) => {
             ]}
             onPress={() => onTrackOrder?.(order.id)}
           >
-            <Text style={styles.buttonText}>Track Location</Text>
+            <Ionicons
+              name="map-outline"
+              size={iconSize.md}
+              color={colors.text.inverse}
+            />
+            <Text style={styles.buttonText}>
+              Track Live Location
+            </Text>
           </Pressable>
+
         )}
       </View>
     </View>
@@ -486,6 +507,7 @@ const styles = StyleSheet.create({
   button: {
     height: button.height.md,
     borderRadius: button.radius,
+    lineHeight: theme.typography.lineHeight["4xl"],
     backgroundColor: colors.primary[500],
     justifyContent: "center",
     alignItems: "center",
@@ -496,4 +518,14 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.semiBold,
     color: colors.text.inverse,
   },
+
+  actionContainer: {
+    padding: spacing[6],
+    backgroundColor: colors.surface.secondary,
+  },
+  buttonTextDisabled: {
+    color: colors.text.disabled,
+  },
+
+
 });
