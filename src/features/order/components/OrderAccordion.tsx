@@ -8,10 +8,10 @@ import {
 import { theme } from '@/themes';
 
 import OrderCard, { OrderStatus } from './OrderCard';
-import OrderItem from './OrderItem';
 import OrderActions from './OrderActions';
 import Invoice from './Invoice';
-import { buildInvoice } from '../../../../dummy/order';
+import { buildInvoice } from '@/utils/buildInvoice';
+import type { UserOrderQueryOrder } from '../order.types';
 
 export interface OrderItemData {
   id: string;
@@ -21,25 +21,43 @@ export interface OrderItemData {
   image?: string;
 }
 
+const STATUS_LABELS: Record<string, OrderStatus> = {
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+  preparing: 'Preparing',
+  ready: 'Preparing',
+  picked_up: 'On the Way',
+  on_the_way: 'On the Way',
+  out_for_delivery: 'On the Way',
+  accepted: 'On the Way',
+  confirmed: 'On the Way',
+  placed: 'Preparing',
+  pending: 'Preparing',
+};
+
+const getOrderTitle = (items: UserOrderQueryOrder['items']): string => {
+  if (!items.length) return 'Food Order';
+  if (items.length === 1) return items[0].name;
+  return `${items[0].name} +${items.length - 1} more`;
+};
+
+const formatOrderDate = (iso?: string): string => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
 export interface OrderAccordionProps {
-  order: {
-    id: string;
-    orderNumber: string;
-    restaurantName: string;
-    orderDate: string;
-    status: OrderStatus;
-    paymentMethod: string;
-    deliveryAddress: string;
-    items: OrderItemData[];
-    deliveryCharge?: number;
-    tax?: number;
-    // Fix: Make these optional here so the component can accept the refactored data model directly
-    total?: number;
-    itemCount?: number;
-  };
+  order: UserOrderQueryOrder;
   onReorder: () => void;
   onDownloadInvoice: () => void;
   onShareInvoice: () => void;
+  displayActionBtn?:boolean;
 }
 
 const OrderAccordion = ({
@@ -47,6 +65,7 @@ const OrderAccordion = ({
   onReorder,
   onDownloadInvoice,
   onShareInvoice,
+  displayActionBtn =true
 }: OrderAccordionProps) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -57,44 +76,29 @@ const OrderAccordion = ({
     setExpanded(prev => !prev);
   };
 
-  // Fix: Compute layout variables dynamically if they are missing from raw items data
-  const computedItemCount = order.itemCount ?? order.items.reduce((sum, i) => sum + i.quantity, 0);
-  const computedSubtotal = order.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const computedTotal = order.total ?? (computedSubtotal + (order.deliveryCharge ?? 0) + (order.tax ?? 0));
+  const title = getOrderTitle(order.items);
+  const status: OrderStatus =
+    STATUS_LABELS[order.orderStatus?.toLowerCase()] ?? 'Preparing';
+  const itemCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
     <View style={styles.container}>
       <OrderCard
         expanded={expanded}
-        orderNumber={order.orderNumber}
-        restaurantName={order.restaurantName}
-        orderDate={order.orderDate}
-        status={order.status}
-        total={computedTotal}
-        itemCount={computedItemCount}
+        orderNumber={order.id}
+        restaurantName={title}
+        orderDate={formatOrderDate(order.createdAt)}
+        status={status}
+        total={order.totalAmount}
+        itemCount={itemCount}
         onPress={toggleAccordion}
       />
 
-      {expanded && (
+     {expanded && displayActionBtn ? (
         <View style={styles.content}>
           <View style={styles.section}>
             <Invoice
               invoice={buildInvoice(order)}
-            />
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.section}>
-            <OrderItem
-              label="Payment"
-              value={order.paymentMethod}
-            />
-
-            <OrderItem
-              label="Delivery Address"
-              value={order.deliveryAddress}
-              multiline
             />
           </View>
 
@@ -106,7 +110,9 @@ const OrderAccordion = ({
             onShareInvoice={onShareInvoice}
           />
         </View>
-      )}
+      ):
+      null
+      }
     </View>
   );
 };

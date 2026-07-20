@@ -157,6 +157,7 @@ export default Invoice;
 
 const styles = StyleSheet.create({
     container: {
+        marginTop:theme.spacing[2],
         backgroundColor: theme.colors.background.primary,
         borderRadius: 16,
         padding: 20,

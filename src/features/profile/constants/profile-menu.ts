@@ -52,6 +52,12 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
                 route: "/profile/orders",
             },
             {
+                id: " history",
+                title: "Orders History",
+                icon: "time-outline",
+                route: "/profile/order-history",
+            },
+            {
                 id: "bookings",
                 title: "My Bookings",
                 icon: "calendar-outline",

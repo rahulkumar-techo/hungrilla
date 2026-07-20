@@ -10,6 +10,7 @@ import type {
   UnassignOrderRequest,
   UpdateOrderLocationRequest,
   ConfirmDeliveryRequest,
+  UserOrderQueryResponse,
 } from "../order.types";
 
 // =========================
@@ -40,7 +41,7 @@ export const orderApi = {
    * @desc    Retrieve all orders for a specific customer
    * @access  Private (Customer - Self/Admin)
    */
-  async getUserOrders<T = unknown>(userId: string): Promise<ApiResponse<T>> {
+  async getUserOrders<T = unknown>(userId: string) {
     const { data } = await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
     return data;
   },

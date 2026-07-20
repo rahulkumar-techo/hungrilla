@@ -5,9 +5,11 @@
 // =========================
 
 export interface ApiResponse<T = unknown> {
-  success: boolean;
-  message: string;
-  order: T;
+  success?: boolean;
+  message?: string;
+  data?: T;
+  order?: T;
+  orders?: T;
 }
 
 // =========================
@@ -119,6 +121,7 @@ export interface OrderResponse {
 // =========================
 
 export interface CreateOrderRequest {
+  id:string;
   userId: string;
   customerName: string;
   customerPhone: string;
@@ -161,4 +164,51 @@ export interface UpdateOrderLocationRequest extends OrderLocation {
 
 export interface ConfirmDeliveryRequest {
   code: string;
+}
+
+// <=====================================================>
+//  USER QUERY RESPONSE 
+// <=====================================================>
+export interface UserOrderQueryResponse {
+  orders: UserOrderQueryOrder[];
+}
+
+export interface UserOrderQueryOrder {
+  id: string;
+  userId: string;
+
+  customerName: string;
+  customerPhone: string;
+  customerLocation: OrderLocation;
+
+  items: OrderItem[];
+
+  subtotal: number;
+  deliveryCharge: number;
+  totalAmount: number;
+
+  deliveryAddress: string;
+  pinCode: string;
+
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+
+  restaurantId: string | null;
+
+  createdAt: string;
+  updatedAt: string;
+
+  deliveryPartnerId: string | null;
+  deliveryPartnerName: string | null;
+  partnerCurrentLocation: OrderLocation | null;
+
+  deliveryVerificationCode: string | null;
+  deliveryVerificationRequestedAt: string | null;
+  deliveryVerificationVerifiedAt: string | null;
+
+  estimatedReadyAt: string | null;
+  preparingStartedAt: string | null;
+
+  etaExtensionsCount: number;
 }
