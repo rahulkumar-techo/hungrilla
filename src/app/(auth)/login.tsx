@@ -1,7 +1,5 @@
-import { useState } from "react";
+import { useLogin } from "@/features/auth/hook/useAuthQuery";
 import { router } from "expo-router";
-import { UserRole, useUserStore } from "@/store/user.store";
-import { authApi } from "@/apis/auth.api";
 import Screen from "@/components/layout/Screen";
 import AuthScreen from "@/features/auth/screens/AuthScreen";
 import { AuthForm } from "@/features/auth/components/AuthForm";
@@ -10,31 +8,14 @@ import { AUTH_COPY } from "@/features/auth/constants";
 import type { LoginFormValues } from "@/features/auth/validation/login.schema";
 
 export default function LoginScreen() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const login = useUserStore((state) => state.login);
+  const loginMutation = useLogin();
 
   const handleSubmit = async (values: LoginFormValues) => {
-    setIsSubmitting(true);
-    setError(null);
     try {
-      const { user, tokens } = await authApi.login(values);
-
-      const profile = {
-        id: user.id,
-        username: user.username,
-        name: user.name || "",
-        phone: user.phone || "",
-        role: (user.role as UserRole) || "USER",
-        currentLocation: null,
-      };
-
-      await login(tokens, profile);
+      await loginMutation.mutateAsync(values);
       router.replace("/");
     } catch {
-      setError("Invalid username or password");
-    } finally {
-      setIsSubmitting(false);
+      // mutation error is handled by the hook state
     }
   };
 
@@ -45,8 +26,8 @@ export default function LoginScreen() {
           mode="login"
           onForgotPassword={() => router.push("/(auth)/forgot-password")}
           onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
-          submitError={error}
+          isSubmitting={loginMutation.isPending}
+          submitError={loginMutation.error?.message ?? null}
         />
       </AuthScreen>
       <AuthFooter

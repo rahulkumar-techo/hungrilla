@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { authApi } from "@/apis/auth.api";
+import { authApi } from "@/features/auth/api/authApi";
 import { secureStorage } from "@/lib/secureStorage";
 // import storage from "@/lib/storage";
 

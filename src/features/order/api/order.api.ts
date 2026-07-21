@@ -42,8 +42,10 @@ export const orderApi = {
    * @access  Private (Customer - Self/Admin)
    */
   async getUserOrders<T = unknown>(userId: string) {
-    const { data } = await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
-    return data;
+    if (!userId) throw new Error("UserId not provided")
+    const res= await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
+console.log("RES",res)
+    return res.data;
   },
 
   /**

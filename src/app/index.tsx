@@ -36,6 +36,7 @@ export default function Index() {
   }
 
   // 3. Show the location card only when permission is missing. Otherwise home.
+
   if (!hasPermission) {
     return (
       <View style={[styles.centerWrapper, { backgroundColor: bg }]}>

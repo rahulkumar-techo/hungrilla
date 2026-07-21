@@ -9,6 +9,9 @@ export { SocialAuth } from './components/SocialAuth';
 export { PasswordField } from './components/PasswordField';
 export { Input } from './components/Input';
 
+export { authApi } from './api/authApi';
+export * from './hook/useAuthQuery';
+
 export * from './types';
 export * from './constants';
 export { loginSchema } from './validation/login.schema';

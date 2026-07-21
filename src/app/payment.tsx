@@ -1,15 +1,8 @@
 // src/app/payment.tsx
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 
 import { Button } from "@/components/buttons/Button";
 import Card from "@/components/cards/Card";
@@ -18,166 +11,58 @@ import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import OrderSummary from "@/features/payment/components/OrderSummary";
 import PaymentMethodCard from "@/features/payment/components/PaymentMethodCard";
-
-import type {
-  CreateOrderRequest,
-  OrderItem,
-  PaymentMethod as ApiPaymentMethod,
-} from "@/features/order/order.types";
-import {
-  formatAddress,
-  useSelectedAddress,
-} from "@/store/address.store";
-import { getTotalItems, useCart } from "@/store/cart.store";
-import {
-  DELIVERY_FEE,
-  type PaymentMethod,
-} from "@/store/order.store";
-import { useUserStore } from "@/store/user.store";
+import StepHeader from "@/features/payment/components/StepHeader";
+import { usePayment } from "@/features/payment/hooks/usePayment";
+import { formatAddress } from "@/store/address.store";
 import { theme } from "@/themes";
-import { useCreateOrder } from "@/features/order/hooks";
 
-const METHODS: { method: PaymentMethod; subtitle?: string }[] = [
-  { method: "UPI", subtitle: "Google Pay, PhonePe, Paytm" },
-  { method: "Card", subtitle: "Credit / Debit card" },
-  { method: "COD", subtitle: "Pay with cash on delivery" },
-];
-
-// UI-level payment method -> API payment method
-const PAYMENT_METHOD_MAP: Record<PaymentMethod, ApiPaymentMethod> = {
-  UPI: "online",
-  Card: "online",
-  COD: "cod",
-};
+type PaymentStep = "details" | "payment_method";
 
 export default function Payment() {
   const router = useRouter();
+  const [step, setStep] = useState<PaymentStep>("details");
 
-  const items = useCart((s) => s.items);
-  const profile = useUserStore((s) => s.user);
-  const totalItems = useCart((s) => getTotalItems(s));
-  const address = useSelectedAddress();
-  const clearCart = useCart((s) => s.clearCart);
-
-  // console.log(profile)
-
-  const { mutate: createOrder, isPending: placing } = useCreateOrder();
-
-  const [method, setMethod] = useState<PaymentMethod>("UPI");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvv, setCardCvv] = useState("");
-  const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
-  const [orderPlaced, setOrderPlaced] = useState(false);
-
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const total = subtotal + DELIVERY_FEE;
-
-  // Guard: cannot pay without items or a delivery address.
-  useEffect(() => {
-    if (!orderPlaced && (items.length === 0 || !address)) {
-      router.replace("/cart");
-    }
-  }, [items.length, address, orderPlaced, router]);
+  const {
+    items,
+    address,
+    deliveryFee,
+    total,
+    totalItems,
+    methods,
+    method,
+    setMethod,
+    card,
+    updateCard,
+    cardErrors,
+    isProcessingPayment,
+    isPlacingOrder,
+    isSubmitting,
+    handlePlaceOrder,
+  } = usePayment();
 
   if (items.length === 0 || !address) return null;
 
-  const validateCard = () => {
-    const next: Record<string, string> = {};
+  const buttonLabel = step === "details"
+    ? "Continue"
+    : isProcessingPayment
+      ? "Processing payment..."
+      : isPlacingOrder
+        ? "Placing order..."
+        : method === "COD"
+          ? "Place Order"
+          : "Pay & Place Order";
 
-    const digits = cardNumber.replace(/\s/g, "");
-    if (!digits) next.cardNumber = "Card number is required";
-    else if (!/^\d{16}$/.test(digits))
-      next.cardNumber = "Enter a valid 16-digit card number";
-
-    if (!cardExpiry.trim()) next.cardExpiry = "Expiry is required";
-    else if (!/^\d{2}\/\d{2}$/.test(cardExpiry.trim()))
-      next.cardExpiry = "Use MM/YY format";
-
-    if (!cardCvv.trim()) next.cardCvv = "CVV is required";
-    else if (!/^\d{3,4}$/.test(cardCvv.trim()))
-      next.cardCvv = "Enter a valid CVV";
-
-    setCardErrors(next);
-    return Object.keys(next).length === 0;
-  };
-
-  /**
-   * Validates profile/location completeness and maps store state into the
-   * shape the API expects. Returns null (and surfaces an alert) if the
-   * order cannot be built yet.
-   */
-  const buildOrderPayload = (): CreateOrderRequest | null => {
-    if (!profile?.id || !profile.name || !profile.phone) {
-      Alert.alert(
-        "Profile incomplete",
-        "Please add your name and phone number before placing an order.",
-      );
-      router.push("/profile/edit");
-      return null;
+  const handleButtonPress = () => {
+    if (step === "details") {
+      setStep("payment_method");
+    } else {
+      handlePlaceOrder();
     }
-
-    const orderItems: OrderItem[] = items.map((item) => ({
-      id: Number(item.id),
-      name: item.name,
-      price: item.price,
-      quantity: item.quantity,
-    }));
-
-    return {
-      id: "",
-      userId: profile.id,
-      customerName: profile.name,
-      customerPhone: profile.phone,
-      customerLocation: {
-        lat: profile.currentLocation!.lat,
-        lng: profile.currentLocation!.lng,
-      },
-      items: orderItems,
-      subtotal,
-      deliveryCharge: DELIVERY_FEE,
-      totalAmount: total,
-      deliveryAddress: formatAddress(address),
-      pinCode: address.pincode,
-      paymentMethod: PAYMENT_METHOD_MAP[method],
-      paymentStatus: "pending",
-      orderStatus: "placed",
-    };
-  };
-
-  const handlePlaceOrder = () => {
-    if (method === "Card" && !validateCard()) return;
-
-    const payload = buildOrderPayload();
-    if (!payload) return;
-
-    // console.log(buildOrderPayload())
-
-    createOrder(payload, {
-      onSuccess: (response) => {
-        setOrderPlaced(true);
-        clearCart();
-        console.log("response ===============>", JSON.stringify(response.order, null, 2))
-        router.replace({
-          pathname: "/orderConfirmed",
-          params: {
-            order: JSON.stringify(response.order),
-          },
-        });
-      },
-
-      onError: (error) => {
-        Alert.alert(
-          "Order failed",
-          error.message || "Something went wrong. Please try again.",
-        );
-      },
-    });
   };
 
   return (
     <Screen>
-      <ScreenHeader title="Payment" />
+      <ScreenHeader title="Pay & Place Order" />
 
       <ScrollView
         style={styles.scroll}
@@ -212,63 +97,87 @@ export default function Payment() {
           />
         </Pressable>
 
-        {/* Order summary */}
-        <OrderSummary
-          items={items}
-          deliveryFee={DELIVERY_FEE}
-          total={total}
-        />
+        {/* Step 1: Order summary */}
+        {step === "details" && (
+          <>
+            <StepHeader step={1} title="Order Summary" />
+            <OrderSummary items={items} deliveryFee={deliveryFee} total={total} />
+          </>
+        )}
 
-        {/* Payment methods */}
-        <Text style={styles.sectionTitle}>Payment Method</Text>
-
-        {METHODS.map(({ method: m, subtitle }) => (
-          <PaymentMethodCard
-            key={m}
-            method={m}
-            subtitle={subtitle}
-            selected={method === m}
-            onPress={() => setMethod(m)}
-          />
-        ))}
-
-        {method === "Card" && (
-          <Card style={styles.cardForm}>
-            <TextField
-              label="Card Number"
-              placeholder="1234 5678 9012 3456"
-              value={cardNumber}
-              onChangeText={setCardNumber}
-              error={cardErrors.cardNumber}
-              keyboardType="number-pad"
-              maxLength={19}
-            />
-            <View style={styles.cardRow}>
-              <View style={styles.cardHalf}>
-                <TextField
-                  label="Expiry"
-                  placeholder="MM/YY"
-                  value={cardExpiry}
-                  onChangeText={setCardExpiry}
-                  error={cardErrors.cardExpiry}
-                  keyboardType="number-pad"
-                  maxLength={5}
-                />
-              </View>
-              <View style={styles.cardHalf}>
-                <TextField
-                  label="CVV"
-                  placeholder="123"
-                  value={cardCvv}
-                  onChangeText={setCardCvv}
-                  error={cardErrors.cardCvv}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  secureTextEntry
-                />
-              </View>
+        {/* Step 2: Payment method */}
+        {step === "payment_method" && (
+          <>
+            <View style={styles.stepGap}>
+              <StepHeader step={2} title="Payment Method" />
             </View>
-          </Card>
+
+            {methods.map(({ method: m, subtitle }) => (
+              <PaymentMethodCard
+                key={m}
+                method={m}
+                subtitle={subtitle}
+                selected={method === m}
+                onPress={() => setMethod(m)}
+              />
+            ))}
+
+            {method === "Card" && (
+              <Card style={styles.cardForm}>
+                <TextField
+                  label="Card Number"
+                  placeholder="1234 5678 9012 3456"
+                  value={card.number}
+                  onChangeText={(v) => updateCard("number", v)}
+                  error={cardErrors.number}
+                  keyboardType="number-pad"
+                  maxLength={19}
+                />
+                <View style={styles.cardRow}>
+                  <View style={styles.cardHalf}>
+                    <TextField
+                      label="Expiry"
+                      placeholder="MM/YY"
+                      value={card.expiry}
+                      onChangeText={(v) => updateCard("expiry", v)}
+                      error={cardErrors.expiry}
+                      keyboardType="number-pad"
+                      maxLength={5}
+                    />
+                  </View>
+                  <View style={styles.cardHalf}>
+                    <TextField
+                      label="CVV"
+                      placeholder="123"
+                      value={card.cvv}
+                      onChangeText={(v) => updateCard("cvv", v)}
+                      error={cardErrors.cvv}
+                      keyboardType="number-pad"
+                      maxLength={4}
+                      secureTextEntry
+                    />
+                  </View>
+                </View>
+              </Card>
+            )}
+
+            <View style={styles.backRow}>
+              <Pressable
+                onPress={() => setStep("details")}
+                style={({ pressed }) => [
+                  styles.backButton,
+                  { opacity: pressed ? 0.7 : 1 },
+                ]}
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={20}
+                  color={theme.colors.text.secondary}
+                />
+                <Text style={styles.backText}>Back</Text>
+              </Pressable>
+            </View>
+          </>
         )}
 
         <View style={styles.spacer} />
@@ -283,10 +192,11 @@ export default function Payment() {
           <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
         </View>
         <Button
-          title={method === "COD" ? "Place Order" : "Pay & Place Order"}
+          title={buttonLabel}
           size="lg"
-          loading={placing}
-          onPress={handlePlaceOrder}
+          loading={isSubmitting}
+          disabled={isSubmitting}
+          onPress={handleButtonPress}
         />
       </View>
     </Screen>
@@ -333,11 +243,22 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.size.sm,
     color: theme.colors.text.secondary,
   },
-  sectionTitle: {
-    fontFamily: theme.typography.family.bold,
-    fontSize: theme.typography.size.base,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[3],
+  stepGap: {
+    marginTop: theme.spacing[2],
+  },
+  backRow: {
+    marginTop: theme.spacing[4],
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: theme.spacing[1],
+  },
+  backText: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: theme.typography.size.sm,
+    color: theme.colors.text.secondary,
   },
   cardForm: {
     marginBottom: theme.spacing[5],

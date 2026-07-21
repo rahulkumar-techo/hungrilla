@@ -221,7 +221,7 @@ Base Path: `/api/orders`
 - **Auth/Middleware:** requireAuth, res
 - **Response:** Returns JSON object (success/message/data format)
 
-### POST `/`
+### POST `/` (problem Customer also getting all orders)❌
 - **Auth/Middleware:** requireAuth, requireRole('customer', 'admin'
 - **Request Body:** `JSON Object (see source)`
 - **Response:** Returns JSON object (success/message/data format)

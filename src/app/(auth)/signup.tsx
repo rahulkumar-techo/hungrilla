@@ -1,7 +1,5 @@
-import { useState } from "react";
+import { useRegister } from "@/features/auth/hook/useAuthQuery";
 import { router } from "expo-router";
-import { UserRole, useUserStore } from "@/store/user.store";
-import { authApi } from "@/apis/auth.api";
 import Screen from "@/components/layout/Screen";
 import AuthScreen from "@/features/auth/screens/AuthScreen";
 import { AuthForm } from "@/features/auth/components/AuthForm";
@@ -9,32 +7,16 @@ import { AuthFooter } from "@/features/auth/components/AuthFooter";
 import { AUTH_COPY } from "@/features/auth/constants";
 import type { RegisterFormValues } from "@/features/auth/validation/register.schema";
 
+
 export default function SignupScreen() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const login = useUserStore((state) => state.login);
+  const registerMutation = useRegister();
 
   const handleSubmit = async (values: RegisterFormValues) => {
-    setIsSubmitting(true);
-    setError(null);
     try {
-      const { user, tokens } = await authApi.register(values);
-
-      const profile = {
-        id: user.id,
-        username: user.username,
-        name: user.name || "",
-        phone: user.phone || "",
-        role: (user.role as UserRole) || "USER",
-        currentLocation: null,
-      };
-
-      await login(tokens, profile);
+      await registerMutation.mutateAsync(values);
       router.replace("/");
     } catch {
-      setError("Signup failed. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+      // mutation error is handled by the hook state
     }
   };
 
@@ -45,8 +27,8 @@ export default function SignupScreen() {
           mode="register"
           onForgotPassword={() => { }}
           onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
-          submitError={error}
+          isSubmitting={registerMutation.isPending}
+          submitError={registerMutation.error?.message ?? null}
         />
       </AuthScreen>
       <AuthFooter
