@@ -1,5 +1,4 @@
-// src/features/payment/components/OrderSummary.tsx
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 import Card from "@/components/cards/Card";
 import { theme } from "@/themes";
@@ -25,9 +24,31 @@ export default function OrderSummary({
       <View style={styles.items}>
         {items.map((item) => (
           <View key={item.id} style={styles.itemRow}>
-            <Text style={styles.itemName} numberOfLines={1}>
-              {item.quantity} × {item.name}
-            </Text>
+            <View style={styles.imageWrapper}>
+              {item.image ? (
+                <Image
+                  source={{ uri: item.image }}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.imagePlaceholder}>
+                  <Text style={styles.imagePlaceholderText}>
+                    {item.name.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.itemBody}>
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.itemMeta}>
+                ₹{item.price.toFixed(2)} × {item.quantity}
+              </Text>
+            </View>
+
             <Text style={styles.itemPrice}>
               ₹{(item.price * item.quantity).toFixed(2)}
             </Text>
@@ -63,7 +84,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontFamily: theme.typography.family.bold,
-    fontSize: theme.typography.size.base,
+    fontSize: theme.typography.size.lg,
     color: theme.colors.text.primary,
     marginBottom: theme.spacing[4],
   },
@@ -72,19 +93,50 @@ const styles = StyleSheet.create({
   },
   itemRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "center",
+    gap: theme.spacing[3],
+  },
+  imageWrapper: {
+    width: 52,
+    height: 52,
+    borderRadius: theme.radius.md,
+    overflow: "hidden",
+    backgroundColor: theme.colors.info[50],
+  },
+  image: {
+    width: 52,
+    height: 52,
+  },
+  imagePlaceholder: {
+    width: 52,
+    height: 52,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.primary[50],
+    justifyContent: "center",
     alignItems: "center",
   },
-  itemName: {
+  imagePlaceholderText: {
+    fontFamily: theme.typography.family.bold,
+    fontSize: theme.typography.size.lg,
+    color: theme.colors.primary[500],
+  },
+  itemBody: {
     flex: 1,
-    marginRight: theme.spacing[3],
+    gap: 2,
+  },
+  itemName: {
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: theme.typography.size.base,
+    color: theme.colors.text.primary,
+  },
+  itemMeta: {
     fontFamily: theme.typography.family.regular,
-    fontSize: theme.typography.size.sm,
+    fontSize: theme.typography.size.xs,
     color: theme.colors.text.secondary,
   },
   itemPrice: {
-    fontFamily: theme.typography.family.medium,
-    fontSize: theme.typography.size.sm,
+    fontFamily: theme.typography.family.bold,
+    fontSize: theme.typography.size.base,
     color: theme.colors.text.primary,
   },
   divider: {

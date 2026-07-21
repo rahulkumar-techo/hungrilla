@@ -119,10 +119,14 @@ export const useCart = create<CartState>()(
           return;
         }
 
+        const updatedItem = get().items.find((i) => i.id === itemId);
+
         set({
           items: get().items.map((i) =>
             i.id === itemId ? { ...i, quantity } : i
           ),
+          // Keep the notification in sync when quantity changes in the modal
+          ...(updatedItem ? { lastAddedItem: { ...updatedItem, quantity } } : {}),
         });
       },
 

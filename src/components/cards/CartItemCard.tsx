@@ -1,5 +1,4 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { memo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import Card from "./Card";
@@ -11,6 +10,7 @@ interface CartItemCardProps {
   restaurant: string;
   price: number;
   quantity: number;
+  addOns?: string[];
 
   onIncrement?: () => void;
   onDecrement?: () => void;
@@ -23,6 +23,7 @@ function CartItemCard({
   restaurant,
   price,
   quantity,
+  addOns,
   onIncrement,
   onDecrement,
   onRemove,
@@ -39,6 +40,7 @@ function CartItemCard({
             />
           </Pressable>
         )}
+
         <Image
           source={{ uri: image }}
           style={styles.image}
@@ -54,38 +56,46 @@ function CartItemCard({
             {restaurant}
           </Text>
 
-          <View style={styles.bottom}>
-            <Text style={styles.price}>
-              ₹{price * quantity}
+          <Text style={styles.price}>
+            ₹{(price * quantity).toFixed(2)}
+          </Text>
+
+          {addOns && addOns.length > 0 && (
+            <View style={styles.addOnsContainer}>
+              {addOns.map((addOn) => (
+                <View key={addOn} style={styles.addOnPill}>
+                  <Text style={styles.addOnText}>{addOn}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <View style={styles.stepper}>
+            <Pressable
+              style={styles.button}
+              onPress={onDecrement}
+            >
+              <Ionicons
+                name={quantity === 1 ? "trash-outline" : "remove"}
+                size={16}
+                color={theme.colors.primary[500]}
+              />
+            </Pressable>
+
+            <Text style={styles.quantity}>
+              {quantity}
             </Text>
 
-            <View style={styles.stepper}>
-              <Pressable
-                style={styles.button}
-                onPress={onDecrement}
-              >
-                <Ionicons
-                  name={quantity === 1 ? "trash-outline" : "remove"}
-                  size={16}
-                  color={theme.colors.primary[500]}
-                />
-              </Pressable>
-
-              <Text style={styles.quantity}>
-                {quantity}
-              </Text>
-
-              <Pressable
-                style={styles.button}
-                onPress={onIncrement}
-              >
-                <Ionicons
-                  name="add"
-                  size={16}
-                  color={theme.colors.primary[500]}
-                />
-              </Pressable>
-            </View>
+            <Pressable
+              style={styles.button}
+              onPress={onIncrement}
+            >
+              <Ionicons
+                name="add"
+                size={16}
+                color={theme.colors.primary[500]}
+              />
+            </Pressable>
           </View>
         </View>
       </View>
@@ -93,7 +103,7 @@ function CartItemCard({
   );
 }
 
-export default memo(CartItemCard);
+export default CartItemCard;
 
 const styles = StyleSheet.create({
   container: {
@@ -119,7 +129,7 @@ const styles = StyleSheet.create({
 
   content: {
     flex: 1,
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
   },
 
   name: {
@@ -135,26 +145,42 @@ const styles = StyleSheet.create({
     color: theme.colors.text.secondary,
   },
 
-  bottom: {
-    marginTop: theme.spacing[3],
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
   price: {
+    marginTop: theme.spacing[3],
     fontFamily: theme.typography.family.bold,
     fontSize: theme.typography.size.lg,
-    color: theme.colors.primary[500],
+    color: theme.colors.text.primary,
+  },
+
+  addOnsContainer: {
+    marginTop: 10,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+
+  addOnPill: {
+    backgroundColor: theme.colors.background.primary,
+    borderRadius: theme.radius.full,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+
+  addOnText: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: theme.typography.size.xs,
+    color: theme.colors.text.primary,
   },
 
   stepper: {
+    marginTop: 12,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.primary[50],
     borderRadius: theme.radius.full,
     paddingHorizontal: 4,
     height: 34,
+    alignSelf: "flex-start",
   },
 
   button: {

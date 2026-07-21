@@ -24,6 +24,12 @@
       "favicon": "./assets/expo-icons/favicon.png"
     },
     "plugins": [
+      [
+        "expo-image",
+        {
+          "disableLibdav1d": true
+        }
+      ],
       "expo-router",
       [
         "expo-splash-screen",

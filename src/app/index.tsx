@@ -31,9 +31,9 @@ export default function Index() {
   }
 
   // 2. Auth
-  if (!isAuthenticated) {
-    return <Redirect href={"/(auth)/login"} />;
-  }
+  // if (!isAuthenticated) {
+  //   return <Redirect href={"/(auth)/login"} />;
+  // }
 
   // 3. Show the location card only when permission is missing. Otherwise home.
 

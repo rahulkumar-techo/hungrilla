@@ -7,7 +7,7 @@ export type MenuCategory =
   | "Beverages"
   | "Desserts"
   | "Combos"
-  | "Starters";
+  | "Starters"|any;
 
 export interface Menu {
   id: number;

@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors } from "@/themes";
-import { getTotalItems, useCart } from "@/store/cart.store";
+import { useCart } from "@/store/cart.store";
 import CartNotification from "@/components/ui/CartNotification";
 import { View } from "react-native";
 
@@ -13,7 +13,7 @@ const TAB_HEIGHT = 64;
 
 export default function TabLayout() {
   const { bottom } = useSafeAreaInsets();
-  const totalItems = useCart((s) => getTotalItems(s));
+  const totalItems = useCart((s) => s.items.length);
   const lastAddedItem = useCart((s) => s.lastAddedItem);
   const notificationDismissed = useCart((s) => s.notificationDismissed);
   const dismissNotification = useCart((s) => s.dismissNotification);
@@ -25,6 +25,7 @@ export default function TabLayout() {
       <CartNotification
         item={showNotification ? lastAddedItem : null}
         onClose={dismissNotification}
+        
       />
       <Tabs
       screenOptions={{

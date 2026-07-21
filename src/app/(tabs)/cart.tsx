@@ -28,13 +28,14 @@ export default function Cart() {
   const selectedAddress = useSelectedAddress();
 
   const [showAddressModal, setShowAddressModal] = useState(false);
-  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0) + DELIVERY_FEE;
+  const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
+  // const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0) + DELIVERY_FEE;
   const handleProceed = () => {
     if (!selectedAddress) {
       setShowAddressModal(true);
       return;
     }
-    router.push("/payment");
+    router.push("/payment/orderSummary");
   };
 
   if (items.length === 0) {
@@ -64,7 +65,7 @@ export default function Cart() {
           <CartItemCard
             image={item.image}
             name={item.name}
-            restaurant={item.restaurantName}
+            restaurant={item.restaurantName||"No restrant name"}
             price={item.price}
             quantity={item.quantity}
             onIncrement={() => updateQuantity(item.id, item.quantity + 1)}
@@ -123,6 +124,12 @@ export default function Cart() {
 
           <View style={styles.totalRow}>
             <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Items Selected</Text>
+              <Text style={styles.totalValue}>{totalItems}</Text>
+            </View>
+
+            {/*
+            <View style={styles.totalLine}>
               <Text style={styles.totalLabel}>Item Total</Text>
               <Text style={styles.totalValue}>₹{items.reduce((sum, item) => sum + item.price * item.quantity, 0)}</Text>
             </View>
@@ -135,6 +142,7 @@ export default function Cart() {
               <Text style={styles.totalLabel}>Item Total</Text>
               <Text style={styles.totalValue}>₹{total}</Text>
             </View>
+            */}
           </View>
 
           <Button

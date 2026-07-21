@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,6 +9,11 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { theme } from "@/themes";
+import { Image } from "expo-image";
+
+const blurhash =
+  '|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj[';
+
 
 export interface CartNotificationProps {
   item: {
@@ -28,6 +33,8 @@ export default function CartNotification({
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(80);
   const opacity = useSharedValue(0);
+
+  console.log(item)
 
   useEffect(() => {
     if (item) {
@@ -55,29 +62,49 @@ export default function CartNotification({
     <Animated.View
       style={[
         styles.container,
-        {
-          bottom: insets.bottom + 64 + 8,
-        },
+        { bottom: insets.bottom + 72 },
         animatedStyle,
       ]}
     >
       <Pressable style={styles.content} onPress={handleSeeCart}>
-        {item.image && (
+        {item.image ? (
           <Image
-            source={{ uri: item.image }}
+            source={item.image ?? ""}
             style={styles.image}
-            resizeMode="cover"
+            contentFit="cover"
+            transition={1000}
+            placeholder={{ blurhash }}
           />
+        ) : (
+          <View style={styles.imagePlaceholder} />
         )}
-        <View style={styles.textContainer}>
-          <Text style={styles.name} numberOfLines={1}>
+
+        <View style={styles.details}>
+          <Text numberOfLines={1} style={styles.name}>
             {item.name}
           </Text>
-          <Text style={styles.seeCart}>See Cart</Text>
+
+          <Text style={styles.subtitle}>
+            Added to cart • Qty {item.quantity}
+          </Text>
+        </View>
+
+        <View style={styles.right}>
+          <Text style={styles.price}>
+            ₹{item.price * item.quantity}
+          </Text>
+
+          <Text style={styles.action}>
+            View Cart →
+          </Text>
         </View>
       </Pressable>
 
-      <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
+      <Pressable
+        onPress={onClose}
+        hitSlop={12}
+        style={styles.close}
+      >
         <Text style={styles.closeText}>✕</Text>
       </Pressable>
     </Animated.View>
@@ -89,52 +116,85 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: theme.layout.screenPadding,
     right: theme.layout.screenPadding,
-    backgroundColor: theme.colors.surface.primary,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing[3],
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
-    ...theme.shadow.md,
+
+    padding: 14,
+
+    backgroundColor: theme.colors.surface.primary,
+
+    borderRadius: 18,
+
+    ...theme.shadow.lg,
+
     zIndex: theme.zIndex.modal,
   },
+
   content: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
   },
+
   image: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.info[50],
+    width: 56,
+    height: 56,
+    borderRadius: 14,
   },
-  textContainer: {
+
+  imagePlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: theme.colors.surface.secondary,
+  },
+
+  details: {
     flex: 1,
+    marginLeft: 12,
   },
+
   name: {
+    fontSize: 16,
     fontFamily: theme.typography.family.semiBold,
-    fontSize: theme.typography.size.sm,
     color: theme.colors.text.primary,
   },
-  seeCart: {
-    fontFamily: theme.typography.family.medium,
-    fontSize: theme.typography.size.xs,
-    color: theme.colors.primary[500],
-    marginTop: 2,
+
+  subtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    color: theme.colors.text.secondary,
   },
-  closeBtn: {
+
+  right: {
+    alignItems: "flex-end",
+    marginLeft: 12,
+  },
+
+  price: {
+    fontSize: 16,
+    fontFamily: theme.typography.family.bold,
+    color: theme.colors.text.primary,
+  },
+
+  action: {
+    marginTop: 6,
+    fontSize: 13,
+    color: theme.colors.primary[500],
+    fontFamily: theme.typography.family.semiBold,
+  },
+
+  close: {
+    marginLeft: 10,
     width: 28,
     height: 28,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface.pressed,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
+
   closeText: {
-    fontSize: 12,
+    fontSize: 16,
     color: theme.colors.text.secondary,
-    fontWeight: "600",
   },
 });

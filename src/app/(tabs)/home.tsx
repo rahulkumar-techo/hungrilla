@@ -16,8 +16,9 @@ import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
 
 import { FILTERS } from "../../../dummy/filters";
-import { useMenus } from "@/features/menus";
+import { MenusResponse, useMenus } from "@/features/menus";
 import MenuSection from "@/components/sections/MenusSection";
+import { dummyMenusResponse } from "@/dum-source";
 
 const categories = [
   { id: "all", name: "🍽️ All" },
@@ -32,10 +33,19 @@ const categories = [
 
 export default function Home() {
   const router = useRouter();
+  const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
 
   const user = useUserStore((state) => state.user);
 
-  const { data: menus = [], isLoading } = useMenus();
+  const { data: apiMenus, isLoading } = useMenus();
+  const menus = useMemo(
+    () =>
+      apiMenus && apiMenus.length > 0
+        ? apiMenus
+        : dummyMenusResponse.items,
+    [apiMenus]
+  );
+
 
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -83,7 +93,7 @@ export default function Home() {
   // While the menus are loading for the first time, show the full-screen Home
   // skeleton instead of a partial UI. This keeps the whole screen in a single,
   // cohesive loading state until the data is ready.
-  if (isLoading) {
+  if (isLoading && !dummyMenusResponse.items.length) {
     return (
       <Screen>
         <HomeSkeleton />

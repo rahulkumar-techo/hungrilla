@@ -20,6 +20,9 @@ export const useLogin = () => {
       };
       await login(data.tokens, profile);
     },
+    onError(error, variables, onMutateResult, context) {
+      console.log(error,variables,onMutateResult,context)
+    },
   });
 };
 
