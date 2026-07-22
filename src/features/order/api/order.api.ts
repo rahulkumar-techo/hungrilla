@@ -10,7 +10,7 @@ import type {
   UnassignOrderRequest,
   UpdateOrderLocationRequest,
   ConfirmDeliveryRequest,
-  UserOrderQueryResponse,
+  // UserOrderQueryResponse,
 } from "../order.types";
 
 // =========================

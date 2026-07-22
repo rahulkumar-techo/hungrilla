@@ -4,11 +4,9 @@ import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 
 import { Button } from "@/components/buttons/Button";
-import Card from "@/components/cards/Card";
-import TextField from "@/components/form/TextField";
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import PaymentMethodCard from "@/features/payment/components/PaymentMethodCard";
+import MethodRow from "@/features/payment/components/payment-method/MethodDrow";
 import StepHeader from "@/features/payment/components/StepHeader";
 import { usePayment } from "@/features/payment/hooks/usePayment";
 import { theme } from "@/themes";
@@ -21,12 +19,9 @@ export default function PaymentMethodScreen() {
         address,
         total,
         totalItems,
-        methods,
         method,
         setMethod,
         card,
-        updateCard,
-        cardErrors,
         isProcessingPayment,
         isPlacingOrder,
         isSubmitting,
@@ -39,13 +34,24 @@ export default function PaymentMethodScreen() {
         ? "Processing payment..."
         : isPlacingOrder
             ? "Placing order..."
-            : method === "COD"
+            : method === "Cash" || method === "COD"
                 ? "Place Order"
-                : "Pay & Place Order";
+                : "Confirm Payment";
+
+    // Masked trailing text for the card row once a card number has been entered
+    const cardTrailingText = card.number
+        ? `•••• ${card.number.replace(/\D/g, "").slice(-4)}`
+        : "Add Card";
+
+        // check PaymentCard exisis or not ,if not then add Card detaisl 
+
+        if(method ==="Card" && !card.number){
+            router.push("/payment/add-card");
+        }
 
     return (
         <Screen>
-            <ScreenHeader title="Pay & Place Order" />
+            <ScreenHeader title="Payment Methods" />
 
             <ScrollView
                 style={styles.scroll}
@@ -55,54 +61,42 @@ export default function PaymentMethodScreen() {
             >
                 <StepHeader step={2} title="Payment Method" />
 
-                {methods.map(({ method: m, subtitle }) => (
-                    <PaymentMethodCard
-                        key={m}
-                        method={m}
-                        subtitle={subtitle}
-                        selected={method === m}
-                        onPress={() => setMethod(m)}
-                    />
-                ))}
+                <Text style={styles.sectionTitle}>Cash</Text>
+                <MethodRow
+                    icon="cash-outline"
+                    label="Cash"
+                    selected={method === "Cash"}
+                    onPress={() => setMethod("Cash")}
+                />
 
-                {method === "Card" && (
-                    <Card style={styles.cardForm}>
-                        <TextField
-                            label="Card Number"
-                            placeholder="1234 5678 9012 3456"
-                            value={card.number}
-                            onChangeText={(v) => updateCard("number", v)}
-                            error={cardErrors.number}
-                            keyboardType="number-pad"
-                            maxLength={19}
-                        />
-                        <View style={styles.cardRow}>
-                            <View style={styles.cardHalf}>
-                                <TextField
-                                    label="Expiry"
-                                    placeholder="MM/YY"
-                                    value={card.expiry}
-                                    onChangeText={(v) => updateCard("expiry", v)}
-                                    error={cardErrors.expiry}
-                                    keyboardType="number-pad"
-                                    maxLength={5}
-                                />
-                            </View>
-                            <View style={styles.cardHalf}>
-                                <TextField
-                                    label="CVV"
-                                    placeholder="123"
-                                    value={card.cvv}
-                                    onChangeText={(v) => updateCard("cvv", v)}
-                                    error={cardErrors.cvv}
-                                    keyboardType="number-pad"
-                                    maxLength={4}
-                                    secureTextEntry
-                                />
-                            </View>
-                        </View>
-                    </Card>
-                )}
+                <Text style={styles.sectionTitle}>Credit & Debit Card</Text>
+                <MethodRow
+                    icon="card-outline"
+                    label={card.number ? "Card" : "Add Card"}
+                    trailingText={cardTrailingText}
+                    selected={method === "Card"}
+                    onPress={() => setMethod("Card")}
+                />
+
+                <Text style={styles.sectionTitle}>More Payment Options</Text>
+                <MethodRow
+                    icon="logo-paypal"
+                    label="Paypal"
+                    selected={method === "Paypal"}
+                    onPress={() => setMethod("Paypal")}
+                />
+                <MethodRow
+                    icon="logo-apple"
+                    label="Apple Pay"
+                    selected={method === "Apple Pay"}
+                    onPress={() => setMethod("Apple Pay")}
+                />
+                <MethodRow
+                    icon="logo-google"
+                    label="Google Pay"
+                    selected={method === "Google Pay"}
+                    onPress={() => setMethod("Google Pay")}
+                />
 
                 <View style={styles.backRow}>
                     <Pressable
@@ -151,6 +145,13 @@ const styles = StyleSheet.create({
     content: {
         paddingVertical: theme.spacing[5],
     },
+    sectionTitle: {
+        fontFamily: theme.typography.family.bold,
+        fontSize: theme.typography.size.sm,
+        color: theme.colors.text.primary,
+        marginBottom: theme.spacing[2],
+        marginTop: theme.spacing[3],
+    },
     backRow: {
         marginTop: theme.spacing[4],
     },
@@ -164,16 +165,6 @@ const styles = StyleSheet.create({
         fontFamily: theme.typography.family.medium,
         fontSize: theme.typography.size.sm,
         color: theme.colors.text.secondary,
-    },
-    cardForm: {
-        marginBottom: theme.spacing[5],
-    },
-    cardRow: {
-        flexDirection: "row",
-        gap: theme.spacing[3],
-    },
-    cardHalf: {
-        flex: 1,
     },
     spacer: {
         height: theme.spacing[2],

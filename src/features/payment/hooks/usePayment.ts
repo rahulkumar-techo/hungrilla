@@ -25,15 +25,20 @@ const PAYMENT_METHOD_MAP: Record<PaymentMethod, ApiPaymentMethod> = {
   UPI: "online",
   Card: "online",
   COD: "cod",
+  Cash: "cod",
+  Paypal: "online",
+  "Apple Pay": "online",
+  "Google Pay": "online",
 };
 
 interface CardDetails {
+  holderName: string;
   number: string;
   expiry: string;
   cvv: string;
 }
 
-const EMPTY_CARD: CardDetails = { number: "", expiry: "", cvv: "" };
+const EMPTY_CARD: CardDetails = { holderName: "", number: "", expiry: "", cvv: "" };
 
 // "idle" -> nothing happening
 // "processing_payment" -> running the (online) payment gateway step
@@ -90,6 +95,9 @@ export function usePayment() {
 
   const validateCard = useCallback(() => {
     const next: Record<string, string> = {};
+
+    if (!card.holderName.trim()) next.holderName = "Cardholder name is required";
+
     const digits = card.number.replace(/\s/g, "");
 
     if (!digits) next.number = "Card number is required";
@@ -193,7 +201,7 @@ export function usePayment() {
     const payload = buildOrderPayload();
     if (!payload) return;
 
-    if (method === "COD") {
+    if (method === "COD" || method === "Cash") {
       submitOrder(payload);
       return;
     }

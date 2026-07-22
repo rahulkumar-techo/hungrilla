@@ -11,7 +11,7 @@ const bg = theme?.colors?.background?.primary || "#ffffff";
 
 export default function Index() {
   const isHydrated = useUserStore((state) => state.isHydrated);
-  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  // const isAuthenticated = useUserStore((state) => state.isAuthenticated);
 
   const { hasPermission, checkPermission } = useLocation();
 

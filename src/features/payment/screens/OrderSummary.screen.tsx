@@ -71,7 +71,7 @@ export default function OrderSummaryScreen() {
                     <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
                 </View>
                 <Button
-                    title="Continue"
+                    title="Place Order"
                     size="lg"
                     onPress={() => router.push("/payment/payment-method")}
                 />

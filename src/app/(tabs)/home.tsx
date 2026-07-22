@@ -16,7 +16,10 @@ import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
 
 import { FILTERS } from "../../../dummy/filters";
-import { MenusResponse, useMenus } from "@/features/menus";
+import {
+  //  MenusResponse,
+   useMenus
+} from "@/features/menus";
 import MenuSection from "@/components/sections/MenusSection";
 import { dummyMenusResponse } from "@/dum-source";
 
@@ -33,7 +36,7 @@ const categories = [
 
 export default function Home() {
   const router = useRouter();
-  const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
+  // const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
 
   const user = useUserStore((state) => state.user);
 

@@ -16,6 +16,10 @@ const META: Record<PaymentMethod, { title: string; icon: string }> = {
   UPI: { title: "UPI", icon: "phone-portrait-outline" },
   Card: { title: "Credit / Debit Card", icon: "card-outline" },
   COD: { title: "Cash on Delivery", icon: "cash-outline" },
+  Cash: { title: "Cash", icon: "cash-outline" },
+  Paypal: { title: "Paypal", icon: "logo-paypal" },
+  "Apple Pay": { title: "Apple Pay", icon: "logo-apple" },
+  "Google Pay": { title: "Google Pay", icon: "logo-google" },
 };
 
 export default function PaymentMethodCard({
