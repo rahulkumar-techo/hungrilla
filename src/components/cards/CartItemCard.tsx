@@ -1,4 +1,5 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
+import { memo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import Card from "./Card";
@@ -71,10 +72,7 @@ function CartItemCard({
           )}
 
           <View style={styles.stepper}>
-            <Pressable
-              style={styles.button}
-              onPress={onDecrement}
-            >
+            <Pressable style={styles.button} onPress={onDecrement}>
               <Ionicons
                 name={quantity === 1 ? "trash-outline" : "remove"}
                 size={16}
@@ -82,14 +80,9 @@ function CartItemCard({
               />
             </Pressable>
 
-            <Text style={styles.quantity}>
-              {quantity}
-            </Text>
+            <Text style={styles.quantity}>{quantity}</Text>
 
-            <Pressable
-              style={styles.button}
-              onPress={onIncrement}
-            >
+            <Pressable style={styles.button} onPress={onIncrement}>
               <Ionicons
                 name="add"
                 size={16}
@@ -103,7 +96,7 @@ function CartItemCard({
   );
 }
 
-export default CartItemCard;
+export default memo(CartItemCard);
 
 const styles = StyleSheet.create({
   container: {
@@ -160,7 +153,7 @@ const styles = StyleSheet.create({
   },
 
   addOnPill: {
-    backgroundColor: theme.colors.background.primary,
+    backgroundColor: theme.colors.surface.secondary,
     borderRadius: theme.radius.full,
     paddingHorizontal: 12,
     paddingVertical: 4,
