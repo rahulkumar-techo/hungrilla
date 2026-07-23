@@ -1,18 +1,16 @@
+import { isAxiosError } from "axios";
 import { create } from "zustand";
 import { authApi } from "@/features/auth/api/authApi";
 import { secureStorage } from "@/lib/secureStorage";
-// import storage from "@/lib/storage";
+import { authSession } from "@/lib/auth-session";
+import { setupApiClient, setLoggingOut } from "@/apis/client";
+import { queryClient } from "@/apis/query-client";
 
-export type UserRole =
-  | "customer"
-  | "delivery"
-  | "restaurant"
-  | "admin";
+export type UserRole = "customer" | "delivery" | "restaurant" | "admin";
 
 export interface CurrentLocation {
   lat: number;
   lng: number;
-  // updatedAt?: string;
 }
 
 export interface User {
@@ -44,9 +42,9 @@ export interface AuthState {
 interface AuthActions {
   login: (tokens: AuthTokens, user: User) => Promise<void>;
   logout: () => Promise<void>;
-  updateTokens: (tokens: AuthTokens) => Promise<void>;
-  refreshSession: () => Promise<boolean>;
   hydrateSession: () => Promise<void>;
+  updateTokens: (tokens: AuthTokens) => Promise<void>;
+  setUser: (user: User) => void;
   completeOnboarding: () => Promise<void>;
   updateCurrentLocation: (location: CurrentLocation) => void;
   setLocationPermission: (granted: boolean) => void;
@@ -63,42 +61,78 @@ const initialState: AuthState = {
 };
 
 /**
- * Normalizes backend profile schemas safely into standard internal User states.
+ * Raw shape returned by the API for a user profile. Only the fields we
+ * actually read are declared - avoids `any` while not overcommitting to
+ * a full backend DTO type here.
  */
-const mapApiUserToStoreUser = (apiUser: any): User => {
-  let parsedLocation: CurrentLocation | null = null;
+interface ApiUserResponse {
+  id: string;
+  username: string;
+  name?: string;
+  phone?: string;
+  role?: string;
+  currentLocation?: string | { lat: number; lng: number } | null;
+}
 
-  if (apiUser.currentLocation) {
-    if (typeof apiUser.currentLocation === "string") {
-      try {
-        parsedLocation = JSON.parse(apiUser.currentLocation);
-      } catch {
-        // parsedLocation = { address: apiUser.currentLocation, lat: 0, lng: 0 };
+const VALID_ROLES: readonly UserRole[] = [
+  "customer",
+  "delivery",
+  "restaurant",
+  "admin",
+];
+
+function toUserRole(role: string | undefined): UserRole {
+  if (role && (VALID_ROLES as readonly string[]).includes(role)) {
+    return role as UserRole;
+  }
+  return "customer";
+}
+
+function parseLocation(
+  raw: ApiUserResponse["currentLocation"]
+): CurrentLocation | null {
+  if (!raw) return null;
+
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        typeof (parsed as CurrentLocation).lat === "number" &&
+        typeof (parsed as CurrentLocation).lng === "number"
+      ) {
+        return parsed as CurrentLocation;
       }
-    } else if (
-      typeof apiUser.currentLocation === "object" &&
-      typeof apiUser.currentLocation.lat === "number" &&
-      typeof apiUser.currentLocation.lng === "number"
-    ) {
-      parsedLocation = apiUser.currentLocation;
+      return null;
+    } catch {
+      return null;
     }
   }
 
-  return {
-    id: apiUser.id,
-    username:apiUser.username,
-    name: apiUser.name || "",
-    phone: apiUser.phone || "",
-    role: (apiUser.role as UserRole) || "USER",
-    currentLocation: parsedLocation,
-  };
-};
+  if (typeof raw.lat === "number" && typeof raw.lng === "number") {
+    return raw;
+  }
+
+  return null;
+}
+
+/** Normalizes the backend user shape into our internal store shape. */
+const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
+  id: apiUser.id,
+  username: apiUser.username,
+  name: apiUser.name ?? "",
+  phone: apiUser.phone ?? "",
+  role: toUserRole(apiUser.role),
+  currentLocation: parseLocation(apiUser.currentLocation ?? null),
+});
 
 export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   ...initialState,
 
   login: async (tokens, user) => {
     await secureStorage.setTokens(tokens);
+    await authSession.setToken(tokens.accessToken);
     set({
       accessToken: tokens.accessToken,
       isAuthenticated: true,
@@ -107,102 +141,88 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   },
 
   logout: async () => {
-    await secureStorage.removeTokens();
-    set({ ...initialState, isHydrated: true });
-  },
-
-  setLocationPermission: (granted: boolean) => {
-    set({ hasLocationPermission: granted });
+    setLoggingOut(true);
+    try {
+      await secureStorage.removeTokens();
+      await authSession.clear();
+      queryClient.clear();
+      set({
+        ...initialState,
+        isHydrated: true,
+      });
+    } finally {
+      setLoggingOut(false);
+    }
   },
 
   updateTokens: async (tokens) => {
     await secureStorage.setTokens(tokens);
+    await authSession.setToken(tokens.accessToken);
     set({ accessToken: tokens.accessToken, isAuthenticated: true });
   },
 
-  refreshSession: async () => {
-    const storedTokens = await secureStorage.getTokens();
-    if (!storedTokens?.refreshToken) return false;
-
-    try {
-      const result = await authApi.refresh({ refreshToken: storedTokens.refreshToken });
-      const newTokens = {
-        accessToken: result.token,
-        refreshToken: result.refreshToken,
-        accessTokenExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-        refreshTokenExpiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
-      };
-
-      await get().updateTokens(newTokens);
-      return true;
-    } catch {
-      await get().logout();
-      return false;
-    }
+  setUser: (user: User) => {
+    set({ user });
   },
 
   hydrateSession: async () => {
     if (get().isHydrated || get().isLoading) return;
 
     set({ isLoading: true });
-    console.log("Hydrate Fired ✅");
 
     try {
-      // const onboarding = (await storage.get<boolean>(StorageKeys.ONBOARDING)) ?? false;
-      // set({ isOnboardingCompleted: onboarding });
-
       const stored = await secureStorage.getTokens();
+
       if (!stored?.accessToken) {
-        set({ isHydrated: true, isLoading: false });
+        set({ ...initialState, isHydrated: true });
         return;
       }
 
       set({ accessToken: stored.accessToken });
 
-      try {
-        const { user } = await authApi.me();
-        set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
-      } catch {
-        const refreshed = await get().refreshSession();
-        if (refreshed) {
-          try {
-            const { user } = await authApi.me();
-            set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
-          } catch {
-            set({ ...initialState });
-          }
-        } else {
-          set({ ...initialState });
-        }
+      const { user } = await authApi.me();
+      set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
+    } catch (error) {
+      const isNetworkFailure =
+        isAxiosError(error) &&
+        (!error.response || error.code === "ECONNABORTED");
+
+      if (!isNetworkFailure) {
+        set({
+          ...initialState,
+          isHydrated: true,
+        });
       }
-    } catch (globalError) {
-      console.error("Hydration failed:", globalError);
-      set({ ...initialState });
     } finally {
       set({ isLoading: false, isHydrated: true });
     }
   },
 
   completeOnboarding: async () => {
-    try {
-      // await storage.set(StorageKeys.ONBOARDING, true);
-      set({ isOnboardingCompleted: true });
-    } catch (error) {
-      console.error("❌ Failed to set onboarding configuration flag:", error);
-    }
+    set({ isOnboardingCompleted: true });
   },
 
   updateCurrentLocation: (location: CurrentLocation) => {
     const currentUser = get().user;
     if (currentUser) {
       set({
-        user: {
-          ...currentUser,
-          currentLocation: location,
-        },
-        // A successfully resolved coordinate implies foreground permission was granted.
+        user: { ...currentUser, currentLocation: location },
         hasLocationPermission: true,
       });
     }
   },
+
+  setLocationPermission: (granted: boolean) => {
+    set({ hasLocationPermission: granted });
+  },
 }));
+
+/**
+ * Bind the interceptor module to the state callbacks.
+ * Arrow function wrappers prevent binding to stale closure references at load time.
+ */
+setupApiClient({
+  getTokens: () => secureStorage.getTokens(),
+  updateTokens: (tokens) => useUserStore.getState().updateTokens(tokens),
+  logout: () => useUserStore.getState().logout(),
+});

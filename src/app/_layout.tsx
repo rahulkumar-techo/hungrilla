@@ -8,7 +8,7 @@ import { StatusBar, View } from "react-native";
 
 import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
-import { screenTransition } from "@/lib/screenTransitions";
+// import { screenTransition } from "@/lib/screenTransitions";
 import { theme } from "@/themes";
 // import { usePushNotifications } from "@/features/notification/hooks/usePushNotifications";
 // import { useNotificationListener } from "@/features/notification/hooks/useNotificationListener";
@@ -27,11 +27,27 @@ export default function RootLayout() {
 
   const isHydrated = useUserStore((state) => state.isHydrated);
 
-  // 🟢 CORRECT PLACE: Is useEffect ko component ke andar yahan rakhein
+
   useEffect(() => {
-    // Non-reactive approach: Bina component re-trigger ke action fire hoga
+    console.time("App Bootstrap");
     useUserStore.getState().hydrateSession();
   }, []);
+
+  useEffect(() => {
+    console.log("Root State", {
+      loaded,
+      error,
+      isHydrated,
+      fontsReady: loaded || !!error,
+      appReady: (loaded || !!error) && isHydrated,
+    });
+
+    if ((loaded || !!error) && isHydrated) {
+      console.timeEnd("App Bootstrap");
+    }
+  }, [loaded, error, isHydrated]);
+
+
 
   // comment it While using ExpoGo
   // usePushNotifications();
@@ -43,14 +59,14 @@ export default function RootLayout() {
 
   const onLayoutRootView = useCallback(async () => {
     if (appReady) {
-      // 50ms ka safe delay native aur JS thread syncing ke liye
-      setTimeout(async () => {
-        try {
-          await SplashScreen.hideAsync();
-        } catch (e) {
-          console.warn(e);
-        }
-      }, 50);
+      console.log("Before hideAsync");
+
+      try {
+        await SplashScreen.hideAsync();
+        console.log("After hideAsync");
+      } catch (e) {
+        console.warn(e);
+      }
     }
   }, [appReady]);
 
@@ -67,7 +83,12 @@ export default function RootLayout() {
             onLayout={onLayoutRootView}
           >
             <StatusBar barStyle="dark-content" />
-            <Stack screenOptions={screenTransition} />
+            <Stack
+              screenOptions={{
+                animation: "fade",
+                headerShown: false,
+              }}
+            />
           </View>
         </SafeAreaProvider>
       </GestureHandlerRootView>

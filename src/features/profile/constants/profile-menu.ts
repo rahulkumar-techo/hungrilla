@@ -11,6 +11,7 @@ export interface ProfileMenuItem {
     title: string;
     icon: IoniconName;
     route: Href;
+    onPress?: () => void;
 }
 
 export interface ProfileMenuSection {
@@ -111,4 +112,15 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
             },
         ],
     },
+    // {
+    //     title: "Actions",
+    //     data: [
+    //         {
+    //             id: "logout",
+    //             title: "Logout",
+    //             icon: "log-out-outline",
+    //             route: "/(auth)/login",
+    //         },
+    //     ],
+    // },
 ];

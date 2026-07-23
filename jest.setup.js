@@ -1,15 +1,7 @@
-/* eslint-disable no-undef */
-// Jest setup (runs before the test framework is installed).
-// Mocks native modules that cannot run under Jest.
-
+/* global jest */
+// jest.setup.ts
 require("react-native-gesture-handler/jestSetup");
 
-// Lightweight react-native-reanimated stub. We avoid requiring the package's
-// own `/mock` entry because it pulls in react-native-worklets (native
-// unpackers) which cannot load under Jest. `Animated.View` is mapped to the
-// React Native host View so components still render and can be queried. The
-// signature builders (FadeIn/FadeOut/LinearTransition) are chainable so
-// `Container` can build its motion signatures at import time.
 jest.mock("react-native-reanimated", () => {
   const { View } = require("react-native");
 
@@ -42,7 +34,6 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 
-// Mock AsyncStorage with an in-memory implementation.
 jest.mock("@react-native-async-storage/async-storage", () => {
   const store = new Map();
   return {
@@ -66,7 +57,6 @@ jest.mock("@react-native-async-storage/async-storage", () => {
   };
 });
 
-// Mock expo-router (pulls in untranspiled ESM) with the bits used in tests.
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   Link: "Link",
@@ -75,8 +65,6 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: "Stack.Screen" },
 }));
 
-// Mock react-native-safe-area-context (needs a native provider/context that
-// isn't available under Jest).
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: "SafeAreaView",
   SafeAreaProvider: "SafeAreaProvider",

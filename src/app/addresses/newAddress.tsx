@@ -27,9 +27,9 @@ export default function NewAddress() {
           userDetail={form.userDetail}
           useMyProfile={form.useMyProfile}
           onToggleProfile={() => form.setUseMyProfile((v) => !v)}
-          name={form.name}
+          name={form.name??"Rahul"}
           onNameChange={form.setName}
-          phone={form.phone}
+          phone={form.phone??914287654}
           onPhoneChange={form.setPhone}
           errors={form.errors}
           isLoading={form.isLoading}

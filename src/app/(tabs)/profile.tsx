@@ -20,11 +20,20 @@ import { theme } from "@/themes";
 import UserProfile from "@/features/profile/components/UserProfile";
 import Container from "@/components/layout/Container";
 import { useUserStore } from "@/store/user.store";
-
-
+import { useLogout } from "@/features/auth";
 
 export default function Profile() {
-    const profile = useUserStore((state)=>state.user);
+    const profile = useUserStore((state) => state.user);
+    const loggedoutMutation = useLogout();
+
+    const handleLoggedOut = useCallback(async () => {
+        try {
+            await loggedoutMutation.mutateAsync();
+            router.replace("/(auth)/login");
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
+    }, [loggedoutMutation]);
 
     const renderItem: SectionListRenderItem<
         ProfileMenuItem,
@@ -40,7 +49,13 @@ export default function Profile() {
                         color={theme.colors.primary[500]}
                     />
                 }
-                onPress={() => router.push(item.route)}
+                onPress={() => {
+                    if (item.onPress) {
+                        item.onPress();
+                    } else {
+                        router.push(item.route);
+                    }
+                }}
             />
         ),
         []
@@ -58,38 +73,54 @@ export default function Profile() {
         []
     );
 
-    return (
-        <Screen>
-          <Container>
-              <SectionList
-                sections={PROFILE_MENU}
-                ListHeaderComponent={
-                    <UserProfile
-                        name={profile?.name??""}
-                        username={profile?.username??""}
+    //  Refactored Footer into a single layout module to prevent rendering overflow crashes
+    const renderListFooter = useCallback(() => (
+        <View style={styles.footerContainer}>
+            <Text style={styles.sectionTitle}>Action</Text>
+            <ProfileItemCard
+                title="Log Out"
+                onPress={handleLoggedOut}
+                icon={
+                    <Ionicons
+                        name="log-out-outline"
+                        size={22}
+                        color={theme.colors.primary[500]}
                     />
                 }
-                keyExtractor={(item) => item.id}
-                renderItem={renderItem}
-                renderSectionHeader={renderSectionHeader}
-                renderSectionFooter={renderSectionFooter}
-                stickySectionHeadersEnabled={false}
-                showsVerticalScrollIndicator={false}
-                // contentContainerStyle={styles.content}
-                initialNumToRender={8}
-                maxToRenderPerBatch={8}
-                windowSize={10}
-                removeClippedSubviews
             />
-          </Container>
+        </View>
+    ), [handleLoggedOut]);
+
+    return (
+        <Screen>
+            <Container>
+                <SectionList
+                    sections={PROFILE_MENU}
+                    ListHeaderComponent={
+                        <UserProfile
+                            name={profile?.name ?? ""}
+                            username={profile?.username ?? ""}
+                        />
+                    }
+                    //  Moved the card inside the native scroll loop architecture
+                    ListFooterComponent={renderListFooter}
+                    keyExtractor={(item) => item.id}
+                    renderItem={renderItem}
+                    renderSectionHeader={renderSectionHeader}
+                    renderSectionFooter={renderSectionFooter}
+                    stickySectionHeadersEnabled={false}
+                    showsVerticalScrollIndicator={false}
+                    initialNumToRender={8}
+                    maxToRenderPerBatch={8}
+                    windowSize={10}
+                    removeClippedSubviews
+                />
+            </Container>
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    content: {
-        // paddingVertical: theme.spacing[1],
-    },
     sectionTitle: {
         marginBottom: theme.spacing[3],
         marginTop: theme.spacing[3],
@@ -101,6 +132,10 @@ const styles = StyleSheet.create({
         letterSpacing: 0.6,
     },
     sectionSpacing: {
-        // height: theme.spacing[1],
+        height: theme.spacing[2], // Set fallback sizing space between list blocks
+    },
+    footerContainer: {
+        marginTop: theme.spacing[4],
+        marginBottom: theme.spacing[6], // Gives clean thumb spacing at the bottom edge
     },
 });

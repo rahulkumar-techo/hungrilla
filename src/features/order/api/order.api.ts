@@ -43,8 +43,7 @@ export const orderApi = {
    */
   async getUserOrders<T = unknown>(userId: string) {
     if (!userId) throw new Error("UserId not provided")
-    const res= await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
-console.log("RES",res)
+    const res = await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
     return res.data;
   },
 

@@ -42,7 +42,6 @@ export default function ReceiverDetailsCard({
           <TouchableOpacity
             style={styles.checkboxRow}
             onPress={onToggleProfile}
-            disabled={!userDetail}
             activeOpacity={theme.opacity.pressed}
           >
             <Ionicons

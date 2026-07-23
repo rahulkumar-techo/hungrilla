@@ -54,14 +54,16 @@ export const authApi = {
       payload
     );
 
+    const tokens = {
+      accessToken: data.token,
+      refreshToken: data.refreshToken,
+      accessTokenExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      refreshTokenExpiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    };
+
     return {
       user: data.user,
-      tokens: {
-        accessToken: data.token,
-        refreshToken: data.refreshToken,
-        accessTokenExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-        refreshTokenExpiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
-      },
+      tokens,
     };
   },
 
@@ -71,14 +73,16 @@ export const authApi = {
       payload
     );
 
+    const tokens = {
+      accessToken: data.token,
+      refreshToken: data.refreshToken,
+      accessTokenExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      refreshTokenExpiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    };
+
     return {
       user: data.user,
-      tokens: {
-        accessToken: data.token,
-        refreshToken: data.refreshToken,
-        accessTokenExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-        refreshTokenExpiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
-      },
+      tokens,
     };
   },
 
@@ -89,6 +93,10 @@ export const authApi = {
 
   me: async (): Promise<MeResponse> => {
     const { data } = await api.get<MeResponse>("/auth/me");
+    return data;
+  },
+  logout: async (): Promise<void> => {
+    const { data } = await api.post("/auth/logout");
     return data;
   },
 };

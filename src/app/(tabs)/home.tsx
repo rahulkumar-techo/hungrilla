@@ -35,9 +35,14 @@ const categories = [
 ];
 
 export default function Home() {
+  console.log("🏠 Home Render");
+  useEffect(() => {
+  console.log("🏠 Home Mounted");
+}, []);
+
   const router = useRouter();
   // const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
-
+ 
   const user = useUserStore((state) => state.user);
 
   const { data: apiMenus, isLoading } = useMenus();
@@ -48,6 +53,9 @@ export default function Home() {
         : dummyMenusResponse.items,
     [apiMenus]
   );
+
+
+
 
 
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -92,6 +100,11 @@ export default function Home() {
         : [...prev, value]
     );
   };
+
+
+  useEffect(() => {
+  console.timeEnd("Home Render");
+}, []);
 
   // While the menus are loading for the first time, show the full-screen Home
   // skeleton instead of a partial UI. This keeps the whole screen in a single,

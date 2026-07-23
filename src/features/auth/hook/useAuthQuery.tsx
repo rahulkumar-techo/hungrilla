@@ -20,8 +20,7 @@ export const useLogin = () => {
       };
       await login(data.tokens, profile);
     },
-    onError(error, variables, onMutateResult, context) {
-      console.log(error,variables,onMutateResult,context)
+    onError() {
     },
   });
 };
@@ -66,5 +65,20 @@ export const useMe = () => {
   return useQuery({
     queryKey: ["me"],
     queryFn: () => authApi.me(),
+  });
+};
+
+
+export const useLogout = () => {
+  const logout = useUserStore((state) => state.logout);
+
+  return useMutation({
+    // Removed RegisterFormValues requirement since logout doesn't need payload values
+    mutationFn: () => authApi.logout(),
+    //  Changed from onSuccess to onSettled so the client clears storage 
+    // even if the server-side token invalidation returns a bad response status
+    onSettled: async () => {
+      await logout();
+    },
   });
 };
