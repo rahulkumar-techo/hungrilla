@@ -2,17 +2,15 @@
   "build": {
     "prototype": {
       "distribution": "internal",
+      "developmentClient": false,
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
       }
     },
     "production": {
       "distribution": "store",
-      "android": {
-        "buildType": "app-bundle",
-        "shrinkResources": true,
-        "gradleCommand": ":app:bundleRelease"
-      },
+      "developmentClient": false,
       "autoIncrement": true
     },
     "production-apk": {
