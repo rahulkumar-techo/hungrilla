@@ -1,5 +1,6 @@
 export const menuKeys = {
   all: ["menus"] as const,
+  categories:()=>[...menuKeys.all, "categories"] as const,
 
   lists: () => [...menuKeys.all, "list"] as const,
 

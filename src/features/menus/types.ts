@@ -7,7 +7,7 @@ export type MenuCategory =
   | "Beverages"
   | "Desserts"
   | "Combos"
-  | "Starters"|any;
+  | "Starters" | any;
 
 export interface Menu {
   id: number;
@@ -37,6 +37,20 @@ export interface CreateMenuDto {
   vegOrNonVeg: VegType;
   stock: number;
   isAvailable: boolean;
+}
+
+
+export interface MenuCategories {
+  id: number;
+  name: string;
+  createdAt?: string;
+  image?: string;
+  emoji?: string;
+  count?: string | number;
+}
+
+export interface MenuCategoriesResponse {
+  categories: MenuCategories[];
 }
 
 export type UpdateMenuDto = Partial<CreateMenuDto>;

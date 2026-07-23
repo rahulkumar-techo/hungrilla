@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { Image as ExpoImage } from "expo-image";
 
 import Screen from "@/components/layout/Screen";
-import CategorySlider from "@/components/sliders/CategorySlider";
+import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
 import { Button } from "@/components/buttons/Button";
 import SearchBar from "@/components/ui/SearchBar";
 import Header from "@/components/ui/Header";
@@ -17,35 +17,44 @@ import { theme } from "@/themes";
 
 import { FILTERS } from "../../../dummy/filters";
 import {
-  //  MenusResponse,
-   useMenus
+  useMenus
 } from "@/features/menus";
 import MenuSection from "@/components/sections/MenusSection";
 import { dummyMenusResponse } from "@/dum-source";
+import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
 
-const categories = [
-  { id: "all", name: "🍽️ All" },
-  { id: "Pizza", name: "🍕 Pizza" },
-  { id: "Burger", name: "🍔 Burger" },
-  { id: "Rolls", name: "🌯 Rolls" },
-  { id: "Beverages", name: "🥤 Beverages" },
-  { id: "Desserts", name: "🍰 Desserts" },
-  { id: "Combos", name: "🍱 Combos" },
-  { id: "Starters", name: "🍟 Starters" },
-];
+const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
+  Pizza: "🍕",
+  Burger: "🍔",
+  Rolls: "🌯",
+  Beverages: "🥤",
+  Desserts: "🍰",
+  Combos: "🍱",
+  Starters: "🍟",
+  Biryani: "🍛",
+  Chinese: "🥡",
+  "South Indian": "🥞",
+  Snacks: "🍿",
+  "Main Course": "🍽️",
+  Sides: "🍗",
+  Specials: "⭐",
+};
 
 export default function Home() {
   console.log("🏠 Home Render");
   useEffect(() => {
-  console.log("🏠 Home Mounted");
-}, []);
+    console.log("🏠 Home Mounted");
+  }, []);
 
   const router = useRouter();
   // const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
- 
-  const user = useUserStore((state) => state.user);
 
+  const user = useUserStore((state) => state.user);
   const { data: apiMenus, isLoading } = useMenus();
+  const { data: categoriesApi, isLoading: isCategoriesLoading } = useMenusCategories()
+
+  console.log(JSON.stringify(categoriesApi, null, 2), "categoriesApi");
+
   const menus = useMemo(
     () =>
       apiMenus && apiMenus.length > 0
@@ -54,9 +63,37 @@ export default function Home() {
     [apiMenus]
   );
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    menus.forEach((menu) => {
+      counts[menu.category] = (counts[menu.category] || 0) + 1;
+    });
+    return counts;
+  }, [menus]);
 
+  const normalizedCategories = useMemo<Category[]>(() => {
+    const allCategory: Category = {
+      id: "all",
+      name: "🍽️ All",
+      image: "",
+      emoji: "🍽️",
+      count: menus.length,
+    };
 
+    if (!categoriesApi || categoriesApi.length === 0) {
+      return [allCategory];
+    }
 
+    const mapped = categoriesApi.map((cat) => ({
+      id: cat.name,
+      name: cat.name,
+      image: cat.image || "",
+      emoji: cat.emoji || DEFAULT_CATEGORY_EMOJI[cat.name] || "🍽️",
+      count: typeof cat.count === "number" ? cat.count : categoryCounts[cat.name] || 0,
+    }));
+
+    return [allCategory, ...mapped];
+  }, [categoriesApi, categoryCounts, menus.length]);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -103,8 +140,8 @@ export default function Home() {
 
 
   useEffect(() => {
-  console.timeEnd("Home Render");
-}, []);
+    console.timeEnd("Home Render");
+  }, []);
 
   // While the menus are loading for the first time, show the full-screen Home
   // skeleton instead of a partial UI. This keeps the whole screen in a single,
@@ -184,18 +221,15 @@ export default function Home() {
           list scrolling underneath stays hidden while it's pinned. */}
       <View style={styles.categorySticky}>
         <CategorySlider
-          data={categories}
+          data={normalizedCategories}
           selectedId={selectedCategory}
           onSelect={setSelectedCategory}
+          loading={isCategoriesLoading}
         />
       </View>
 
       <MenuSection
-        title={
-          categories.find(
-            (c) => c.id === selectedCategory
-          )?.name ?? "🍽️ All"
-        }
+        title={selectedCategory === "all" ? "🍽️ All" : selectedCategory}
         menus={filteredMenus}
         onMenuPress={openMenuDetails}
       />
