@@ -1,6 +1,6 @@
-// src/app/addresses/index.tsx
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useCallback, useMemo } from "react";
+import { ScrollView, StyleSheet, Text, View , Alert } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 import Screen from "@/components/layout/Screen";
@@ -8,21 +8,63 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import AddressCard from "@/components/cards/AddressCard";
 import { Button } from "@/components/buttons/Button";
 import { theme } from "@/themes";
-import {
-  useAddress,
-  formatAddress,
-  type Address,
-} from "@/store/address.store";
+import { type Address as LocalAddress, type AddressLabel } from "@/features/address/types";
+import { useUserAddresses } from "@/features/customer/hooks/useUserQuery";
+import { useDeleteUserAddress } from "@/features/customer/hooks/useUserMutation";
+import { useUserStore } from "@/store/user.store";
+import { useAddressSelection } from "@/features/address/context";
 
 export default function AddressList() {
   const router = useRouter();
-  const addresses = useAddress((s) => s.addresses);
-  const setSelectedAddress = useAddress((s) => s.setSelectedAddress);
+  const params = useLocalSearchParams<{ select?: string }>();
+  const { setSelectedAddress } = useAddressSelection();
+  const profile = useUserStore((s) => s.user);
+  const removeAddress = useDeleteUserAddress();
 
-  const handleSelect = (address: Address) => {
-    setSelectedAddress(address.id);
-    router.back();
-  };
+  const { data: addressessApi, isLoading, error } = useUserAddresses(profile?.id as string);
+
+  const addressesFromApi = useMemo(() => {
+    if (!addressessApi?.addresses) return [];
+    return addressessApi.addresses.map((addr) => ({
+      ...addr,
+      type: (addr?.label as AddressLabel) || "Other",
+    }));
+  }, [addressessApi]);
+
+  const handleSelect = useCallback(
+    (address: LocalAddress) => {
+      setSelectedAddress(address);
+      if (params.select) {
+        router.back();
+      }
+    },
+    [setSelectedAddress, params.select, router]
+  );
+
+  const handleEdit = useCallback(
+    (addressId: string) => {
+      router.push(`/addresses/newAddress?edit=true&id=${addressId}`);
+    },
+    [router]
+  );
+
+  const handleDelete = useCallback(
+    (addressId: string) => {
+      if (!profile?.id) return;
+      removeAddress.mutate(
+        { userId: profile.id, addressId },
+        {
+          onSuccess: () => {
+            Alert.alert("Deleted", "Address removed successfully");
+          },
+          onError: () => {
+            Alert.alert("Error", "Could not delete address");
+          },
+        }
+      );
+    },
+    [profile, removeAddress]
+  );
 
   return (
     <Screen>
@@ -33,7 +75,11 @@ export default function AddressList() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {addresses.length === 0 ? (
+        {isLoading ? (
+          <View style={styles.empty}>
+            <Text style={styles.loadingText}>Loading addresses...</Text>
+          </View>
+        ) : error || addressesFromApi.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons
               name="location-outline"
@@ -41,24 +87,21 @@ export default function AddressList() {
               color={theme.colors.text.tertiary}
             />
             <View style={styles.emptyText}>
-              <Text style={styles.emptyTitle}>
-                No saved addresses
-              </Text>
-              <Text style={styles.emptySub}>
-                Add a delivery address to continue.
-              </Text>
+              <Text style={styles.emptyTitle}>No saved addresses</Text>
+              <Text style={styles.emptySub}>Add a delivery address to continue.</Text>
             </View>
           </View>
         ) : (
-          addresses.map((address) => (
+          addressesFromApi.map((address) => (
             <AddressCard
               key={address.id}
-              type={address.type}
-              title={`${address.name} · ${address.phone}`}
-              address={formatAddress(address)}
+              type={(address?.label as AddressLabel) || "Other"}
+              title={address.label}
+              address={`${address.addressLine}, ${address.city} - ${address.pinCode}`}
               isDefault={address.isDefault}
-              onPress={() => handleSelect(address)}
-              onEdit={() => handleSelect(address)}
+              onPress={() => handleSelect(address as unknown as LocalAddress)}
+              onEdit={() => handleEdit(address.id)}
+              onDelete={() => handleDelete(address.id)}
             />
           ))
         )}
@@ -81,6 +124,14 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingVertical: theme.spacing[5],
+    paddingHorizontal: theme.spacing[5],
+  },
+  loadingText: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: theme.typography.size.base,
+    color: theme.colors.text.secondary,
+    textAlign: "center",
+    marginTop: theme.spacing[12],
   },
   empty: {
     alignItems: "center",

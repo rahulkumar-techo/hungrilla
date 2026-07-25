@@ -15,27 +15,43 @@ export interface UpdateLocationPayload {
   body: {
     lat: number;
     lng: number;
-    updatedAt: string; // ISO String format matches best with backend processing
+    updatedAt: string;
   };
 }
 
 export interface AddressPayload {
-  id: string; // User ID
+  id: string;
   body: {
-    title?: string;       // e.g., "Home", "Work"
-    streetAddress: string;
+    label: string;
+    addressLine: string;
     city: string;
-    state?: string;
-    postalCode: string;
-    country: string;
+    pinCode: string;
+    lat: number;
+    lng: number;
+    isDefault: boolean;
   };
 }
 
 export interface FavoritePayload {
-  id: string; // User ID
+  id: string;
   body: {
     restaurantId: string;
   };
+}
+
+export interface Address {
+  id: string;
+  label: string;
+  addressLine: string;
+  city: string;
+  pinCode: string;
+  lat: number;
+  lng: number;
+  isDefault: boolean;
+}
+
+export interface AddressResponse {
+  addresses: Address[];
 }
 
 // ==========================================
@@ -71,8 +87,8 @@ export const usersApi = {
    * @desc    Retrieve all saved addresses for a specific user
    * @access  Private (Authenticated User, Self/Admin)
    */
-  async getUserAddresses(userId: string): Promise<ApiResponse> {
-    const response = await api.get<ApiResponse>(`/users/${userId}/addresses`);
+  async getUserAddresses(userId: string): Promise<AddressResponse> {
+    const response = await api.get<AddressResponse>(`/users/${userId}/addresses`);
     return response.data;
   },
 
@@ -85,6 +101,19 @@ export const usersApi = {
     const response = await api.post<ApiResponse>(
       `/users/${payload.id}/addresses`,
       payload.body
+    );
+    return response.data;
+  },
+
+  /**
+   * @route   PATCH /api/users/:id/addresses/:addressId
+   * @desc    Update a specific saved address
+   * @access  Private (Authenticated User, Self/Admin)
+   */
+  async updateUserAddress(userId: string, addressId: string, body: AddressPayload["body"]): Promise<ApiResponse> {
+    const response = await api.patch<ApiResponse>(
+      `/users/${userId}/addresses/${addressId}`,
+      body
     );
     return response.data;
   },

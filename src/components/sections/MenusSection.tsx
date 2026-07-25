@@ -1,6 +1,7 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import MenuCard from "@/components/cards/MenuCard";
+import ProductCardSkeleton from "@/components/skeleton/ProductCardSkeleton";
 
 import { theme } from "@/themes";
 import { Menu } from "@/features/menus";
@@ -12,9 +13,11 @@ interface Props {
   restaurantName?: string;
   onMenuPress?: (menu: Menu) => void;
   onSeeAll?: () => void;
+  loading?: boolean;
 }
 
 const GAP = theme.layout.cardGap;
+const SKELETON_COUNT = 4;
 
 export default function MenuSection({
   title,
@@ -23,17 +26,24 @@ export default function MenuSection({
   restaurantName,
   onMenuPress,
   onSeeAll,
+  loading = false,
 }: Props) {
   
-  // Clean renderItem: letting FlatList distribute width evenly across flex: 1 cells
-  const renderItem = ({ item }: { item: Menu }) => (
+  // Adjusted argument structure to safely type cast the internal FlatList call
+  const renderItem = ({ item }: { item: any }) => (
     <View style={styles.itemWrapper}>
       <MenuCard
-        menu={item}
+        menu={item as Menu}
         restaurantId={restaurantId}
         restaurantName={restaurantName}
-        onPress={() => onMenuPress?.(item)}
+        onPress={() => onMenuPress?.(item as Menu)}
       />
+    </View>
+  );
+
+  const renderSkeleton = () => (
+    <View style={styles.itemWrapper}>
+      <ProductCardSkeleton />
     </View>
   );
 
@@ -42,7 +52,7 @@ export default function MenuSection({
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
 
-        {onSeeAll && (
+        {onSeeAll && !loading && (
           <Pressable onPress={onSeeAll}>
             <Text style={styles.seeAll}>See All</Text>
           </Pressable>
@@ -50,13 +60,15 @@ export default function MenuSection({
       </View>
 
       <FlatList
-        data={menus}
+        data={loading ? (Array.from({ length: SKELETON_COUNT }) as any[]) : menus}
         numColumns={2}
-        scrollEnabled={false} // Prevents gesture conflicts inside parent ScrollView
-        keyExtractor={(item) => item.id.toString()}
-        renderItem={renderItem}
+        scrollEnabled={false}
+        keyExtractor={(item, index) =>
+          loading ? `skeleton-${index}` : (item as Menu).id.toString()
+        }
+        renderItem={loading ? renderSkeleton : renderItem}
         contentContainerStyle={styles.content}
-        columnWrapperStyle={styles.columnWrapper} // Handles the horizontal grid gutter perfectly
+        columnWrapperStyle={styles.columnWrapper}
       />
     </View>
   );
@@ -66,36 +78,30 @@ const styles = StyleSheet.create({
   container: {
     marginTop: theme.layout.sectionGap,
   },
-
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: theme.spacing[4],
   },
-
   title: {
     fontFamily: theme.typography.family.bold,
     fontSize: theme.typography.size.xl,
     color: theme.colors.text.primary,
   },
-
   seeAll: {
     color: theme.colors.primary[500],
     fontFamily: theme.typography.family.medium,
   },
-
   content: {
     paddingTop: GAP / 2,
     paddingBottom: theme.spacing[6],
   },
-
   columnWrapper: {
-    gap: GAP,              // Adds perfect gaps between the left and right card items
-    marginBottom: GAP,     // Replaces item marginBottom to prevent row-overlapping glitches
+    gap: GAP,              
+    marginBottom: GAP,     
   },
-
   itemWrapper: {
-    flex: 1,               // Forces FlatList to divide column widths exactly 50/50
+    flex: 1,               
   },
 });

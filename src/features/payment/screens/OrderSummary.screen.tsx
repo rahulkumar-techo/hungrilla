@@ -9,7 +9,7 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import OrderSummary from "@/features/payment/components/OrderSummary";
 import StepHeader from "@/features/payment/components/StepHeader";
 import { usePayment } from "@/features/payment/hooks/usePayment";
-import { formatAddress } from "@/store/address.store";
+import { formatAddress } from "@/features/address/types";
 import { theme } from "@/themes";
 
 export default function OrderSummaryScreen() {
@@ -42,7 +42,7 @@ export default function OrderSummaryScreen() {
                     </View>
                     <View style={styles.addressContent}>
                         <Text style={styles.addressTitle}>
-                            Deliver to · {address.type}
+                            Deliver to · {address.label}
                         </Text>
                         <Text style={styles.addressLine} numberOfLines={1}>
                             {formatAddress(address)}

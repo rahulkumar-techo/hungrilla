@@ -93,6 +93,7 @@ export const authApi = {
 
   me: async (): Promise<MeResponse> => {
     const { data } = await api.get<MeResponse>("/auth/me");
+    // console.log("ME=============",data)
     return data;
   },
   logout: async (): Promise<void> => {

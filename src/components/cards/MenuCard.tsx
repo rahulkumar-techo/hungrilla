@@ -17,6 +17,7 @@ export interface MenuCardProps {
   imageHeight?: number;
   isFavorite?: boolean;
   disabled?: boolean;
+  
   onPress?: () => void;
   onFavoritePress?: () => void;
 }
@@ -146,7 +147,7 @@ function MenuCard({
               name: menu.name,
               image: menu.image,
               price: menu.price,
-              restaurantId,
+              restaurantId:menu.restaurantId || restaurantId,
               restaurantName,
             }}
           />

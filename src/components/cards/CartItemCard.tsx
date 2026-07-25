@@ -1,14 +1,16 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { memo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import Card from "./Card";
 import { theme } from "@/themes";
+import Chip from "../ui/Chip";
 
 interface CartItemCardProps {
   image?: string;
   name: string;
-  restaurant: string;
+  restaurantName: string;
+  restaurantId?: string;
   price: number;
   quantity: number;
   addOns?: string[];
@@ -21,7 +23,8 @@ interface CartItemCardProps {
 function CartItemCard({
   image,
   name,
-  restaurant,
+  restaurantName,
+  restaurantId,
   price,
   quantity,
   addOns,
@@ -49,14 +52,21 @@ function CartItemCard({
         />
 
         <View style={styles.content}>
+          <View style={styles.restaurantIdRow}>
+            <Ionicons name="restaurant" size={14} color={theme.colors.text.secondary} />
+            <Text style={styles.restaurantIdLabel}>Res ID</Text>
+            <View style={styles.idBadge}>
+              <Text style={styles.idText}>{restaurantId ?? "---"}</Text>
+            </View>
+          </View>
+
           <Text numberOfLines={1} style={styles.name}>
             {name}
           </Text>
 
           <Text numberOfLines={1} style={styles.restaurant}>
-            {restaurant}
+            {restaurantName}
           </Text>
-
           <Text style={styles.price}>
             ₹{(price * quantity).toFixed(2)}
           </Text>
@@ -103,7 +113,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: theme.spacing[3],
   },
-
+  restaurantIdRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 4,
+  },
+  restaurantIdLabel: {
+    fontSize: 12,
+    color: theme.colors.text.secondary,
+    fontFamily: theme.typography.family.medium,
+  },
+  idBadge: {
+    backgroundColor: theme.colors.surface.secondary,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+  },
+  idText: {
+    fontSize: 11,
+    color: theme.colors.text.primary,
+    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontWeight: "600",
+  },
   removeBtn: {
     position: "absolute",
     top: -6,

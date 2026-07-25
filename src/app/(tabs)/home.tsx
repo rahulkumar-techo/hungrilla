@@ -20,7 +20,6 @@ import {
   useMenus
 } from "@/features/menus";
 import MenuSection from "@/components/sections/MenusSection";
-import { dummyMenusResponse } from "@/dum-source";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
 
 const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
@@ -41,10 +40,7 @@ const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
 };
 
 export default function Home() {
-  console.log("🏠 Home Render");
-  useEffect(() => {
-    console.log("🏠 Home Mounted");
-  }, []);
+
 
   const router = useRouter();
   // const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
@@ -53,13 +49,10 @@ export default function Home() {
   const { data: apiMenus, isLoading } = useMenus();
   const { data: categoriesApi, isLoading: isCategoriesLoading } = useMenusCategories()
 
-  console.log(JSON.stringify(categoriesApi, null, 2), "categoriesApi");
+  console.log(JSON.stringify(apiMenus, null, 2), "apiMenus");
 
   const menus = useMemo(
-    () =>
-      apiMenus && apiMenus.length > 0
-        ? apiMenus
-        : dummyMenusResponse.items,
+    () => apiMenus ?? [],
     [apiMenus]
   );
 
@@ -139,20 +132,18 @@ export default function Home() {
   };
 
 
-  useEffect(() => {
-    console.timeEnd("Home Render");
-  }, []);
+
 
   // While the menus are loading for the first time, show the full-screen Home
   // skeleton instead of a partial UI. This keeps the whole screen in a single,
   // cohesive loading state until the data is ready.
-  if (isLoading && !dummyMenusResponse.items.length) {
-    return (
-      <Screen>
-        <HomeSkeleton />
-      </Screen>
-    );
-  }
+  // if (isLoading) {
+  //   return (
+  //     <Screen>
+  //       <HomeSkeleton />
+  //     </Screen>
+  //   );
+  // }
 
   return (
     // NOTE: sticky headers only work on DIRECT children of the ScrollView.
@@ -232,6 +223,7 @@ export default function Home() {
         title={selectedCategory === "all" ? "🍽️ All" : selectedCategory}
         menus={filteredMenus}
         onMenuPress={openMenuDetails}
+        loading={isLoading}
       />
     </Screen>
   );

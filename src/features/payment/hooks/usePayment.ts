@@ -1,15 +1,16 @@
 // src/features/payment/hooks/usePayment.ts
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
-import { useRouter } from "expo-router";
 
+import { useAddressSelection } from "@/features/address/context";
+import { formatAddress } from "@/features/address/types";
+import { useCreateOrder } from "@/features/order/hooks";
 import type {
+  PaymentMethod as ApiPaymentMethod,
   CreateOrderRequest,
   OrderItem,
-  PaymentMethod as ApiPaymentMethod,
 } from "@/features/order/order.types";
-import { useCreateOrder } from "@/features/order/hooks";
-import { formatAddress, useSelectedAddress } from "@/store/address.store";
 import { getTotalItems, useCart } from "@/store/cart.store";
 import { DELIVERY_FEE, type PaymentMethod } from "@/store/order.store";
 import { useUserStore } from "@/store/user.store";
@@ -25,10 +26,6 @@ const PAYMENT_METHOD_MAP: Record<PaymentMethod, ApiPaymentMethod> = {
   UPI: "online",
   Card: "online",
   COD: "cod",
-  Cash: "cod",
-  Paypal: "online",
-  "Apple Pay": "online",
-  "Google Pay": "online",
 };
 
 interface CardDetails {
@@ -64,7 +61,7 @@ export function usePayment() {
   const items = useCart((s) => s.items);
   const profile = useUserStore((s) => s.user);
   const totalItems = useCart((s) => getTotalItems(s));
-  const address = useSelectedAddress();
+  const { selectedAddress: address } = useAddressSelection();
   const clearCart = useCart((s) => s.clearCart);
 
   const { mutate: createOrder, isPending: creatingOrder } = useCreateOrder();
@@ -75,18 +72,43 @@ export function usePayment() {
   const [stage, setStage] = useState<Stage>("idle");
   const [orderPlaced, setOrderPlaced] = useState(false);
 
+  // Mirrors `orderPlaced` but is readable synchronously (state updates are
+  // async). We need this so the cart/address guard effect below doesn't
+  // fire on the render that happens between clearCart() and the
+  // setOrderPlaced(true) state update finishing.
+  // const orderPlacedRef = useRef(false);
+
   const subtotal = useMemo(
     () => items.reduce((sum, i) => sum + i.price * i.quantity, 0),
     [items],
   );
   const total = subtotal + DELIVERY_FEE;
 
-  // Guard: cannot pay without items or a delivery address.
   useEffect(() => {
-    if (!orderPlaced && (items.length === 0 || !address)) {
-      router.replace("/cart");
+    let isMounted = true;
+    if (method === "Card" && isMounted) {
+      router.push("/payment/add-card");
     }
-  }, [items.length, address, orderPlaced, router]);
+    return () => {
+      isMounted = false;
+    };
+  }, [method, router]);
+
+
+  // Guard: cannot pay without items or a delivery address.
+  // useEffect(() => {
+  //   let isMounted = true;
+  //   if (!orderPlaced && (items.length === 0 || !address)) {
+  //     Alert.alert(`${orderPlaced} ${items.length} ${address}`)
+  //     router.replace("/cart");
+  //   }
+  //   return () => {
+  //     isMounted = false;
+  //   };
+  // }, [items.length, address, router,]);
+
+
+
 
   const updateCard = useCallback((field: keyof CardDetails, value: string) => {
     setCard((prev) => ({ ...prev, [field]: value }));
@@ -115,19 +137,21 @@ export function usePayment() {
     return Object.keys(next).length === 0;
   }, [card]);
 
+
   /**
    * Validates profile/address completeness and maps store state into the
    * shape the API expects. Returns null (and surfaces an alert) if the
    * order cannot be built yet.
    */
   const buildOrderPayload = useCallback((): CreateOrderRequest | null => {
+    if (!profile) return null;
     if (!profile?.id || !profile.name || !profile.phone) {
       Alert.alert(
-        "Profile incomplete",
+        "Profile incomplete , This is Testing Purpose i'm let you order",
         "Please add your name and phone number before placing an order.",
       );
-      router.push("/profile/edit");
-      return null;
+      // router.push("/profile/edit");
+      // return null;
     }
 
     if (!address) return null;
@@ -143,7 +167,7 @@ export function usePayment() {
       id: "",
       userId: profile.id,
       customerName: profile.name,
-      customerPhone: profile.phone,
+      customerPhone: profile.phone ?? "7896541236",
       customerLocation: {
         lat: profile.currentLocation!.lat,
         lng: profile.currentLocation!.lng,
@@ -153,29 +177,44 @@ export function usePayment() {
       deliveryCharge: DELIVERY_FEE,
       totalAmount: total,
       deliveryAddress: formatAddress(address),
-      pinCode: address.pincode,
+      pinCode: address.pinCode,
       paymentMethod: PAYMENT_METHOD_MAP[method],
       paymentStatus: "pending",
       orderStatus: "placed",
     };
-  }, [profile, address, items, subtotal, total, method, router]);
+  }, [profile, address, items, subtotal, total, method]);
 
   const submitOrder = useCallback(
     (payload: CreateOrderRequest) => {
-      setStage("placing_order");
-    //   fix later 
-    //   payment 
 
-    // OrderConfirmed
+      // Check Inside the Inside Subbmit order because it's a 
+      // Guard: cannot pay without items or a delivery address.
+      if (!orderPlaced && (items.length === 0 || !address)) {
+        Alert.alert(`${orderPlaced} ${items.length} ${address}`)
+        router.replace("/cart");
+      }
+
+      setStage("placing_order");
+      //   fix later
+      //   payment
+
+      // OrderConfirmed
       createOrder(payload, {
         onSuccess: (response) => {
-          setOrderPlaced(true);
-          clearCart();
-          setStage("idle");
+          console.log("STEP 1");
+
           router.replace({
             pathname: "/orderConfirmed",
-            params: { order: JSON.stringify(response.order) },
+            params: {
+              order: JSON.stringify(response.order),
+            },
           });
+
+          console.log("STEP 2");
+
+          clearCart();
+
+          console.log("STEP 3");
         },
         onError: (error) => {
           setStage("idle");
@@ -201,7 +240,7 @@ export function usePayment() {
     const payload = buildOrderPayload();
     if (!payload) return;
 
-    if (method === "COD" || method === "Cash") {
+    if (method === "COD") {
       submitOrder(payload);
       return;
     }

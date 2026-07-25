@@ -8,6 +8,7 @@ import { StatusBar, View } from "react-native";
 
 import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
+import { AddressProvider } from "@/features/address/context";
 // import { screenTransition } from "@/lib/screenTransitions";
 import { theme } from "@/themes";
 // import { usePushNotifications } from "@/features/notification/hooks/usePushNotifications";
@@ -83,12 +84,14 @@ export default function RootLayout() {
             onLayout={onLayoutRootView}
           >
             <StatusBar barStyle="dark-content" />
-            <Stack
-              screenOptions={{
-                animation: "fade",
-                headerShown: false,
-              }}
-            />
+            <AddressProvider>
+              <Stack
+                screenOptions={{
+                  animation: "fade",
+                  headerShown: false,
+                }}
+              />
+            </AddressProvider>
           </View>
         </SafeAreaProvider>
       </GestureHandlerRootView>

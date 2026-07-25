@@ -19,6 +19,7 @@ export interface Menu {
   image: string;
   vegOrNonVeg: VegType;
   stock: number;
+  restaurantId:string;
   isAvailable: boolean;
   createdAt: string;
   updatedAt: string;

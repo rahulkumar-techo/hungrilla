@@ -12,7 +12,9 @@ import { Button } from "@/components/buttons/Button";
 import CartItemCard from "@/components/cards/CartItemCard";
 import AddressModal from "@/components/ui/AddressModal";
 import { useCart } from "@/store/cart.store";
-import { useAddress, useSelectedAddress, formatAddress } from "@/store/address.store";
+import { useAddressSelection, formatAddress } from "@/features/address";
+import { useUserAddresses } from "@/features/customer/hooks/useUserQuery";
+import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
 import { DELIVERY_FEE } from "@/store/order.store";
 
@@ -29,14 +31,14 @@ export default function Cart() {
   const updateQuantity = useCart((s) => s.updateQuantity);
   const removeItem = useCart((s) => s.removeItem);
 
-  const savedAddresses = useAddress((s) => s.addresses);
-  const selectedAddress = useSelectedAddress();
+  const profile = useUserStore((s) => s.user);
+  const { data: addresses } = useUserAddresses(profile?.id as string);
+  const { selectedAddress } = useAddressSelection();
 
   const [showAddressModal, setShowAddressModal] = useState(false);
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
   const opacity = useRef(new Animated.Value(1));
 
-  // Bottom sheet ref + snap points. index={-1} keeps it closed until opened.
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ["45%"], []);
 
@@ -59,8 +61,6 @@ export default function Cart() {
     ),
     []
   );
-
- 
 
   const itemTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const total = itemTotal + DELIVERY_FEE;
@@ -102,7 +102,8 @@ export default function Cart() {
             <CartItemCard
               image={item.image}
               name={item.name}
-              restaurant={item.restaurantName || "No restrant name"}
+              restaurantName={item.restaurantName ||  "No restarant name available"}
+              restaurantId={item.restaurantId }
               price={item.price}
               quantity={item.quantity}
               onIncrement={() => updateQuantity(item.id, item.quantity + 1)}
@@ -129,7 +130,7 @@ export default function Cart() {
               </View>
               <View style={styles.addressContent}>
                 <Text style={styles.addressTitle}>
-                  Deliver to · {selectedAddress.type}
+                  Deliver to · {selectedAddress.label}
                 </Text>
                 <Text style={styles.addressLine} numberOfLines={1}>
                   {formatAddress(selectedAddress)}
@@ -158,7 +159,6 @@ export default function Cart() {
             </Pressable>
           )}
 
-          {/* Compact bill row — the actual trigger for the bottom sheet */}
           <Pressable style={styles.billRow} onPress={openSummary}>
             <Text style={styles.billLabel}>Bill Total</Text>
             <View style={styles.billRight}>
@@ -220,7 +220,7 @@ export default function Cart() {
 
       <AddressModal
         visible={showAddressModal}
-        hasSavedAddresses={savedAddresses.length > 0}
+        hasSavedAddresses={(addresses?.addresses?.length ?? 0) > 0}
         onClose={() => setShowAddressModal(false)}
         onAddAddress={() => {
           setShowAddressModal(false);

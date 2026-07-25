@@ -4,9 +4,9 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import storage from "@/lib/storage";
 import { useCart, getTotalPrice } from "@/store/cart.store";
 import type { CartItem } from "@/store/cart.store";
-import type { Address } from "@/store/address.store";
+import type { Address } from "@/features/address/types";
 
-export type PaymentMethod = "UPI" | "Card" | "COD" | "Cash" | "Paypal" | "Apple Pay" | "Google Pay";
+export type PaymentMethod = "UPI" | "Card" | "COD";
 
 export const DELIVERY_FEE = 25;
 

@@ -1,5 +1,5 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import Card from "./Card";
 import { theme } from "@/themes";
@@ -11,6 +11,7 @@ export interface AddressCardProps {
   isDefault?: boolean;
   onPress?: () => void;
   onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 export default function AddressCard({
@@ -20,6 +21,7 @@ export default function AddressCard({
   isDefault = false,
   onPress,
   onEdit,
+  onDelete,
 }: AddressCardProps) {
   return (
     <Card onPress={onPress} style={styles.card}>
@@ -46,16 +48,43 @@ export default function AddressCard({
               )}
             </View>
 
-            <Pressable
-              hitSlop={8}
-              onPress={onEdit}
-            >
-              <Ionicons
-                name="create-outline"
-                size={20}
-                color={theme.colors.text.secondary}
-              />
-            </Pressable>
+            <View style={styles.actionsRow}>
+              {onEdit && (
+                <Pressable
+                  hitSlop={8}
+                  onPress={onEdit}
+                  style={styles.iconButton}
+                >
+                  <Ionicons
+                    name="create-outline"
+                    size={20}
+                    color={theme.colors.text.secondary}
+                  />
+                </Pressable>
+              )}
+              {onDelete && (
+                <Pressable
+                  hitSlop={8}
+                  onPress={() => {
+                    Alert.alert(
+                      "Delete Address",
+                      "Are you sure you want to delete this address?",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        { text: "Delete", style: "destructive", onPress: onDelete },
+                      ]
+                    );
+                  }}
+                  style={styles.iconButton}
+                >
+                  <Ionicons
+                    name="trash-outline"
+                    size={20}
+                    color={theme.colors.danger[500]}
+                  />
+                </Pressable>
+              )}
+            </View>
           </View>
 
           <Text
@@ -140,11 +169,21 @@ const styles = StyleSheet.create({
     color: theme.colors.success[600],
   },
 
-    address: {
-        marginTop: theme.spacing[2],
-        fontFamily: theme.typography.family.regular,
-        fontSize: theme.typography.size.sm,
-        lineHeight: 20,
-        color: theme.colors.text.secondary,
-    },
+  actionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[3],
+  },
+
+  iconButton: {
+    padding: 4,
+  },
+
+  address: {
+    marginTop: theme.spacing[2],
+    fontFamily: theme.typography.family.regular,
+    fontSize: theme.typography.size.sm,
+    lineHeight: 20,
+    color: theme.colors.text.secondary,
+  },
 });

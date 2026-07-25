@@ -64,8 +64,12 @@ export const useCart = create<CartState>()(
 
       addItem: (newItem) => {
         const { items, restaurantId } = get();
+        console.log(  JSON.stringify({ newItem, items, restaurantId }, null, 2), "addItem called with");
 
-        if (restaurantId && restaurantId !== newItem.restaurantId && items.length > 0) {
+        const hasCartRestaurant = restaurantId != null && restaurantId !== "";
+        const hasNewRestaurant = newItem.restaurantId != null && newItem.restaurantId !== "";
+
+        if (hasCartRestaurant && hasNewRestaurant && restaurantId !== newItem.restaurantId && items.length > 0) {
           return "restaurant_mismatch";
         }
 
@@ -83,6 +87,8 @@ export const useCart = create<CartState>()(
         }
 
         const added = { ...newItem, quantity: 1 };
+
+        console.log(JSON.stringify(added, null, 2), "added item in cart store");
         set({
           items: [...items, added],
           restaurantId: newItem.restaurantId,

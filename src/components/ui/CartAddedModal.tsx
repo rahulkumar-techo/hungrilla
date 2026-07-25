@@ -71,7 +71,8 @@ export default function CartAddedModal({
                 key={item.id}
                 image={item.image}
                 name={item.name}
-                restaurant={item.restaurantName}
+                restaurantName={item.restaurantName}
+                restaurantId={item.restaurantId}
                 price={item.price}
                 quantity={item.quantity}
                 onIncrement={() => useCart.getState().updateQuantity(item.id, item.quantity + 1)}

@@ -61,8 +61,8 @@ export default function MenuDetailsScreen() {
         name: menu.name,
         price: menu.price,
         image: menu.image,
-        restaurantId: "",
-        restaurantName: "",
+        restaurantId: menu.restaurantId,
+        restaurantName: menu.restaurantId || "Restaurant",
       });
     } else {
       updateQuantity(String(menu.id), inCart + 1);

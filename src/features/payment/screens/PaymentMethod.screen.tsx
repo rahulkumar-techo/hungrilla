@@ -27,6 +27,7 @@ export default function PaymentMethodScreen() {
         isSubmitting,
         handlePlaceOrder,
     } = usePayment();
+   console.log("FEATURE PAYMENT METHOD SCREEN");
 
     if (items.length === 0 || !address) return null;
 
@@ -34,7 +35,7 @@ export default function PaymentMethodScreen() {
         ? "Processing payment..."
         : isPlacingOrder
             ? "Placing order..."
-            : method === "Cash" || method === "COD"
+            : method === "COD"
                 ? "Place Order"
                 : "Confirm Payment";
 
@@ -43,12 +44,7 @@ export default function PaymentMethodScreen() {
         ? `•••• ${card.number.replace(/\D/g, "").slice(-4)}`
         : "Add Card";
 
-        // check PaymentCard exisis or not ,if not then add Card detaisl 
-
-        if(method ==="Card" && !card.number){
-            router.push("/payment/add-card");
-        }
-
+      
     return (
         <Screen>
             <ScreenHeader title="Payment Methods" />
@@ -59,14 +55,22 @@ export default function PaymentMethodScreen() {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
-                <StepHeader step={2} title="Payment Method" />
+                 <StepHeader step={2} title="Payment Method" />
 
-                <Text style={styles.sectionTitle}>Cash</Text>
+                <Text style={styles.sectionTitle}>UPI</Text>
+                <MethodRow
+                    icon="phone-portrait-outline"
+                    label="UPI"
+                    selected={method === "UPI"}
+                    onPress={() => setMethod("UPI")}
+                />
+
+                <Text style={styles.sectionTitle}>COD</Text>
                 <MethodRow
                     icon="cash-outline"
-                    label="Cash"
-                    selected={method === "Cash"}
-                    onPress={() => setMethod("Cash")}
+                    label="COD"
+                    selected={method === "COD"}
+                    onPress={() => setMethod("COD")}
                 />
 
                 <Text style={styles.sectionTitle}>Credit & Debit Card</Text>
@@ -76,26 +80,6 @@ export default function PaymentMethodScreen() {
                     trailingText={cardTrailingText}
                     selected={method === "Card"}
                     onPress={() => setMethod("Card")}
-                />
-
-                <Text style={styles.sectionTitle}>More Payment Options</Text>
-                <MethodRow
-                    icon="logo-paypal"
-                    label="Paypal"
-                    selected={method === "Paypal"}
-                    onPress={() => setMethod("Paypal")}
-                />
-                <MethodRow
-                    icon="logo-apple"
-                    label="Apple Pay"
-                    selected={method === "Apple Pay"}
-                    onPress={() => setMethod("Apple Pay")}
-                />
-                <MethodRow
-                    icon="logo-google"
-                    label="Google Pay"
-                    selected={method === "Google Pay"}
-                    onPress={() => setMethod("Google Pay")}
                 />
 
                 <View style={styles.backRow}>

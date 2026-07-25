@@ -5,9 +5,7 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import { Button } from "@/components/buttons/Button";
 import { theme } from "@/themes";
 import { useAddressForm } from "@/features/address/hooks/useAddressForm";
-import ReceiverDetailsCard from "@/features/address/components/ReceiverDetailsCard";
 import AddressFormFields from "@/features/address/components/AddressFormFields";
-
 
 
 export default function NewAddress() {
@@ -15,7 +13,7 @@ export default function NewAddress() {
 
   return (
     <Screen keyboard scroll stickyHeaderIndices={[0]}>
-      <ScreenHeader title="Add Address" />
+      <ScreenHeader title={form.isEditing ? "Edit Address" : "Add Address"} />
 
       <ScrollView
         style={styles.scroll}
@@ -23,32 +21,19 @@ export default function NewAddress() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <ReceiverDetailsCard
-          userDetail={form.userDetail}
-          useMyProfile={form.useMyProfile}
-          onToggleProfile={() => form.setUseMyProfile((v) => !v)}
-          name={form.name??"Rahul"}
-          onNameChange={form.setName}
-          phone={form.phone??914287654}
-          onPhoneChange={form.setPhone}
-          errors={form.errors}
-          isLoading={form.isLoading}
-          onLocationPress={form.handleAutofillLocation}
-        />
-
         <AddressFormFields
-          type={form.type}
-          onTypeChange={form.setType}
-          street={form.street}
-          onStreetChange={form.setStreet}
-          area={form.area}
-          onAreaChange={form.setArea}
+          label={form.label}
+          onLabelChange={form.onLabelChange}
+          receiverName={form.receiverName}
+          onReceiverNameChange={form.onReceiverNameChange}
+          receiverPhone={form.receiverPhone}
+          onReceiverPhoneChange={form.onReceiverPhoneChange}
+          addressLine={form.addressLine}
+          onAddressLineChange={form.onAddressLineChange}
           city={form.city}
-          onCityChange={form.setCity}
-          state={form.state}
-          onStateChange={form.setState}
-          pincode={form.pincode}
-          onPincodeChange={form.setPincode}
+          onCityChange={form.onCityChange}
+          pinCode={form.pinCode}
+          onPinCodeChange={form.onPinCodeChange}
           errors={form.errors}
           isLoading={form.isLoading}
           onLocationPress={form.handleAutofillLocation}
@@ -56,7 +41,12 @@ export default function NewAddress() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title="Save Address" onPress={form.handleSave} size="lg" />
+        <Button
+          title={form.isEditing ? "Update Address" : "Save Address"}
+          onPress={form.handleSave}
+          size="lg"
+          loading={form.isLoading}
+        />
       </View>
     </Screen>
   );
