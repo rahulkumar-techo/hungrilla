@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 
-import { useAddressSelection } from "@/features/address/context";
+import { useAddressSelection } from "@/features/address";
 import { formatAddress } from "@/features/address/types";
 import { useCreateOrder } from "@/features/order/hooks";
 import type {

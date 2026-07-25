@@ -12,7 +12,7 @@ import { type Address as LocalAddress, type AddressLabel } from "@/features/addr
 import { useUserAddresses } from "@/features/customer/hooks/useUserQuery";
 import { useDeleteUserAddress } from "@/features/customer/hooks/useUserMutation";
 import { useUserStore } from "@/store/user.store";
-import { useAddressSelection } from "@/features/address/context";
+import { useAddressSelection } from "@/features/address";
 
 export default function AddressList() {
   const router = useRouter();

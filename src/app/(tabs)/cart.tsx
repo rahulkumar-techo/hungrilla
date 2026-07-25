@@ -228,7 +228,7 @@ export default function Cart() {
         }}
         onChooseAddress={() => {
           setShowAddressModal(false);
-          router.push("/addresses");
+          router.push("/addresses?select=true");
         }}
       />
     </Screen>

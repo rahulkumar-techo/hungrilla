@@ -31,7 +31,7 @@ export default function OrderSummaryScreen() {
                 {/* Delivery address */}
                 <Pressable
                     style={styles.addressCard}
-                    onPress={() => router.push("/addresses")}
+                    onPress={() => router.push("/addresses?select=true")}
                 >
                     <View style={styles.addressIcon}>
                         <Ionicons
