@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Image as ExpoImage, Image } from "expo-image";
 
 import Screen from "@/components/layout/Screen";
+import Container from "@/components/layout/Container";
 import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
 import { Button } from "@/components/buttons/Button";
 import SearchBar from "@/components/ui/SearchBar";

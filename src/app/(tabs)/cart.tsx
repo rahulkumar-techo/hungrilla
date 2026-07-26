@@ -11,6 +11,7 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import { Button } from "@/components/buttons/Button";
 import CartItemCard from "@/components/cards/CartItemCard";
 import AddressModal from "@/components/ui/AddressModal";
+import EmptyState from "@/components/feedback/EmptyState";
 import { useCart } from "@/store/cart.store";
 import { useAddressSelection, formatAddress } from "@/features/address";
 import { useUserAddresses } from "@/features/customer/hooks/useUserQuery";
@@ -27,7 +28,8 @@ import BottomSheet, {
 export default function Cart() {
   const router = useRouter();
 
-  const items = useCart((s) => s.items);
+ const items = useCart((s) => s.items) ?? [];
+console.log("Cart items:", items, "Length:", items?.length);
   const updateQuantity = useCart((s) => s.updateQuantity);
   const removeItem = useCart((s) => s.removeItem);
 
@@ -73,16 +75,18 @@ export default function Cart() {
     router.push("/payment/orderSummary");
   };
 
-  if (items.length === 0) {
+
+
+  if (!items || items.length === 0) {
     return (
       <Screen>
         <ScreenHeader title="My Cart" />
-        <Container>
-          <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>🛒</Text>
-            <Text style={styles.emptyTitle}>Your cart is empty</Text>
-            <Text style={styles.emptySub}>Add items from the menu</Text>
-          </View>
+        <Container style={{ flex: 1 }}>
+          <EmptyState
+            icon="cart-outline"
+            title="Your cart is empty"
+            description="Add items from the menu"
+          />
         </Container>
       </Screen>
     );
@@ -243,24 +247,6 @@ const styles = StyleSheet.create({
   gridRow: {
     justifyContent: "space-between",
     paddingHorizontal: theme.spacing[4],
-  },
-  empty: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 12,
-  },
-  emptyEmoji: {
-    fontSize: 64,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: "#333",
-  },
-  emptySub: {
-    fontSize: 14,
-    color: "#888",
   },
   bottom: {
     padding: theme.spacing[5],

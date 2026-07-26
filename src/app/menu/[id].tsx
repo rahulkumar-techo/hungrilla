@@ -14,6 +14,7 @@ import { useMenu } from "@/features/menus";
 import { theme } from "@/themes";
 import MenuDetailsSkeleton from "@/components/skeleton/MenuDetailsSkeleton";
 import { getItemCount, useCart } from "@/store/cart.store";
+import { useAddToCart } from "@/features/cart/hooks/useAddToCart";
 
 export default function MenuDetailsScreen() {
   const router = useRouter();
@@ -27,10 +28,9 @@ export default function MenuDetailsScreen() {
   const { data: menu, isLoading } = useMenu(Number(id));
 
   // Cart actions and the live quantity of this item already in the cart.
-  // The stepper below is driven directly by this value (starts at 0).
-  const addItem = useCart((s) => s.addItem);
   const updateQuantity = useCart((s) => s.updateQuantity);
   const inCart = useCart((s) => (menu ? getItemCount(s, String(menu.id)) : 0));
+  const { handleAdd } = useAddToCart();
 
   // Show a loading spinner while the request is in flight
   if (isLoading) {
@@ -53,10 +53,9 @@ export default function MenuDetailsScreen() {
   }
 
   // Stepper controls that operate directly on the cart.
-  // `+` adds the item (or increments it); `-` decrements and removes it at 0.
   const increment = () => {
     if (inCart === 0) {
-      addItem({
+      handleAdd({
         id: String(menu.id),
         name: menu.name,
         price: menu.price,

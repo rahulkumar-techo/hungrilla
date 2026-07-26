@@ -30,7 +30,7 @@ export default function Favorites() {
           </View>
         </Container>
       ) : favoriteMenus.length === 0 ? (
-        <Container>
+        <Container  style={{ flex: 1 }}>
           <EmptyState
             icon="heart-outline"
             title="No favorites yet"

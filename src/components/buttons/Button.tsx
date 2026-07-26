@@ -4,6 +4,7 @@ import {
   StyleProp,
   StyleSheet,
   Text,
+  View,
   ViewStyle,
 } from "react-native";
 import { theme } from "../../themes";
@@ -101,7 +102,21 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={style.textColor} />
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={style.textColor} />
+          <Text
+            style={[
+              styles.text,
+              styles.loadingText,
+              {
+                color: disabled ? theme.colors.text.disabled : style.textColor,
+                fontSize: s.fontSize,
+              },
+            ]}
+          >
+            {title}
+          </Text>
+        </View>
       ) : (
         <Text
           style={[
@@ -127,6 +142,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   text: {
+    fontWeight: "700",
+  },
+  loadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
+  loadingText: {
     fontWeight: "700",
   },
 });

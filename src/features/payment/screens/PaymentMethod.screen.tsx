@@ -35,9 +35,7 @@ export default function PaymentMethodScreen() {
         ? "Processing payment..."
         : isPlacingOrder
             ? "Placing order..."
-            : method === "COD"
-                ? "Place Order"
-                : "Confirm Payment";
+            : "Place Order";
 
     // Masked trailing text for the card row once a card number has been entered
     const cardTrailingText = card.number

@@ -17,10 +17,11 @@ import { useAddressSelection } from "@/features/address";
 export default function AddressList() {
   const router = useRouter();
   const params = useLocalSearchParams<{ select?: string }>();
-  const { setSelectedAddress } = useAddressSelection();
+  const { setSelectedAddress, selectedAddress } = useAddressSelection();
   const profile = useUserStore((s) => s.user);
   const removeAddress = useDeleteUserAddress();
 
+  const shouldFetch = !!profile?.id;
   const { data: addressessApi, isLoading, error } = useUserAddresses(profile?.id as string);
 
   const addressesFromApi = useMemo(() => {
@@ -31,14 +32,16 @@ export default function AddressList() {
     }));
   }, [addressessApi]);
 
+  const isSelecting = params.select === "true";
+
   const handleSelect = useCallback(
     (address: LocalAddress) => {
       setSelectedAddress(address);
-      if (params.select) {
+      if (isSelecting) {
         router.back();
       }
     },
-    [setSelectedAddress, params.select, router]
+    [setSelectedAddress, isSelecting, router]
   );
 
   const handleEdit = useCallback(
@@ -75,7 +78,11 @@ export default function AddressList() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {isLoading ? (
+        {!shouldFetch ? (
+          <View style={styles.empty}>
+            <Text style={styles.loadingText}>Loading profile...</Text>
+          </View>
+        ) : isLoading ? (
           <View style={styles.empty}>
             <Text style={styles.loadingText}>Loading addresses...</Text>
           </View>
@@ -92,18 +99,22 @@ export default function AddressList() {
             </View>
           </View>
         ) : (
-          addressesFromApi.map((address) => (
-            <AddressCard
-              key={address.id}
-              type={(address?.label as AddressLabel) || "Other"}
-              title={address.label}
-              address={`${address.addressLine}, ${address.city} - ${address.pinCode}`}
-              isDefault={address.isDefault}
-              onPress={() => handleSelect(address as unknown as LocalAddress)}
-              onEdit={() => handleEdit(address.id)}
-              onDelete={() => handleDelete(address.id)}
-            />
-          ))
+          addressesFromApi.map((address) => {
+            const selected = !!selectedAddress && selectedAddress.id === address.id;
+            return (
+              <AddressCard
+                key={address.id}
+                type={(address?.label as AddressLabel) || "Other"}
+                title={address.label}
+                address={`${address.addressLine}, ${address.city} - ${address.pinCode}`}
+                isDefault={address.isDefault}
+                isSelected={selected}
+                onPress={() => handleSelect(address as unknown as LocalAddress)}
+                onEdit={() => handleEdit(address.id)}
+                onDelete={() => handleDelete(address.id)}
+              />
+            );
+          })
         )}
       </ScrollView>
 

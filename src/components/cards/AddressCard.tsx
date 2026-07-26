@@ -9,6 +9,7 @@ export interface AddressCardProps {
   title: string;
   address: string;
   isDefault?: boolean;
+  isSelected?: boolean;
   onPress?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -19,12 +20,16 @@ export default function AddressCard({
   title,
   address,
   isDefault = false,
+  isSelected = false,
   onPress,
   onEdit,
   onDelete,
 }: AddressCardProps) {
   return (
-    <Card onPress={onPress} style={styles.card}>
+    <Card onPress={onPress} style={[
+      styles.card,
+      isSelected && styles.selectedCard,
+    ]}>
       <View style={styles.container}>
         <View style={styles.iconContainer}>
           <Ionicons
@@ -39,13 +44,20 @@ export default function AddressCard({
             <View style={styles.titleRow}>
               <Text style={styles.title}>{title}</Text>
 
-              {isDefault && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    Default
-                  </Text>
-                </View>
-              )}
+               {isDefault && (
+                 <View style={styles.badge}>
+                   <Text style={styles.badgeText}>
+                     Default
+                   </Text>
+                 </View>
+               )}
+               {isSelected && !isDefault && (
+                 <View style={[styles.badge, styles.selectedBadge]}>
+                   <Text style={[styles.badgeText, styles.selectedBadgeText]}>
+                     Selected
+                   </Text>
+                 </View>
+               )}
             </View>
 
             <View style={styles.actionsRow}>
@@ -116,6 +128,11 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: theme.spacing[4],
   },
+  selectedCard: {
+    borderWidth: 2,
+    borderColor: theme.colors.primary[500],
+    backgroundColor: theme.colors.primary[50],
+  },
 
   container: {
     flexDirection: "row",
@@ -167,6 +184,14 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.medium,
     fontSize: theme.typography.size.xs,
     color: theme.colors.success[600],
+  },
+
+  selectedBadge: {
+    backgroundColor: theme.colors.primary[100],
+  },
+
+  selectedBadgeText: {
+    color: theme.colors.primary[500],
   },
 
   actionsRow: {

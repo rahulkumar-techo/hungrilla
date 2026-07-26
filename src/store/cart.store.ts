@@ -35,6 +35,9 @@ interface CartState {
   restaurantName: string | null;
   lastAddedItem: CartItem | null;
   notificationDismissed: boolean;
+  showReplaceModal: boolean;
+  replaceModalData: { currentRestaurant: string; newRestaurant: string } | null;
+  pendingReplaceItem: Omit<CartItem, "quantity"> | null;
 
   // Actions
   addItem: (item: Omit<CartItem, "quantity">) => AddResult;
@@ -45,6 +48,9 @@ interface CartState {
   setLastAddedItem: (item: CartItem | null) => void;
   clearLastAddedItem: () => void;
   dismissNotification: () => void;
+  setShowReplaceModal: (visible: boolean) => void;
+  setReplaceModalData: (data: { currentRestaurant: string; newRestaurant: string } | null) => void;
+  setPendingReplaceItem: (item: Omit<CartItem, "quantity"> | null) => void;
 }
 
 /**
@@ -61,6 +67,9 @@ export const useCart = create<CartState>()(
       restaurantName: null,
       lastAddedItem: null,
       notificationDismissed: false,
+      showReplaceModal: false,
+      replaceModalData: null,
+      pendingReplaceItem: null,
 
       addItem: (newItem) => {
         const { items, restaurantId } = get();
@@ -148,6 +157,9 @@ export const useCart = create<CartState>()(
       setLastAddedItem: (item) => set({ lastAddedItem: item }),
       clearLastAddedItem: () => set({ lastAddedItem: null }),
       dismissNotification: () => set({ notificationDismissed: true }),
+      setShowReplaceModal: (visible) => set({ showReplaceModal: visible }),
+      setReplaceModalData: (data) => set({ replaceModalData: data }),
+      setPendingReplaceItem: (item: Omit<CartItem, "quantity"> | null) => set({ pendingReplaceItem: item }),
     }),
     {
       name: StorageKeys.CART,

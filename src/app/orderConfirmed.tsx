@@ -1,13 +1,29 @@
-import { Text } from "react-native";
+import { useEffect } from "react";
+import { BackHandler, Text } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import Screen from '@/components/layout/Screen';
 import OrderConfirmedCard from '@/features/order/components/OrderConfirmedCard';
-import { useLocalSearchParams } from 'expo-router';
 
 
 const OrderConfirmedScreen = () => {
+    const router = useRouter();
     const { order } = useLocalSearchParams<{
         order: string
     }>();
+
+    useEffect(() => {
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            () => {
+                // Prevent going back to the payment/order summary flow
+                // which would show a blank screen because the cart was cleared.
+                router.replace("/home");
+                return true;
+            }
+        );
+
+        return () => backHandler.remove();
+    }, [router]);
 
     if (!order) {
         return (
@@ -19,8 +35,8 @@ const OrderConfirmedScreen = () => {
 
     const orderDetail = JSON.parse(order);
 
-    console.log(JSON.stringify(orderDetail,null,2))
-    // console.log(JSON.stringify(data,null,2))
+
+
     return (
         <Screen>
             <OrderConfirmedCard order={orderDetail}  />

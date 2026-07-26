@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "@/themes";
 import { getItemCount, useCart } from "@/store/cart.store";
 import CartAddedModal from "@/components/ui/CartAddedModal";
+import { useAddToCart } from "@/features/cart/hooks/useAddToCart";
 
 /**
  * Minimal item shape required to add something to the cart.
@@ -39,17 +40,14 @@ function AddToCartButton({
   variant = "icon",
   showModal = true,
 }: AddToCartButtonProps) {
-  const addItem = useCart((s) => s.addItem);
   const updateQuantity = useCart((s) => s.updateQuantity);
-  // Subscribe to this item's quantity so the stepper re-renders on change.
   const quantity = useCart((s) => getItemCount(s, item.id));
+  const { handleAdd } = useAddToCart();
 
   const [modalVisible, setModalVisible] = useState(false);
 
-  // Adds the item to the cart (or increments it) and records it as the
-  // last-added item so the confirmation modal can display it.
-  const handleAdd = () => {
-    const result = addItem({
+  const handlePress = () => {
+    handleAdd({
       id: item.id,
       name: item.name,
       price: item.price,
@@ -58,19 +56,7 @@ function AddToCartButton({
       restaurantName: item.restaurantName,
     });
 
-    if (result === "added") {
-      useCart.getState().setLastAddedItem({
-        ...item,
-        quantity: 1,
-      });
-    } else if (result === "updated") {
-      const current = useCart.getState().items.find((i) => i.id === item.id);
-      if (current) {
-        useCart.getState().setLastAddedItem(current);
-      }
-    }
-
-    if (showModal) {
+    if (showModal && !useCart.getState().showReplaceModal) {
       setModalVisible(true);
     }
   };
@@ -98,7 +84,7 @@ function AddToCartButton({
   if (variant === "icon") {
     return (
       <>
-        <Pressable style={styles.iconBtn} onPress={handleAdd} hitSlop={8}>
+        <Pressable style={styles.iconBtn} onPress={handlePress} hitSlop={8}>
           <Ionicons name="add" size={20} color={theme.colors.white} />
         </Pressable>
         {modal}
@@ -141,7 +127,7 @@ function AddToCartButton({
   // Full variant, empty state: full-width "Add To Cart" button.
   return (
     <>
-      <Pressable style={styles.fullBtn} onPress={handleAdd}>
+      <Pressable style={styles.fullBtn} onPress={handlePress}>
         <Ionicons name="cart-outline" size={20} color={theme.colors.white} />
         <Text style={styles.fullBtnText}>Add To Cart</Text>
       </Pressable>

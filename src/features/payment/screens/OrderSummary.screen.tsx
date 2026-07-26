@@ -29,7 +29,28 @@ export default function OrderSummaryScreen() {
         removeCoupon,
     } = usePayment();
 
-    if (items.length === 0 || !address) return null;
+    if (items.length === 0) {
+        return (
+            <Screen>
+                <ScreenHeader title="Order Summary" />
+                <View style={styles.emptyState}>
+                    <Text style={styles.emptyText}>Your cart is empty.</Text>
+                    <Button title="Go to Cart" onPress={() => router.push("/(tabs)/cart")} />
+                </View>
+            </Screen>
+        );
+    }
+    if (!address) {
+        return (
+            <Screen>
+                <ScreenHeader title="Order Summary" />
+                <View style={styles.emptyState}>
+                    <Text style={styles.emptyText}>Please select a delivery address to continue.</Text>
+                    <Button title="Choose Address" onPress={() => router.push("/addresses?select=true")} />
+                </View>
+            </Screen>
+        );
+    }
 
     return (
         <Screen >
@@ -97,7 +118,7 @@ export default function OrderSummaryScreen() {
                     <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
                 </View>
                 <Button
-                    title="Place Order"
+                    title="Continue"
                     size="lg"
                     onPress={() => router.push("/payment/payment-method")}
                 />
@@ -160,6 +181,19 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         alignItems: "center",
         marginBottom: theme.spacing[3],
+    },
+    emptyState: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: theme.spacing[6],
+        gap: theme.spacing[4],
+    },
+    emptyText: {
+        fontFamily: theme.typography.family.medium,
+        fontSize: theme.typography.size.base,
+        color: theme.colors.text.secondary,
+        textAlign: "center",
     },
     footerLabel: {
         fontFamily: theme.typography.family.regular,
