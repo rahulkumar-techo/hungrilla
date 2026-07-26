@@ -16,7 +16,6 @@ export const useLogin = () => {
         name: data.user.name || "",
         phone: data.user.phone || "",
         role: (data.user.role as UserRole) || "USER",
-        currentLocation: null,
       };
       await login(data.tokens, profile);
     },
@@ -37,7 +36,6 @@ export const useRegister = () => {
         name: data.user.name || "",
         phone: data.user.phone || "",
         role: (data.user.role as UserRole) || "USER",
-        currentLocation: null,
       };
       await login(data.tokens, profile);
     },

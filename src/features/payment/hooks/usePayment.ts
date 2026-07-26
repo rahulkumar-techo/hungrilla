@@ -203,8 +203,8 @@ export function usePayment() {
       customerName: profile.name,
       customerPhone: profile.phone ?? "7896541236",
       customerLocation: {
-        lat: profile.currentLocation!.lat,
-        lng: profile.currentLocation!.lng,
+        lat: address?.lat ?? 0,
+        lng: address?.lng ?? 0,
       },
       items: orderItems,
       subtotal,

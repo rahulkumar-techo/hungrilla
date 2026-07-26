@@ -8,18 +8,12 @@ import { queryClient } from "@/apis/query-client";
 
 export type UserRole = "customer" | "delivery" | "restaurant" | "admin";
 
-export interface CurrentLocation {
-  lat: number;
-  lng: number;
-}
-
 export interface User {
   id: string;
   name: string;
   username: string;
   role: UserRole;
   phone: string;
-  currentLocation: CurrentLocation | null;
 }
 
 export interface AuthTokens {
@@ -46,7 +40,6 @@ interface AuthActions {
   updateTokens: (tokens: AuthTokens) => Promise<void>;
   setUser: (user: User) => void;
   completeOnboarding: () => Promise<void>;
-  updateCurrentLocation: (location: CurrentLocation) => void;
   setLocationPermission: (granted: boolean) => void;
 }
 
@@ -71,7 +64,6 @@ interface ApiUserResponse {
   name?: string;
   phone?: string;
   role?: string;
-  currentLocation?: string | { lat: number; lng: number } | null;
 }
 
 const VALID_ROLES: readonly UserRole[] = [
@@ -88,35 +80,6 @@ function toUserRole(role: string | undefined): UserRole {
   return "customer";
 }
 
-function parseLocation(
-  raw: ApiUserResponse["currentLocation"]
-): CurrentLocation | null {
-  if (!raw) return null;
-
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        typeof (parsed as CurrentLocation).lat === "number" &&
-        typeof (parsed as CurrentLocation).lng === "number"
-      ) {
-        return parsed as CurrentLocation;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
-
-  if (typeof raw.lat === "number" && typeof raw.lng === "number") {
-    return raw;
-  }
-
-  return null;
-}
-
 /** Normalizes the backend user shape into our internal store shape. */
 const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   id: apiUser.id,
@@ -124,7 +87,6 @@ const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   name: apiUser.name ?? "",
   phone: apiUser.phone ?? "",
   role: toUserRole(apiUser.role),
-  currentLocation: parseLocation(apiUser.currentLocation ?? null),
 });
 
 export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
@@ -200,16 +162,6 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
   completeOnboarding: async () => {
     set({ isOnboardingCompleted: true });
-  },
-
-  updateCurrentLocation: (location: CurrentLocation) => {
-    const currentUser = get().user;
-    if (currentUser) {
-      set({
-        user: { ...currentUser, currentLocation: location },
-        hasLocationPermission: true,
-      });
-    }
   },
 
   setLocationPermission: (granted: boolean) => {

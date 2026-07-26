@@ -9,7 +9,6 @@ import Animated, {
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, spacing, radius, typography, icon, shadow, button } from "@/themes";
 import { useLocation } from "../hooks/useLocation.hook";
-import { CurrentLocation } from "@/store/user.store";
 import { router } from "expo-router";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -54,20 +53,16 @@ export default function LocationCard({
   }));
 
   const handleShareLiveLocation = async () => {
-    const fresh: CurrentLocation | null = await refreshLocation();
+    const fresh = await refreshLocation();
     if (!onCurrentLocationPress) return;
 
     if (fresh) {
       onCurrentLocationPress("", { lat: fresh.lat, lng: fresh.lng });
-      // Successfully resolved coords → store updates (hasLocationPermission +
-      // currentLocation) and the gateway will route to home.
       router.replace("/(tabs)/home");
     } else if (location) {
       onCurrentLocationPress("", { lat: location.lat, lng: location.lng });
       router.replace("/(tabs)/home");
     } else {
-      //*? Permission denied / fetch failed — stay on the card so the user can
-      //? pick a manual address instead.
     }
   };
 

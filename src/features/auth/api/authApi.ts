@@ -7,19 +7,12 @@ export interface AuthTokens {
   refreshTokenExpiresAt: number;
 }
 
-export interface CurrentLocation {
-  lat: number;
-  lng: number;
-  updatedAt?: string;
-}
-
 export interface AuthUser {
   id: string;
   name: string;
   username: string;
   role: string;
   phone: string;
-  currentLocation: CurrentLocation | null;
 }
 
 export interface LoginRequest {
@@ -44,6 +37,7 @@ export interface RefreshResponse {
 }
 
 export interface MeResponse {
+  success?: boolean;
   user: AuthUser;
 }
 

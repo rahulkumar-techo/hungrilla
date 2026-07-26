@@ -2,7 +2,12 @@ import { useState, useCallback } from "react";
 import * as Location from "expo-location";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { usersApi } from "@/apis/users.api";
-import { useUserStore, CurrentLocation } from "@/store/user.store";
+import { useUserStore } from "@/store/user.store";
+
+export interface CurrentLocation {
+  lat: number;
+  lng: number;
+}
 
 export interface GeocodeComponents {
     street: string;
@@ -31,7 +36,6 @@ export const useLocation = (): UseLocationResult => {
 
     const queryClient = useQueryClient();
     const user = useUserStore((state) => state.user);
-    const updateCurrentLocation = useUserStore((state) => state.updateCurrentLocation);
 
     const { mutateAsync: sendLocationToBackend } = useMutation({
         mutationFn: usersApi.updateLocation,
@@ -116,10 +120,6 @@ export const useLocation = (): UseLocationResult => {
             };
             setLocation(payload);
 
-            // 1. Instantly write directly to the local single-source-of-truth state 
-            updateCurrentLocation(payload);
-
-            // 2. Synchronize mirrored backend database fields asynchronously
             if (user?.id) {
                 await sendLocationToBackend({
                     id: user.id,
