@@ -3,6 +3,10 @@ import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, StyleProp,
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "@/themes";
 
+import {
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
+
 type ScreenProps = {
   children: ReactNode;
   scroll?: boolean;
@@ -29,7 +33,12 @@ export default function Screen({
   horizontalPadding,
 }: ScreenProps) {
   // Dynamic wrapper choice 
-  const Container = scroll ? ScrollView : View;
+  const Container =
+  scroll && keyboard
+    ? KeyboardAwareScrollView
+    : scroll
+    ? ScrollView
+    : View;
 
   const padding = typeof horizontalPadding === "number"
     ? horizontalPadding

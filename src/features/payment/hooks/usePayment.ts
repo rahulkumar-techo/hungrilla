@@ -6,6 +6,7 @@ import { Alert } from "react-native";
 import { useAddressSelection } from "@/features/address";
 import { formatAddress } from "@/features/address/types";
 import { useCreateOrder } from "@/features/order/hooks";
+import { useCheckCouponValidation } from "@/features/offersAndCupons/hooks/useCheckCouponValidation";
 import type {
   PaymentMethod as ApiPaymentMethod,
   CreateOrderRequest,
@@ -66,6 +67,15 @@ export function usePayment() {
 
   const { mutate: createOrder, isPending: creatingOrder } = useCreateOrder();
 
+  // ---- Coupon state ----------------------------------------------------
+  const {
+    discount,
+    couponCode,
+    isLoading: isValidatingCoupon,
+    validateCoupon,
+    removeCoupon,
+  } = useCheckCouponValidation();
+
   const [method, setMethod] = useState<PaymentMethod>("UPI");
   const [card, setCard] = useState<CardDetails>(EMPTY_CARD);
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
@@ -82,7 +92,12 @@ export function usePayment() {
     () => items.reduce((sum, i) => sum + i.price * i.quantity, 0),
     [items],
   );
-  const total = subtotal + DELIVERY_FEE;
+
+  // Total = subtotal + delivery fee - applied discount (defaults to 0 if no coupon)
+  const total = useMemo(
+    () => Math.max(0, subtotal + DELIVERY_FEE - discount),
+    [subtotal, discount],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -109,11 +124,30 @@ export function usePayment() {
 
 
 
-
   const updateCard = useCallback((field: keyof CardDetails, value: string) => {
     setCard((prev) => ({ ...prev, [field]: value }));
     setCardErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
   }, []);
+
+  /**
+   * Apply a coupon code to the current cart.
+   * Validates against the backend and updates the discount state.
+   * Returns the discount amount (> 0) on success, 0 on failure.
+   */
+  const applyCoupon = useCallback(
+    async (code: string): Promise<number> => {
+      const cartTotal = subtotal + DELIVERY_FEE;
+      return validateCoupon(code, cartTotal);
+    },
+    [subtotal, validateCoupon]
+  );
+
+  /**
+   * Remove the currently applied coupon and reset discount to default (0).
+   */
+  const handleRemoveCoupon = useCallback(() => {
+    removeCoupon();
+  }, [removeCoupon]);
 
   const validateCard = useCallback(() => {
     const next: Record<string, string> = {};
@@ -181,8 +215,10 @@ export function usePayment() {
       paymentMethod: PAYMENT_METHOD_MAP[method],
       paymentStatus: "pending",
       orderStatus: "placed",
+      couponCode: couponCode ?? undefined,
+      discountAmount: discount > 0 ? discount : undefined,
     };
-  }, [profile, address, items, subtotal, total, method]);
+  }, [profile, address, items, subtotal, total, method, couponCode, discount]);
 
   const submitOrder = useCallback(
     (payload: CreateOrderRequest) => {
@@ -279,6 +315,13 @@ export function usePayment() {
     card,
     updateCard,
     cardErrors,
+
+    // coupon state
+    discount,
+    couponCode,
+    isValidatingCoupon,
+    applyCoupon,
+    removeCoupon: handleRemoveCoupon,
 
     // submission state + action
     isProcessingPayment: stage === "processing_payment",

@@ -8,12 +8,16 @@ interface OrderSummaryProps {
   items: CartItem[];
   deliveryFee: number;
   total: number;
+  discount?: number;
+  couponCode?: string | null;
 }
 
 export default function OrderSummary({
   items,
   deliveryFee,
   total,
+  discount = 0,
+  couponCode,
 }: OrderSummaryProps) {
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
@@ -62,6 +66,15 @@ export default function OrderSummary({
         <Text style={styles.label}>Subtotal</Text>
         <Text style={styles.value}>₹{subtotal.toFixed(2)}</Text>
       </View>
+
+      {discount > 0 && couponCode && (
+        <View style={styles.row}>
+          <Text style={styles.label}>
+            Discount ({couponCode})
+          </Text>
+          <Text style={styles.discountValue}>-₹{discount.toFixed(2)}</Text>
+        </View>
+      )}
 
       <View style={styles.row}>
         <Text style={styles.label}>Delivery Fee</Text>
@@ -159,6 +172,11 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.medium,
     fontSize: theme.typography.size.sm,
     color: theme.colors.text.primary,
+  },
+  discountValue: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: theme.typography.size.sm,
+    color: "#16A34A",
   },
   totalLabel: {
     fontFamily: theme.typography.family.bold,

@@ -100,6 +100,9 @@ export interface Order {
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
 
+  couponCode?: string;
+  discountAmount?: number;
+
   createdAt: string;
   updatedAt: string;
 }
@@ -139,6 +142,9 @@ export interface CreateOrderRequest {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+
+  couponCode?: string;
+  discountAmount?: number;
 }
 
 export interface UpdateOrderStatusRequest {

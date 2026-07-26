@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Image as ExpoImage } from "expo-image";
+import { Image as ExpoImage, Image } from "expo-image";
 
 import Screen from "@/components/layout/Screen";
 import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
@@ -130,6 +130,9 @@ export default function Home() {
     );
   };
 
+  const handleOffers = ()=>{
+    router.push("/offers");
+  }
 
 
 
@@ -149,7 +152,7 @@ export default function Home() {
     // Header (0), SearchBar (1), category slider (2 = sticky), MenuSection (3)
     // must therefore be direct siblings here — no wrapping <Container>, which
     // would collapse everything into a single child and break stickiness.
-    <Screen scroll stickyHeaderIndices={[2]}>
+    <Screen scroll stickyHeaderIndices={[3]}>
       <Header
         userName={user?.name ?? ""}
         location="Darbhanga, Bihar"
@@ -207,6 +210,17 @@ export default function Home() {
         }
       />
 
+      {/* Display offers Discount Bannner Image  */}
+<Pressable onPress={handleOffers}>
+    <Image
+  source={require("@/assets/images/offersBaner.png")}
+  contentFit="cover"
+  transition={200}
+  cachePolicy="memory-disk"
+  style={styles.banner}
+/>
+</Pressable>
+
       {/* Sticky category slider (index 2). The background is opaque so the
           list scrolling underneath stays hidden while it's pinned. */}
       <View style={styles.categorySticky}>
@@ -235,6 +249,12 @@ const styles = StyleSheet.create({
     // background fully covers the list scrolling underneath while pinned.
     marginHorizontal: -theme.layout.screenPadding,
     paddingHorizontal: theme.layout.screenPadding,
+  },
+  banner:{
+        width: "100%",
+    height: 180,
+    borderRadius: 16,
+    marginBottom:theme.spacing[4]
   },
 
   section: {

@@ -11,16 +11,28 @@ import StepHeader from "@/features/payment/components/StepHeader";
 import { usePayment } from "@/features/payment/hooks/usePayment";
 import { formatAddress } from "@/features/address/types";
 import { theme } from "@/themes";
+import AddCouponCard from "@/features/offersAndCupons/components/AddCoupon";
+import KeyboardResponsiveContainer from "@/components/layout/KeyboardResponsiveContainer";
 
 export default function OrderSummaryScreen() {
     const router = useRouter();
 
-    const { items, address, deliveryFee, total, totalItems } = usePayment();
+    const {
+        items,
+        address,
+        deliveryFee,
+        total,
+        totalItems,
+        discount,
+        couponCode,
+        applyCoupon,
+        removeCoupon,
+    } = usePayment();
 
     if (items.length === 0 || !address) return null;
 
     return (
-        <Screen>
+        <Screen >
             <ScreenHeader title="Order Summary" />
 
             <ScrollView
@@ -57,10 +69,24 @@ export default function OrderSummaryScreen() {
 
                 {/* Order summary */}
                 <StepHeader step={1} title="Order Summary" />
-                <OrderSummary items={items} deliveryFee={deliveryFee} total={total} />
+                <KeyboardResponsiveContainer>
+                    <AddCouponCard
+                        onApply={applyCoupon}
+                        onRemove={removeCoupon}
+                    />
+                </KeyboardResponsiveContainer>
+                <OrderSummary
+                    items={items}
+                    deliveryFee={deliveryFee}
+                    total={total}
+                    discount={discount}
+                    couponCode={couponCode}
+                />
 
                 <View style={styles.spacer} />
             </ScrollView>
+
+
 
             {/* Footer */}
             <View style={styles.footer}>

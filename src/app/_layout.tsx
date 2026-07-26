@@ -8,6 +8,8 @@ import { StatusBar, View } from "react-native";
 
 import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+
 
 // import { screenTransition } from "@/lib/screenTransitions";
 import { theme } from "@/themes";
@@ -76,6 +78,7 @@ export default function RootLayout() {
   }
 
   return (
+     <KeyboardProvider>
     <QueryProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
@@ -94,5 +97,7 @@ export default function RootLayout() {
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryProvider>
+     </KeyboardProvider>
+
   );
 }
