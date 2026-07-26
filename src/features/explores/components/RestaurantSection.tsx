@@ -33,6 +33,7 @@ function toMenu(item: Restaurant): Menu {
         vegOrNonVeg: "Veg",
         stock: 10,
         isAvailable: true,
+        restaurantId: "rest-1",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
     };
