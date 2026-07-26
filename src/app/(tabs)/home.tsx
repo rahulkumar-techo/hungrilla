@@ -22,6 +22,7 @@ import {
 import MenuSection from "@/components/sections/MenusSection";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
 
+
 const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
   Pizza: "🍕",
   Burger: "🍔",
@@ -40,16 +41,14 @@ const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
 };
 
 export default function Home() {
-
-
   const router = useRouter();
   // const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
 
   const user = useUserStore((state) => state.user);
   const { data: apiMenus, isLoading } = useMenus();
   const { data: categoriesApi, isLoading: isCategoriesLoading } = useMenusCategories()
-
-  console.log(JSON.stringify(apiMenus, null, 2), "apiMenus");
+ 
+  // console.log(JSON.stringify(apiMenus, null, 2), "apiMenus");
 
   const menus = useMemo(
     () => apiMenus ?? [],
