@@ -4,7 +4,7 @@ import { type AddressLabel } from "@/features/address/types";
 import { ADDRESS_LABELS } from "../hooks/useAddressForm";
 import { theme } from "@/themes";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface AddressFormFieldsProps {
   label: AddressLabel;
@@ -55,15 +55,17 @@ export default function AddressFormFields({
 
       <View style={styles.fieldHeaderRow}>
         <Text style={styles.fieldHeaderLabel}>Full Address</Text>
-        <TouchableOpacity
-          style={styles.changeLink}
-          onPress={onLocationPress}
-          disabled={isLoading}
-          activeOpacity={theme.opacity.pressed}
-        >
-          <Ionicons name="location" size={theme.icon.xs} color={theme.colors.primary[500]} />
-          <Text style={styles.changeLinkText}>{addressLine ? "Change" : "Use current location"}</Text>
-        </TouchableOpacity>
+        {
+          isLoading ? <ActivityIndicator size="small" color={theme.colors.primary[500]} /> : <TouchableOpacity
+            style={styles.changeLink}
+            onPress={onLocationPress}
+            disabled={isLoading}
+            activeOpacity={theme.opacity.pressed}
+          >
+            <Ionicons name="location" size={theme.icon.xs} color={theme.colors.primary[500]} />
+            <Text style={styles.changeLinkText}>{addressLine ? "Change" : "Use current location"}</Text>
+          </TouchableOpacity>
+        }
       </View>
 
       <TextField
