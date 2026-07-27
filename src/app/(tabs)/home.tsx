@@ -153,7 +153,7 @@ export default function Home() {
     // Header (0), SearchBar (1), category slider (2 = sticky), MenuSection (3)
     // must therefore be direct siblings here — no wrapping <Container>, which
     // would collapse everything into a single child and break stickiness.
-    <Screen scroll stickyHeaderIndices={[3]}>
+    <Screen scroll stickyHeaderIndices={[3]} safeArea={["bottom","top"]}>
       <Header
         userName={user?.name ?? ""}
         location="Darbhanga, Bihar"

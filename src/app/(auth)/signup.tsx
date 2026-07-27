@@ -1,11 +1,11 @@
-import { useRegister } from "@/features/auth/hook/useAuthQuery";
-import { router } from "expo-router";
 import Screen from "@/components/layout/Screen";
-import AuthScreen from "@/features/auth/screens/AuthScreen";
-import { AuthForm } from "@/features/auth/components/AuthForm";
 import { AuthFooter } from "@/features/auth/components/AuthFooter";
+import { AuthForm } from "@/features/auth/components/AuthForm";
 import { AUTH_COPY } from "@/features/auth/constants";
+import { useRegister } from "@/features/auth/hook/useAuthQuery";
+import AuthScreen from "@/features/auth/screens/AuthScreen";
 import type { RegisterFormValues } from "@/features/auth/validation/register.schema";
+import { router } from "expo-router";
 
 
 export default function SignupScreen() {
@@ -21,7 +21,7 @@ export default function SignupScreen() {
   };
 
   return (
-    <Screen>
+    <Screen safeArea={["bottom"]}>
       <AuthScreen>
         <AuthForm
           mode="register"

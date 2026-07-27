@@ -42,7 +42,7 @@ export default function OrderSummaryScreen() {
     }
     if (!address) {
         return (
-            <Screen>
+            <Screen safeArea={["bottom","top"]}>
                 <ScreenHeader title="Order Summary" />
                 <View style={styles.emptyState}>
                     <Text style={styles.emptyText}>Please select a delivery address to continue.</Text>
@@ -53,7 +53,7 @@ export default function OrderSummaryScreen() {
     }
 
     return (
-        <Screen >
+        <Screen safeArea={["bottom","top"]}>
             <ScreenHeader title="Order Summary" />
 
             <ScrollView

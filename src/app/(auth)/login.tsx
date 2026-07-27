@@ -20,7 +20,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen>
+    <Screen safeArea={["bottom"]} >
       <AuthScreen onForgotPassword={() => router.push("/(auth)/forgot-password")}>
         <AuthForm
           mode="login"

@@ -70,7 +70,7 @@ export default function AddressList() {
   );
 
   return (
-    <Screen>
+    <Screen safeArea={["bottom","top"]}>
       <ScreenHeader title="Delivery Address" />
 
       <ScrollView

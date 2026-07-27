@@ -33,7 +33,7 @@ export default function AddCardScreen() {
     };
 
     return (
-        <Screen keyboard>
+        <Screen keyboard safeArea={["bottom","top"]}>
             <ScreenHeader title="Add Card" />
 
             <ScrollView

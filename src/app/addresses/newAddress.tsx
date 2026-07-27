@@ -12,7 +12,7 @@ export default function NewAddress() {
   const form = useAddressForm();
 
   return (
-    <Screen keyboard scroll stickyHeaderIndices={[0]}>
+    <Screen keyboard scroll stickyHeaderIndices={[0]} safeArea={["bottom","top"]}>
       <ScreenHeader title={form.isEditing ? "Edit Address" : "Add Address"} />
 
       <ScrollView

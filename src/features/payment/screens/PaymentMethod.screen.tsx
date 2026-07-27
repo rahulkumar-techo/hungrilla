@@ -44,7 +44,7 @@ export default function PaymentMethodScreen() {
 
       
     return (
-        <Screen>
+        <Screen safeArea={["bottom","top"]}>
             <ScreenHeader title="Payment Methods" />
 
             <ScrollView

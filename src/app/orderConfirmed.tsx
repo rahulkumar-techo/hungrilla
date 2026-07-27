@@ -38,7 +38,7 @@ const OrderConfirmedScreen = () => {
 
 
     return (
-        <Screen>
+        <Screen safeArea={["bottom","top"]}>
             <OrderConfirmedCard order={orderDetail}  />
         </Screen>
     )
