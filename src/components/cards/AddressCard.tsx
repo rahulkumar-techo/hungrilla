@@ -1,7 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
-import Card from "./Card";
 import { theme } from "@/themes";
 
 export interface AddressCardProps {
@@ -25,11 +24,31 @@ export default function AddressCard({
   onEdit,
   onDelete,
 }: AddressCardProps) {
+  const handleDelete = () => {
+    Alert.alert(
+      "Delete Address",
+      "Are you sure you want to delete this address?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: onDelete,
+        },
+      ]
+    );
+  };
+
   return (
-    <Card onPress={onPress} style={[
-      styles.card,
-      isSelected && styles.selectedCard,
-    ]}>
+    <Pressable
+      onPress={onPress}
+      android_ripple={{ color: theme.colors.primary[100] }}
+      style={({ pressed }) => [
+        styles.card,
+        isSelected && styles.selectedCard,
+        pressed && styles.pressed,
+      ]}
+    >
       <View style={styles.container}>
         <View style={styles.iconContainer}>
           <Ionicons
@@ -44,20 +63,19 @@ export default function AddressCard({
             <View style={styles.titleRow}>
               <Text style={styles.title}>{title}</Text>
 
-               {isDefault && (
-                 <View style={styles.badge}>
-                   <Text style={styles.badgeText}>
-                     Default
-                   </Text>
-                 </View>
-               )}
-               {isSelected && !isDefault && (
-                 <View style={[styles.badge, styles.selectedBadge]}>
-                   <Text style={[styles.badgeText, styles.selectedBadgeText]}>
-                     Selected
-                   </Text>
-                 </View>
-               )}
+              {isDefault ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>Default</Text>
+                </View>
+              ) : isSelected ? (
+                <View style={[styles.badge, styles.selectedBadge]}>
+                  <Text
+                    style={[styles.badgeText, styles.selectedBadgeText]}
+                  >
+                    Selected
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.actionsRow}>
@@ -74,19 +92,11 @@ export default function AddressCard({
                   />
                 </Pressable>
               )}
+
               {onDelete && (
                 <Pressable
                   hitSlop={8}
-                  onPress={() => {
-                    Alert.alert(
-                      "Delete Address",
-                      "Are you sure you want to delete this address?",
-                      [
-                        { text: "Cancel", style: "cancel" },
-                        { text: "Delete", style: "destructive", onPress: onDelete },
-                      ]
-                    );
-                  }}
+                  onPress={handleDelete}
                   style={styles.iconButton}
                 >
                   <Ionicons
@@ -99,15 +109,12 @@ export default function AddressCard({
             </View>
           </View>
 
-          <Text
-            numberOfLines={2}
-            style={styles.address}
-          >
+          <Text numberOfLines={2} style={styles.address}>
             {address}
           </Text>
         </View>
       </View>
-    </Card>
+    </Pressable>
   );
 }
 
@@ -115,10 +122,8 @@ function getIcon(type: AddressCardProps["type"]) {
   switch (type) {
     case "Home":
       return "home";
-
     case "Work":
       return "business";
-
     default:
       return "location";
   }
@@ -127,10 +132,21 @@ function getIcon(type: AddressCardProps["type"]) {
 const styles = StyleSheet.create({
   card: {
     marginBottom: theme.spacing[4],
+    padding: theme.spacing[4],
+    backgroundColor: theme.colors.surface.primary,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
   },
+
+  pressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.98 }],
+  },
+
   selectedCard: {
-    borderWidth: 2,
     borderColor: theme.colors.primary[500],
+    borderWidth: 2,
     backgroundColor: theme.colors.primary[50],
   },
 
@@ -142,21 +158,22 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 52,
     height: 52,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primary[50],
+    borderRadius: 26,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: theme.colors.primary[50],
   },
 
   content: {
     flex: 1,
     marginLeft: theme.spacing[4],
+    minWidth: 0,
   },
 
   header: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
+    alignItems: "flex-start",
   },
 
   titleRow: {
@@ -164,6 +181,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
     marginRight: theme.spacing[2],
+    flexWrap: "wrap",
   },
 
   title: {
@@ -174,10 +192,10 @@ const styles = StyleSheet.create({
 
   badge: {
     marginLeft: theme.spacing[2],
-    backgroundColor: theme.colors.success[50],
     paddingHorizontal: theme.spacing[2],
     paddingVertical: 4,
     borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.success[50],
   },
 
   badgeText: {
@@ -191,17 +209,21 @@ const styles = StyleSheet.create({
   },
 
   selectedBadgeText: {
-    color: theme.colors.primary[500],
+    color: theme.colors.primary[600],
   },
 
   actionsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
+    gap: theme.spacing[2],
   },
 
   iconButton: {
-    padding: 4,
+    width: 36,
+    height: 36,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 18,
   },
 
   address: {
