@@ -28,8 +28,6 @@ export default function MenuSection({
   onSeeAll,
   loading = false,
 }: Props) {
-  
-  // Adjusted argument structure to safely type cast the internal FlatList call
   const renderItem = ({ item }: { item: any }) => (
     <View style={styles.itemWrapper}>
       <MenuCard
@@ -69,6 +67,14 @@ export default function MenuSection({
         renderItem={loading ? renderSkeleton : renderItem}
         contentContainerStyle={styles.content}
         columnWrapperStyle={styles.columnWrapper}
+
+        // PERFORMANCE OPTIMIZATION
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={10}
+        removeClippedSubviews
+        updateCellsBatchingPeriod={16}
+        showsVerticalScrollIndicator={false}
       />
     </View>
   );
@@ -98,10 +104,10 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing[6],
   },
   columnWrapper: {
-    gap: GAP,              
-    marginBottom: GAP,     
+    gap: GAP,
+    marginBottom: GAP,
   },
   itemWrapper: {
-    flex: 1,               
+    flex: 1,
   },
 });

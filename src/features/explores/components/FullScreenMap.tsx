@@ -14,8 +14,8 @@ interface Props {
   onClose: () => void;
 }
 
-const MAP =
-  "https://ubilabs.com/media/pages/google-maps/api-sdk/0d03d47c02-1707910110/data-driven-styling-style-examples.png";
+const MAP ="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT29ajzx-nZqamZWiNq_bhKPzOnmBeGJd9yC1PQdH3Hkw&s=10";
+
 
 export default function FullScreenMap({
   visible,

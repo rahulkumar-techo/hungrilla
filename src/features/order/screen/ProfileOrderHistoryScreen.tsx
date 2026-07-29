@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/features/profile/components/ScreenHeader";
@@ -12,7 +12,7 @@ import { useInvoiceGenerator } from "@/hooks";
 import { buildInvoice } from "@/utils/buildInvoice";
 import { useCart } from "@/store/cart.store";
 import { useUserStore } from "@/store/user.store";
-import { useUserOrders } from "../hooks";
+import { useOrderHistory, useUserOrders } from "../hooks";
 
 // ─── Filters ────────────────────────────────────────────────────────────────
 // Only the two terminal states are offered — every order eventually lands on
@@ -36,9 +36,17 @@ const ProfileOrderHistoryScreen = () => {
 
     const profile = useUserStore((s) => s.user);
 
-    const { data, isLoading, isError } = useUserOrders(profile?.id ?? "");
+    const { data, isLoading, isError, refetch } = useOrderHistory(profile?.id ?? "");
+
+    // Refetch the item whenever come to this Screen to get latest updates
+    useFocusEffect(
+        React.useCallback(() => {
+            refetch();
+        }, [refetch])
+    );
 
     const orders = useMemo(() => data?.orders ?? [], [data]);
+
 
     const [filter, setFilter] = useState<StatusFilter>("all");
 
@@ -50,6 +58,8 @@ const ProfileOrderHistoryScreen = () => {
         }
         return orders.filter((order) => order.orderStatus?.toLowerCase() === filter);
     }, [orders, filter]);
+
+    console.log(JSON.stringify(filteredOrders, null, 5), "GET filteredOrders")
 
     const handleReorder = useCallback(
         (orderId: string) => {
@@ -72,7 +82,7 @@ const ProfileOrderHistoryScreen = () => {
                 }
             });
 
-            router.push("/(tabs)/cart");
+            router.push("/(customer)/(tabs)/cart");
         },
         [addItem, clearCart, orders, router],
     );
@@ -146,8 +156,11 @@ const ProfileOrderHistoryScreen = () => {
             </View>
 
             {isLoading ? (
-                <View style={styles.emptyState}>
-                    <Text style={styles.emptyStateText}>Loading your orders…</Text>
+                <View style={styles.loaderContainer}>
+                    <ActivityIndicator
+                        size="large"
+                        color={theme.colors.primary[500]}
+                    />
                 </View>
             ) : isError ? (
                 <View style={styles.emptyState}>
@@ -176,6 +189,9 @@ const ProfileOrderHistoryScreen = () => {
                             <Text style={styles.emptyStateText}>
                                 {filter === "all" ? "No orders yet." : `No ${filter} orders.`}
                             </Text>
+                            <Text style={styles.emptyStateText}>
+                                DISPLAY ONLY DELIVERED/CANCLED MENUS
+                            </Text>
                         </View>
                     }
                 />
@@ -190,6 +206,12 @@ const styles = StyleSheet.create({
     content: {
         padding: theme.spacing[4],
         paddingBottom: theme.spacing[10],
+    },
+    loaderContainer: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        paddingVertical: theme.spacing[10],
     },
     filterRow: {
         flexDirection: "row",
