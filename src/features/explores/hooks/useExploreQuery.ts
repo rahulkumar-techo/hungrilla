@@ -1,8 +1,9 @@
 // hooks/useExplore.ts
 
 import { useQuery } from "@tanstack/react-query";
-import { RestaurantsResponse } from "../restaurant.types";
+import { RestaurantsResponse } from "../explore.types";
 import { exploreApi } from "../api/explore.api";
+
 
 
 export const exploreKeys = {

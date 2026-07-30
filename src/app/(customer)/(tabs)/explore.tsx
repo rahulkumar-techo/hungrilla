@@ -26,7 +26,7 @@ export default function Explore() {
 
     const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
 
-    const { data, isLoading, error } = useRestaurants()
+    const { data} = useRestaurants()
 
     const toggleFilter = (value: string) => {
         setSelectedFilters((prev) =>
@@ -42,7 +42,7 @@ export default function Explore() {
         <>
             <Screen
                 scroll
-                style={{ backgroundColor: "red" }}
+            
             >
                 <Container
                 >

@@ -12,6 +12,10 @@ import type { AuthTokens } from "@/features/auth/api/authApi";
 const API_BASE = process.env.EXPO_PUBLIC_API_URL;
 const REFRESH_URL = "/auth/refresh";
 
+/** Timestamp (ms) of the last refresh attempt. Module-level so it persists across interceptor invocations. */
+let lastRefreshAttempt = 0;
+const REFRESH_COOLDOWN_MS = 5000;
+
 // ---- Types --------------------------------------------------------------
 
 /** Expected JSON response payload shape from your backend /auth/refresh endpoint */
@@ -72,7 +76,7 @@ function isRefreshCall(config: InternalAxiosRequestConfig): boolean {
 function isLoginCall(config: InternalAxiosRequestConfig): boolean {
   return Boolean(
     config.url &&
-      (config.url.includes("/auth/login") || config.url.includes("/auth/signup"))
+    (config.url.includes("/auth/login") || config.url.includes("/auth/signup"))
   );
 }
 
@@ -96,7 +100,7 @@ function flushQueue(error: unknown | null, token: string | null = null): void {
 
 export const api: AxiosInstance = create({
   baseURL: `${API_BASE}/api`,
-  withCredentials: true, // Enables cross-origin cookie storage compatibility if needed
+ // withCredentials: true, // Enables cross-origin cookie storage compatibility if needed//not needed for bearer-token auth, and RN can't send credentials like a browser does
   timeout: 10000,        // Drops stalling tasks after 10s to conserve mobile data/battery
   headers: {
     "Content-Type": "application/json",
@@ -126,6 +130,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
+
     const originalRequest = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })
       | undefined;
@@ -167,8 +172,19 @@ api.interceptors.response.use(
       });
     }
 
+    // This won't queue those requests for retry-after-refresh (they'll just fail),
+    //  but it stops your client from hammering the refresh endpoint — which is the actual cause of the 403.
+    const now = Date.now();
+    if (now - lastRefreshAttempt < REFRESH_COOLDOWN_MS) {
+      return Promise.reject(error);
+    }
+
     // SCENARIO 2: Primary intercepting thread. Lock the gates and trigger the backend refresh.
     isRefreshing = true;
+    // FIX: this was previously read but never written, so the cooldown check above could
+    // never trigger. Stamping it here (before the network call) ensures any 401 that arrives
+    // while this refresh is in flight, or right after it fails, respects the cooldown window.
+    lastRefreshAttempt = now;
 
     try {
       // Fast cancel if user pushed the manual logout command mid-flight
@@ -221,14 +237,21 @@ api.interceptors.response.use(
       // Tear down the backlog of queries if the refresh key is dead/revoked on the DB layer
       flushQueue(refreshError);
 
+      //  CHECK CURRENT STATUS 
+      const status = isAxiosError(refreshError) ? refreshError.response?.status : undefined;
       const isNetworkFailure =
         isAxiosError(refreshError) &&
         (!refreshError.response || refreshError.code === "ECONNABORTED");
 
+      const isRateLimited = status === 429 || status === 403;
+
       // Wipe application authentication state entirely if it was a real auth failure (not an offline glitch)
-      if (!isNetworkFailure) {
+      //  Treat rate-limit statuses as retryable/transient, not as "wipe the session":
+      // Only actually log out on 401/other real auth-rejection codes — check what your backend returns for 
+      // "refresh token invalid" specifically, and only logout on that
+      if (!isNetworkFailure && !isRateLimited) {
         if (!isLoggingOut && logoutCb) {
-          isLoggingOut = true; // Temporary execution block lock
+          isLoggingOut = true;
           try {
             await logoutCb();
           } finally {

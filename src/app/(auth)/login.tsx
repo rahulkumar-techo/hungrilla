@@ -6,6 +6,7 @@ import { AuthForm } from "@/features/auth/components/AuthForm";
 import { AuthFooter } from "@/features/auth/components/AuthFooter";
 import { AUTH_COPY } from "@/features/auth/constants";
 import type { LoginFormValues } from "@/features/auth/validation/login.schema";
+import { isAxiosError } from "axios";
 
 export default function LoginScreen() {
   const loginMutation = useLogin();
@@ -14,8 +15,12 @@ export default function LoginScreen() {
     try {
       await loginMutation.mutateAsync(values);
       router.replace("/");
-    } catch {
-      // mutation error is handled by the hook state
+    } catch (error) {
+      if (isAxiosError(error)) {
+        console.log("STATUS:", error.response?.status);
+        console.log("BODY:", JSON.stringify(error.response?.data, null, 2));
+        console.log("HEADERS:", JSON.stringify(error.response?.headers, null, 2));
+      }
     }
   };
 

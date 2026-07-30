@@ -12,7 +12,7 @@ import { useInvoiceGenerator } from "@/hooks";
 import { buildInvoice } from "@/utils/buildInvoice";
 import { useCart } from "@/store/cart.store";
 import { useUserStore } from "@/store/user.store";
-import { useOrderHistory, useUserOrders } from "../hooks";
+import { useOrderHistory } from "../hooks";
 
 // ─── Filters ────────────────────────────────────────────────────────────────
 // Only the two terminal states are offered — every order eventually lands on

@@ -1,89 +1,86 @@
 import { FlashList, ListRenderItem } from "@shopify/flash-list";
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { StyleSheet, Text, TextStyle, View } from "react-native";
 
-import MenuCard from "@/components/cards/MenuCard";
-import { Menu } from "@/features/menus";
-import { Restaurant } from "../../../../dummy/restaurants";
 import { theme } from "@/themes";
+import { Restaurant } from "../explore.types";
+import { ExploreRestaurantCard } from "./ExploreRestaurantCard";
 
 interface Props {
-    title: string;
-    data: Restaurant[];
+  title: string;
+  data: Restaurant[];
 }
 
-const Separator = memo(function Separator() {
-    return <View style={{ width: theme.layout.cardGap }} />;
-});
+const Separator = memo(() => (
+  <View style={styles.separator} />
+));
+
 Separator.displayName = "RestaurantSectionSeparator";
 
-/**
- * Adapts the flat dummy `Restaurant` shape into the `Menu` object that
- * `MenuCard` expects, filling sensible defaults for the missing fields.
- */
-function toMenu(item: Restaurant): Menu {
-    return {
-        id: Number(item.id),
-        name: item.name,
-        description: item.restaurant,
-        price: item.price,
-        category: "Combos",
-        rating: item.rating,
-        image: item.image,
-        vegOrNonVeg: "Veg",
-        stock: 10,
-        isAvailable: true,
-        restaurantId: "rest-1",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-    };
-}
-
-const renderItem: ListRenderItem<Restaurant> = ({ item }) => (
-    <View style={styles.item}>
-        <MenuCard
-            menu={toMenu(item)}
-            restaurantName={item.restaurant}
-        />
-    </View>
-);
-
 function RestaurantSection({ title, data }: Props) {
-    return (
-        <View style={styles.container}>
-            <Text style={styles.title}>{title}</Text>
+  const renderItem = useCallback<ListRenderItem<Restaurant>>(
+    ({ item }) => (
+      <ExploreRestaurantCard
+        restaurant={item}
+      />
+    ),
+    []
+  );
 
-            <FlashList
-                horizontal
-                data={data}
-                keyExtractor={(item) => item.id}
-                renderItem={renderItem}
-                ItemSeparatorComponent={Separator}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.list}
-            />
-        </View>
-    );
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>{title}</Text>
+
+        <Text style={styles.seeAll}>See All</Text>
+      </View>
+
+      <FlashList
+        horizontal
+        data={data}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        // estimatedItemSize={310}
+        ItemSeparatorComponent={Separator}
+        contentContainerStyle={styles.list}
+        showsHorizontalScrollIndicator={false}
+      />
+    </View>
+  );
 }
 
 export default memo(RestaurantSection);
 
 const styles = StyleSheet.create({
-    container: {
-        marginTop: theme.spacing[7],
-    },
+  container: {
+    marginTop: theme.spacing[6],
+  },
 
-    title: {
-        fontSize: theme.typography.size.xl,
-        fontWeight: theme.typography.weight.semiBold as TextStyle["fontWeight"],
-        marginBottom: theme.spacing[3],
-    },
+  header: {
+    paddingHorizontal: theme.layout.screenPadding,
+    marginBottom: theme.spacing[3],
 
-    list: {
-        paddingRight: theme.layout.screenPadding,
-    },
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
 
-    item: {
-        width: 180,
-    },
+  title: {
+    fontSize: theme.typography.size.xl,
+    fontWeight:
+      theme.typography.weight.semiBold as TextStyle["fontWeight"],
+  },
+
+  seeAll: {
+    color: theme.colors.primary[500],
+    fontWeight: "600",
+  },
+
+  list: {
+    paddingHorizontal: theme.layout.screenPadding,
+  },
+
+  separator: {
+    width: theme.spacing[4],
+  },
 });

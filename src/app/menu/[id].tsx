@@ -231,7 +231,7 @@ export default function MenuDetailsScreen() {
             {/* Add to cart / go to cart button showing how much is added */}
             <Pressable
               style={styles.addBtn}
-              onPress={inCart === 0 ? increment : () => router.push("/(tabs)/cart")}
+              onPress={inCart === 0 ? increment : () => router.push("/(customer)/(tabs)/cart")}
             >
               <Ionicons
                 name="cart-outline"

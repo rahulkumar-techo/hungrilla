@@ -54,9 +54,9 @@ const initialState: AuthState = {
 };
 
 /**
- * Raw shape returned by the API for a user profile. Only the fields we
- * actually read are declared - avoids `any` while not overcommitting to
- * a full backend DTO type here.
+ * Raw shape returned by the API for a user profile.
+ * Only the fields we actually consume are declared here — avoids `any`
+ * without overcommitting to a full backend DTO type.
  */
 interface ApiUserResponse {
   id: string;
@@ -73,6 +73,7 @@ const VALID_ROLES: readonly UserRole[] = [
   "admin",
 ];
 
+/** Falls back to "customer" if the backend sends an unrecognized or missing role. */
 function toUserRole(role: string | undefined): UserRole {
   if (role && (VALID_ROLES as readonly string[]).includes(role)) {
     return role as UserRole;
@@ -89,6 +90,11 @@ const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   role: toUserRole(apiUser.role),
 });
 
+/** Returns true only for connectivity/timeout failures — not for server-returned error responses. */
+function isNetworkFailure(error: unknown): boolean {
+  return isAxiosError(error) && (!error.response || error.code === "ECONNABORTED");
+}
+
 export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   ...initialState,
 
@@ -103,15 +109,14 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
   },
 
   logout: async () => {
+    // Suppress the client's automatic refresh/logout handling while we
+    // clear state ourselves, to avoid a duplicate logout cycle.
     setLoggingOut(true);
     try {
       await secureStorage.removeTokens();
       await authSession.clear();
       queryClient.clear();
-      set({
-        ...initialState,
-        isHydrated: true,
-      });
+      set({ ...initialState, isHydrated: true });
     } finally {
       setLoggingOut(false);
     }
@@ -127,6 +132,17 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
     set({ user });
   },
 
+  /**
+   * Restores the session on app launch from the stored token.
+   *
+   * A stored token is trusted immediately (`isAuthenticated: true`) so the
+   * app renders the authenticated flow right away, even before — or without —
+   * network access. The `/me` call below then refreshes the actual profile.
+   *
+   * Only a real server rejection (invalid/expired token) clears the session.
+   * A network failure means we simply couldn't verify it, so we stay signed
+   * in on the token we already trusted.
+   */
   hydrateSession: async () => {
     if (get().isHydrated || get().isLoading) return;
 
@@ -140,21 +156,17 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
         return;
       }
 
-      set({ accessToken: stored.accessToken });
+      // Optimistic auth: trust the stored token before verifying it.
+      set({ accessToken: stored.accessToken, isAuthenticated: true });
 
       const { user } = await authApi.me();
       set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
     } catch (error) {
-      const isNetworkFailure =
-        isAxiosError(error) &&
-        (!error.response || error.code === "ECONNABORTED");
-
-      if (!isNetworkFailure) {
-        set({
-          ...initialState,
-          isHydrated: true,
-        });
+      if (!isNetworkFailure(error)) {
+        // Real auth rejection — the token is actually invalid, log out.
+        set({ ...initialState, isHydrated: true });
       }
+      // Network failure — keep the optimistic session from above as-is.
     } finally {
       set({ isLoading: false, isHydrated: true });
     }
@@ -170,8 +182,9 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 }));
 
 /**
- * Bind the interceptor module to the state callbacks.
- * Arrow function wrappers prevent binding to stale closure references at load time.
+ * Wires the axios client's refresh/logout callbacks to this store.
+ * Arrow-function wrappers avoid binding to a stale store reference at module load time.
+ * Must run once, early in the app's bootstrap.
  */
 setupApiClient({
   getTokens: () => secureStorage.getTokens(),

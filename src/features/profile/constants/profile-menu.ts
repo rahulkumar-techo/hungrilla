@@ -33,7 +33,7 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
                 id: "address",
                 title: "Manage Address",
                 icon: "location-outline",
-                route: "/profile/addresses",
+                route: "/addresses",
             },
             {
                 id: "payment",

@@ -16,6 +16,7 @@ import { theme } from "@/themes";
 import { useUserOrders } from "../hooks";
 import { useUserStore } from "@/store/user.store";
 import { UserOrderQueryOrder } from "../order.types";
+import { useTabBarVisibility } from "@/context/TabBarVisibilityContext";
 
 const EmptyOrders = () => (
   <View style={styles.center}>
@@ -34,7 +35,7 @@ const EmptyOrders = () => (
 );
 
 const ErrorView = () => (
-  <View style={styles.center}>
+  <View style={[styles.center, styles.emptyContent]}>
     <Ionicons
       name="alert-circle-outline"
       size={50}
@@ -53,14 +54,11 @@ const LoadingView = () => (
 
 const ProfileOrderScreen = () => {
   const profile = useUserStore((s) => s.user);
+  const tabBarCtx = useTabBarVisibility();
 
   const { data, isLoading, isError } = useUserOrders(profile?.id ?? "");
 
-
   const orders = data?.orders ?? [];
-
-
-  console.log(JSON.stringify(orders,null,2))
 
   const handleTrackOrder = useCallback((id: string) => {
     console.log(id);
@@ -100,6 +98,8 @@ const ProfileOrderScreen = () => {
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
+        onScroll={tabBarCtx?.onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={styles.content}
         ListEmptyComponent={EmptyOrders}
       />
@@ -120,6 +120,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: theme.spacing[6],
+  },
+  emptyContent: {
+    flexGrow: 1,
+    justifyContent: "center",
   },
 
   title: {

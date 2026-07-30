@@ -1,11 +1,24 @@
-import { colors } from "@/themes";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Tabs } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CustomTabBar } from "@/components/tabBar/CustomTabBar";
+import {
+  TabBarVisibilityProvider,
+  useTabBarVisibility,
+} from "@/context/TabBarVisibilityContext";
 
 const TAB_HEIGHT = 64;
+
+function AnimatedTabBar(props: any) {
+  const ctx = useTabBarVisibility();
+
+  return (
+    <Animated.View style={{ transform: [{ translateY: ctx?.translateY ?? 0 }] }}>
+      <CustomTabBar {...props} />
+    </Animated.View>
+  );
+}
 
 /**
  * Customer Tab Layout Root Component
@@ -16,92 +29,74 @@ export default function TabLayout() {
   const fullTabHeight = TAB_HEIGHT + bottom;
 
   return (
-    <View style={styles.container}>
-      <Tabs
-        tabBar={(props) => (
-          <CustomTabBar
-            {...props}
-            fullTabHeight={fullTabHeight}
-            bottom={bottom}
+    <TabBarVisibilityProvider tabBarHeight={fullTabHeight}>
+      <View style={styles.container}>
+        <Tabs
+          tabBar={(props) => (
+            <AnimatedTabBar
+              {...props}
+              fullTabHeight={fullTabHeight}
+              bottom={bottom}
+            />
+          )}
+        >
+          <Tabs.Screen
+            name="home"
+            options={{
+              title: "Home",
+              headerShown: false,
+              tabBarIcon: ({ color, size, focused }) => (
+                <Ionicons name={focused ? "home" : "home-outline"} size={size} color={color} />
+              ),
+            }}
           />
-        )}
-      >
-        <Tabs.Screen
-          name="home"
-          options={{
-            title: "Home",
-            headerShown: false,
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? "home" : "home-outline"}
-                size={size}
-                color={color}
-              />
-            ),
-          }}
-        />
 
-        <Tabs.Screen
-          name="explore"
-          options={{
-            title: "Explore",
-            headerShown: false,
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? "compass" : "compass-outline"}
-                size={size}
-                color={color}
-              />
-            ),
-          }}
-        />
+          <Tabs.Screen
+            name="explore"
+            options={{
+              title: "Explore",
+              headerShown: false,
+              tabBarIcon: ({ color, size, focused }) => (
+                <Ionicons name={focused ? "compass" : "compass-outline"} size={size} color={color} />
+              ),
+            }}
+          />
 
-        <Tabs.Screen
-          name="cart"
-          options={{
-            title: "Cart",
-            headerShown: false,
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? "cart" : "cart-outline"}
-                size={size}
-                color={color}
-              />
-            ),
-          }}
-        />
+          <Tabs.Screen
+            name="cart"
+            options={{
+              title: "Cart",
+              headerShown: false,
+              tabBarIcon: ({ color, size, focused }) => (
+                <Ionicons name={focused ? "cart" : "cart-outline"} size={size} color={color} />
+              ),
+            }}
+          />
 
-        <Tabs.Screen
-          name="favorites"
-          options={{
-            title: "Favorites",
-            headerShown: false,
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? "heart" : "heart-outline"}
-                size={size}
-                color={color}
-              />
-            ),
-          }}
-        />
+          <Tabs.Screen
+            name="favorites"
+            options={{
+              title: "Favorites",
+              headerShown: false,
+              tabBarIcon: ({ color, size, focused }) => (
+                <Ionicons name={focused ? "heart" : "heart-outline"} size={size} color={color} />
+              ),
+            }}
+          />
 
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: "Profile",
-            headerShown: false,
-            tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? "person" : "person-outline"}
-                size={size}
-                color={color}
-              />
-            ),
-          }}
-        />
-      </Tabs>
-    </View>
+          <Tabs.Screen
+            name="profile"
+            options={{
+              title: "Profile",
+              headerShown: false,
+              tabBarIcon: ({ color, size, focused }) => (
+                <Ionicons name={focused ? "person" : "person-outline"} size={size} color={color} />
+              ),
+            }}
+          />
+        </Tabs>
+      </View>
+    </TabBarVisibilityProvider>
   );
 }
 

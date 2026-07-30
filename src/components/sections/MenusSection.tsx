@@ -61,6 +61,7 @@ export default function MenuSection({
         data={loading ? (Array.from({ length: SKELETON_COUNT }) as any[]) : menus}
         numColumns={2}
         scrollEnabled={false}
+        
         keyExtractor={(item, index) =>
           loading ? `skeleton-${index}` : (item as Menu).id.toString()
         }

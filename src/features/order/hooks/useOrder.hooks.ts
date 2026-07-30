@@ -60,6 +60,18 @@ export const usePartnerOrders = (partnerId: string) => {
   });
 };
 
+export const useOrderHistory = (userId: string) => {
+  // Backend returns { orders: [...] } wrapped in ApiResponse
+  return useQuery<ApiResponse<UserOrderQueryOrder[]>, Error>({
+    queryKey: orderKeys.user(userId),
+    queryFn: () => orderApi.getUserOrders<UserOrderQueryOrder[]>(userId),
+    enabled: !!userId,
+     staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnReconnect: true,
+  });
+};
+
 // =========================
 // Mutations
 // =========================

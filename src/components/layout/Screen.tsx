@@ -6,6 +6,7 @@ import { theme } from "@/themes";
 import {
   KeyboardAwareScrollView,
 } from "react-native-keyboard-controller";
+import { useTabBarVisibility } from "@/context/TabBarVisibilityContext";
 
 type ScreenProps = {
   children: ReactNode;
@@ -16,8 +17,10 @@ type ScreenProps = {
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   scrollProps?: ScrollViewProps;
-   stickyHeaderIndices?: number[];
+  stickyHeaderIndices?: number[];
   horizontalPadding?: number | boolean;
+  /** Hide/show the tab bar based on this screen's scroll. Only applies when `scroll` is true. Default: true */
+  trackTabBarOnScroll?: boolean;
 };
 
 export default function Screen({
@@ -31,7 +34,10 @@ export default function Screen({
   stickyHeaderIndices,
   scrollProps,
   horizontalPadding,
+  trackTabBarOnScroll = true,
 }: ScreenProps) {
+  const tabBarCtx = useTabBarVisibility();
+
   // Dynamic wrapper choice 
   const Container =
   scroll && keyboard
@@ -53,13 +59,23 @@ export default function Screen({
     contentContainerStyle,
   ];
 
+  // Compose tab-bar scroll tracking with any user-provided onScroll
+  const handleScroll: ScrollViewProps["onScroll"] = (event) => {
+    if (trackTabBarOnScroll) {
+      tabBarCtx?.onScroll(event);
+    }
+    scrollProps?.onScroll?.(event);
+  };
+
   // Fallback props only injected if scrolling
  const scrollSpecificProps = scroll
   ? {
       keyboardShouldPersistTaps: "handled" as const,
       showsVerticalScrollIndicator: false,
       stickyHeaderIndices,
+      scrollEventThrottle: 16,
       ...scrollProps,
+      onScroll: handleScroll,
     }
   : {};
 
