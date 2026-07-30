@@ -39,7 +39,11 @@ export default function OfferCard({
 
   useEffect(() => {
     fade.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.ease) });
-    translate.value = withSpring(0, { friction: 8, tension: 60 });
+    translate.value = withSpring(0, {
+      damping: 18,
+      stiffness: 100,
+      mass: 1,
+    });
   }, []);
 
   const animatedStyle = useAnimatedStyle(() => ({
