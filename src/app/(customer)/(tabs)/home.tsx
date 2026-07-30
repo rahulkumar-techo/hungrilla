@@ -20,6 +20,7 @@ import {
 } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
 import { FILTERS } from "../../../../dummy/filters";
+import { useLocation } from "@/features/location/hooks/useLocation.hook";
 
 
 const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
@@ -133,6 +134,12 @@ export default function Home() {
     router.push("/offers");
   }
 
+  const { location, refreshLocation } = useLocation();
+
+  // REFRESH FIRST TIME WHENEVER OPEN APP
+  useEffect(() => {
+    refreshLocation();
+  }, []);
 
 
   // While the menus are loading for the first time, show the full-screen Home
@@ -152,9 +159,11 @@ export default function Home() {
     // must therefore be direct siblings here — no wrapping <Container>, which
     // would collapse everything into a single child and break stickiness.
     <Screen scroll stickyHeaderIndices={[3]} safeArea={["bottom", "top"]}>
+
+      {/* DISPLAY ALWAYS CURRENT LOCATION  */}
       <Header
         userName={user?.name ?? ""}
-        location="Darbhanga, Bihar"
+        location={location?.components.area.toString() ?? ""}
       />
 
       <SearchBar
