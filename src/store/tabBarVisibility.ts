@@ -5,6 +5,17 @@ import { makeMutable, withTiming, Easing } from "react-native-reanimated";
  * 
  * Replaces Zustand (`ui.store.ts`) to avoid React re-renders on every scroll frame.
  * All state updates happen directly on the UI thread for 60/120 FPS animations.
+ *
+ * DUAL-SYSTEM ARCHITECTURE:
+ * This shared value works alongside TabBarVisibilityContext (React Native Animated.Value).
+ * CustomTabBar applies BOTH:
+ *   - The outer Animated.View uses ctx.translateY (from Screen.onScroll)
+ *   - The inner Animated.View uses tabBarProgress (from useHideOnScroll / useAnimatedTabVisibility)
+ *
+ * Because tabBarProgress is a module-level mutable, it survives login/logout cycles and
+ * tab navigator remounts. If left at 1 (hidden), the tab bar stays invisible after login
+ * until the app restarts. Always reset via showTabBarImmediately() when mounting the
+ * tab navigator (see TabBarVisibilityProvider).
  */
 
 /**

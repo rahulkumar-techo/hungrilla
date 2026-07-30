@@ -47,10 +47,10 @@ useEffect(() => {
   }
 
   // 2. Auth gate redirects unauthenticated users to login.
- // if (!isAuthenticated) {
-  //   return <Redirect href="/(auth)/login" />;
-  // }
- 
+
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />;
+  }
 
   // 3. Show the location card only when permission is missing, otherwise home.
   if (!hasPermission) {

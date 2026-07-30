@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Animated, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
+import { showTabBarImmediately } from "@/store/tabBarVisibility";
 
 type TabBarVisibilityContextType = {
   translateY: Animated.Value;
@@ -24,6 +25,19 @@ export function TabBarVisibilityProvider({
   const lastOffset = useRef(0);
   const isHidden = useRef(false);
 
+  useEffect(() => {
+    showTabBarImmediately();
+  }, []);
+
+  // NOTE: There are two parallel tab-bar visibility systems in this codebase:
+  // 1. This context + Screen.onScroll → updates a React Native Animated.Value
+  // 2. tabBarProgress (Reanimated makeMutable) + useHideOnScroll → updates a UI-thread shared value
+  //
+  // System 2 is a global mutable that persists across login/logout and tab navigator
+  // remounts. If the user hid the tab bar (e.g., scrolled down on Profile) and then
+  // logged out/in, tabBarProgress stays at 1 (hidden) and the tab bar never reappears
+  // until the app restarts. Resetting it here guarantees the tab bar starts visible
+  // whenever the tab navigator mounts.
   const animateTo = (toValue: number, hidden: boolean) => {
     isHidden.current = hidden;
     Animated.timing(translateY, {
