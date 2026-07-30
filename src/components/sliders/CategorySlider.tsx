@@ -64,7 +64,9 @@ export default function CategorySlider({
 const styles = StyleSheet.create({
   content: {
     gap: theme.spacing[3],
-    // paddingVertical: theme.spacing[4],
+    paddingBottom: theme.spacing[2],
+    paddingTop: theme.spacing[0],
+
   },
   separator: {
     width: theme.spacing[3],

@@ -1,6 +1,6 @@
 import { Image as ExpoImage, Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/buttons/Button";
@@ -14,13 +14,17 @@ import SearchBar from "@/components/ui/SearchBar";
 import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
 
+import SectionHeader from "@/components/SectionHeader";
 import MenuSection from "@/components/sections/MenusSection";
+import { offers } from "@/constant/offer-data";
+import { useLocation } from "@/features/location/hooks/useLocation.hook";
 import {
   useMenus
 } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
+import OfferComponent from "@/features/offer/components/OfferCardComponent";
+import { FlashList } from "@shopify/flash-list";
 import { FILTERS } from "../../../../dummy/filters";
-import { useLocation } from "@/features/location/hooks/useLocation.hook";
 
 
 const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
@@ -139,8 +143,24 @@ export default function Home() {
   // REFRESH FIRST TIME WHENEVER OPEN APP
   useEffect(() => {
     refreshLocation();
-  }, []);
+  }, [refreshLocation]);
 
+  const listRef = useRef<any>(null);
+  const currentIndex = useRef(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      currentIndex.current =
+        (currentIndex.current + 1) % offers.length;
+
+      listRef.current?.scrollToIndex({
+        index: currentIndex.current,
+        animated: true,
+      });
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // While the menus are loading for the first time, show the full-screen Home
   // skeleton instead of a partial UI. This keeps the whole screen in a single,
@@ -225,6 +245,7 @@ export default function Home() {
         />
       </Pressable>
 
+
       {/* Sticky category slider (index 2). The background is opaque so the
           list scrolling underneath stays hidden while it's pinned. */}
       <View style={styles.categorySticky}>
@@ -235,6 +256,33 @@ export default function Home() {
           loading={isCategoriesLoading}
         />
       </View>
+
+      <View>
+        <SectionHeader
+          title="Best offers for you"
+          icon="gift"
+        />
+        <FlashList
+          ref={listRef}
+          data={offers}
+          keyExtractor={(item) => item.id}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <OfferComponent
+              title={item.title}
+              subtitle={item.subtitle}
+              couponCode={item.couponCode}
+              validTill={item.validTill}
+              accentColor={item.accentColor}
+              image={item.image}
+            />
+          )}
+          ItemSeparatorComponent={() => <View style={{ width: 5 }} />}
+          contentContainerStyle={{ marginBottom: 16 }}
+        />
+      </View>
+
 
       <MenuSection
         title={selectedCategory === "all" ? "🍽️ All" : selectedCategory}
@@ -252,7 +300,7 @@ const styles = StyleSheet.create({
     // Bleed edge-to-edge past the Screen's horizontal padding so the opaque
     // background fully covers the list scrolling underneath while pinned.
     marginHorizontal: -theme.layout.screenPadding,
-    paddingHorizontal: theme.layout.screenPadding,
+    // paddingHorizontal: theme.layout.screenPadding,
   },
   banner: {
     width: "100%",
