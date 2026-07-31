@@ -1,9 +1,16 @@
 // src/app/(tabs)/cart.tsx
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View ,Modal} from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import {
+  BottomSheetBackdrop,
+  BottomSheetBackdropProps,
+  BottomSheetModal,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
 
 import { Button } from "@/components/buttons/Button";
 import CartItemCard from "@/components/cards/CartItemCard";
@@ -19,7 +26,6 @@ import { DELIVERY_FEE } from "@/store/order.store";
 import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
 
-
 import { ScrollView } from "react-native-gesture-handler";
 
 const TAB_BAR_HEIGHT = 64;
@@ -27,7 +33,9 @@ const TAB_BAR_HEIGHT = 64;
 export default function Cart() {
   const router = useRouter();
   const { bottom: safeBottom } = useSafeAreaInsets();
-  const [showBillModal, setShowBillModal] = useState(false);
+
+  const billSheetRef = useRef<BottomSheetModal>(null);
+  const snapPoints = useMemo(() => ["45%"], []);
 
   const items = useCart((s) => s.items) ?? [];
   const updateQuantity = useCart((s) => s.updateQuantity);
@@ -40,13 +48,26 @@ export default function Cart() {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
 
+  const openSummary = useCallback(() => {
+    billSheetRef.current?.present();
+  }, []);
 
+  // const closeSummary = useCallback(() => {
+  //   billSheetRef.current?.dismiss();
+  // }, []);
 
-const openSummary = () => {
-  setShowBillModal(true);
-};
-
-
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.45}
+        pressBehavior="close"
+      />
+    ),
+    []
+  );
 
   const itemTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const total = itemTotal + DELIVERY_FEE;
@@ -87,8 +108,7 @@ const openSummary = () => {
         contentContainerStyle={{
           paddingHorizontal: theme.layout.screenPadding,
           paddingVertical: theme.spacing[4],
-          gap: 4
-          // paddingBottom: 220, // leave space for bottom action bar
+          gap: 4,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -102,12 +122,8 @@ const openSummary = () => {
             restaurantId={item.restaurantId}
             price={item.price}
             quantity={item.quantity}
-            onIncrement={() =>
-              updateQuantity(item.id, item.quantity + 1)
-            }
-            onDecrement={() =>
-              updateQuantity(item.id, item.quantity - 1)
-            }
+            onIncrement={() => updateQuantity(item.id, item.quantity + 1)}
+            onDecrement={() => updateQuantity(item.id, item.quantity - 1)}
             onRemove={() => removeItem(item.id)}
           />
         ))}
@@ -116,16 +132,9 @@ const openSummary = () => {
       {/* Bottom action bar — paddingBottom clears the floating tab bar */}
       <View style={[styles.bottom, { paddingBottom: bottomBarPadding }]}>
         {selectedAddress ? (
-          <Pressable
-            style={styles.addressRow}
-            onPress={() => setShowAddressModal(true)}
-          >
+          <Pressable style={styles.addressRow} onPress={() => setShowAddressModal(true)}>
             <View style={styles.addressCheck}>
-              <Ionicons
-                name="checkmark"
-                size={16}
-                color={theme.colors.white}
-              />
+              <Ionicons name="checkmark" size={16} color={theme.colors.white} />
             </View>
             <View style={styles.addressContent}>
               <Text style={styles.addressTitle}>
@@ -138,23 +147,10 @@ const openSummary = () => {
             <Text style={styles.changeText}>Change</Text>
           </Pressable>
         ) : (
-          <Pressable
-            style={styles.addressPrompt}
-            onPress={() => setShowAddressModal(true)}
-          >
-            <Ionicons
-              name="location-outline"
-              size={20}
-              color={theme.colors.primary[500]}
-            />
-            <Text style={styles.addressPromptText}>
-              Add a delivery address
-            </Text>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={theme.colors.text.tertiary}
-            />
+          <Pressable style={styles.addressPrompt} onPress={() => setShowAddressModal(true)}>
+            <Ionicons name="location-outline" size={20} color={theme.colors.primary[500]} />
+            <Text style={styles.addressPromptText}>Add a delivery address</Text>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.text.tertiary} />
           </Pressable>
         )}
 
@@ -162,11 +158,7 @@ const openSummary = () => {
           <Text style={styles.billLabel}>Bill Total</Text>
           <View style={styles.billRight}>
             <Text style={styles.billValue}>₹{total}</Text>
-            <Ionicons
-              name="chevron-up"
-              size={18}
-              color={theme.colors.text.secondary}
-            />
+            <Ionicons name="chevron-up" size={18} color={theme.colors.text.secondary} />
           </View>
         </Pressable>
 
@@ -177,47 +169,46 @@ const openSummary = () => {
         />
       </View>
 
-<Modal
-  visible={showBillModal}
-  animationType="slide"
-  transparent
-  onRequestClose={() => setShowBillModal(false)}
->
-  <Pressable
-    style={styles.modalOverlay}
-    onPress={() => setShowBillModal(false)}
-  >
-    <Pressable style={styles.modalContent}>
-      <Text style={styles.sheetTitle}>Bill Details</Text>
+      <BottomSheetModal
+        ref={billSheetRef}
+        index={0}
+        snapPoints={snapPoints}
+        enableDynamicSizing={false}
+        enablePanDownToClose
+        backdropComponent={renderBackdrop}
+        backgroundStyle={styles.sheetBackground}
+        handleIndicatorStyle={styles.sheetIndicator}
+      >
+        <BottomSheetView style={styles.sheetContent}>
+          <Text style={styles.sheetTitle}>Bill Details</Text>
 
-      <View style={styles.totalRow}>
-        <View style={styles.totalLine}>
-          <Text style={styles.totalLabel}>Items Selected</Text>
-          <Text style={styles.totalValue}>{totalItems}</Text>
-        </View>
+          <View style={styles.totalRow}>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Items Selected</Text>
+              <Text style={styles.totalValue}>{totalItems}</Text>
+            </View>
 
-        <View style={styles.totalLine}>
-          <Text style={styles.totalLabel}>Item Total</Text>
-          <Text style={styles.totalValue}>₹{itemTotal}</Text>
-        </View>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Item Total</Text>
+              <Text style={styles.totalValue}>₹{itemTotal}</Text>
+            </View>
 
-        <View style={styles.totalLine}>
-          <Text style={styles.totalLabel}>Delivery Fee</Text>
-          <Text style={[styles.totalValue, styles.freeDelivery]}>
-            ₹{DELIVERY_FEE}
-          </Text>
-        </View>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Delivery Fee</Text>
+              <Text style={[styles.totalValue, styles.freeDelivery]}>
+                ₹{DELIVERY_FEE}
+              </Text>
+            </View>
 
-        <View style={styles.divider} />
+            <View style={styles.divider} />
 
-        <View style={styles.totalLine}>
-          <Text style={styles.totalLabel}>Grand Total</Text>
-          <Text style={styles.totalValue}>₹{total}</Text>
-        </View>
-      </View>
-    </Pressable>
-  </Pressable>
-</Modal>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLabel}>Grand Total</Text>
+              <Text style={styles.totalValue}>₹{total}</Text>
+            </View>
+          </View>
+        </BottomSheetView>
+      </BottomSheetModal>
 
       <AddressModal
         visible={showAddressModal}
@@ -242,19 +233,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.layout.screenPadding,
   },
 
-  modalOverlay: {
-  flex: 1,
-  backgroundColor: "rgba(0,0,0,0.45)",
-  justifyContent: "flex-end",
-},
+  sheetBackground: {
+    backgroundColor: theme.colors.surface.primary,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
 
-modalContent: {
-  backgroundColor: theme.colors.surface.primary,
-  borderTopLeftRadius: 24,
-  borderTopRightRadius: 24,
-  padding: theme.spacing[5],
-  paddingBottom: 40,
-},
+  sheetIndicator: {
+    backgroundColor: theme.colors.border.medium,
+  },
+
   bottom: {
     paddingHorizontal: theme.spacing[5],
     paddingTop: theme.spacing[4],
@@ -337,6 +325,7 @@ modalContent: {
   },
   sheetContent: {
     padding: theme.spacing[5],
+    paddingBottom: theme.spacing[8],
   },
   sheetTitle: {
     fontFamily: theme.typography.family.semiBold,

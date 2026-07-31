@@ -1,142 +1,142 @@
-import React, { forwardRef, useImperativeHandle, useState, useCallback } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, ScrollView, Animated } from "react-native";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import { Image } from "expo-image";
+import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-import { theme } from "@/themes";
+import  {
+    BottomSheetBackdrop,
+    BottomSheetBackdropProps,
+    BottomSheetModal,
+    BottomSheetScrollView,
+} from "@gorhom/bottom-sheet";
+
 import { Menu } from "@/features/menus";
+import { theme } from "@/themes";
 
 type Props = {
     menu: Menu | null;
     onAddToCart?: (menu: Menu) => void;
 };
 
-/** Imperative handle exposed via ref — mirrors the subset of the
- *  @gorhom/bottom-sheet API this app actually uses, so callers don't change. */
 export interface RestaurantMenuBottomSheetRef {
     present: () => void;
     dismiss: () => void;
 }
 
 const RestaurantMenuBottomSheet = forwardRef<RestaurantMenuBottomSheetRef, Props>(
-    function RestaurantMenuBottomSheet({ menu, onAddToCart }, ref) {
-    const [visible, setVisible] = useState(false);
-    const [slideAnim] = useState(() => new Animated.Value(0)); // 0 = offscreen, 1 = fully up
+    function RestaurantMenuBottomSheet({ menu }, ref) {
+        const sheetRef = useRef<BottomSheetModal>(null);
 
-    const animateTo = useCallback(
-        (toValue: 0 | 1, onDone?: () => void) => {
-            Animated.timing(slideAnim, {
-                toValue,
-                duration: 250,
-                useNativeDriver: true,
-            }).start(onDone);
-        },
-        [slideAnim]
-    );
+        const snapPoints = useMemo(() => ["80%"], []);
 
-    const present = useCallback(() => {
-        setVisible(true);
-        // Animate in on the next tick, once the Modal has mounted its content.
-        requestAnimationFrame(() => animateTo(1));
-    }, [animateTo]);
+        const present = useCallback(() => {
+            sheetRef.current?.present();
+        }, []);
 
-    const dismiss = useCallback(() => {
-        animateTo(0, () => setVisible(false));
-    }, [animateTo]);
+        const dismiss = useCallback(() => {
+            sheetRef.current?.dismiss();
+        }, []);
 
-    useImperativeHandle(ref, () => ({ present, dismiss }), [present, dismiss]);
+        useImperativeHandle(ref, () => ({ present, dismiss }), [present, dismiss]);
 
-    const translateY = slideAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [600, 0], // slides up from below the screen
-    });
+        // Tap-outside-to-close backdrop, fades in with the sheet
+        const renderBackdrop = useCallback(
+            (props: BottomSheetBackdropProps) => (
+                <BottomSheetBackdrop
+                    {...props}
+                    disappearsOnIndex={-1}
+                    appearsOnIndex={0}
+                    opacity={0.45}
+                    pressBehavior="close"
+                />
+            ),
+            []
+        );
 
-    const backdropOpacity = slideAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, 0.45],
-    });
+        return (
+            <BottomSheetModal
+                ref={sheetRef}
+                index={0}
+                snapPoints={snapPoints}
+                enableDynamicSizing={false}
+                enablePanDownToClose
+                backdropComponent={renderBackdrop}
+                keyboardBehavior="interactive"
+                keyboardBlurBehavior="restore"
+                backgroundStyle={styles.sheetBackground}
+                handleIndicatorStyle={styles.indicator}
+            >
+                {menu && (
+                    <BottomSheetScrollView
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={styles.content}
+                    >
+                        <Image
+                            source={{ uri: menu.image }}
+                            contentFit="cover"
+                            transition={200}
+                            cachePolicy="memory-disk"
+                            style={styles.image}
+                        />
 
-    return (
-        <Modal visible={visible} transparent animationType="none" onRequestClose={dismiss} statusBarTranslucent>
-            {/* Tapping the backdrop dismisses, same as pan-down-to-close before */}
-            <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityRole="button" accessibilityLabel="Close">
-                <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: backdropOpacity }]} />
-            </Pressable>
+                        <View style={styles.header}>
+                            <View>
+                                <Text style={styles.name}>{menu.name}</Text>
+                                <Text style={styles.price}>₹{menu.price}</Text>
+                            </View>
 
-            <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
-                {/* Blocks backdrop press from firing when tapping inside the sheet itself */}
-                <Pressable onPress={(e) => e.stopPropagation()}>
-                    <View style={styles.indicator} />
+                            <View
+                                style={[
+                                    styles.vegBadge,
+                                    {
+                                        backgroundColor:
+                                            menu.vegOrNonVeg === "Veg"
+                                                ? theme.colors.success[500]
+                                                : theme.colors.danger[500],
+                                    },
+                                ]}
+                            >
+                                <Text style={styles.vegText}>{menu.vegOrNonVeg}</Text>
+                            </View>
+                        </View>
 
-                    {menu && (
-                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-                            <Image
-                                source={{ uri: menu.image }}
-                                contentFit="cover"
-                                transition={200}
-                                cachePolicy="memory-disk"
-                                style={styles.image}
+                        <View style={styles.ratingRow}>
+                            <Ionicons name="star" size={18} color="#F59E0B" />
+                            <Text style={styles.rating}>{(menu.rating ?? 0).toFixed(1)}</Text>
+                            <Text style={styles.dot}>•</Text>
+                            <Text style={styles.category}>{menu.category}</Text>
+                        </View>
+
+                        <View style={styles.section}>
+                            <Text style={styles.sectionTitle}>Description</Text>
+                            <Text style={styles.description}>{menu.description}</Text>
+                        </View>
+
+                        <View style={styles.infoCard}>
+                            <InfoRow icon="cube-outline" title="Stock" value={`${menu.stock}`} />
+                            <InfoRow
+                                icon="checkmark-circle-outline"
+                                title="Availability"
+                                value={menu.isAvailable ? "Available" : "Unavailable"}
                             />
-
-                            <View style={styles.header}>
-                                <View>
-                                    <Text style={styles.name}>{menu.name}</Text>
-                                    <Text style={styles.price}>₹{menu.price}</Text>
-                                </View>
-
-                                <View
-                                    style={[
-                                        styles.vegBadge,
-                                        {
-                                            backgroundColor:
-                                                menu.vegOrNonVeg === "Veg"
-                                                    ? theme.colors.success[500]
-                                                    : theme.colors.danger[500],
-                                        },
-                                    ]}
-                                >
-                                    <Text style={styles.vegText}>{menu.vegOrNonVeg}</Text>
-                                </View>
-                            </View>
-
-                            <View style={styles.ratingRow}>
-                                <Ionicons name="star" size={18} color="#F59E0B" />
-                                <Text style={styles.rating}>{(menu.rating ?? 0).toFixed(1)}</Text>
-                                <Text style={styles.dot}>•</Text>
-                                <Text style={styles.category}>{menu.category}</Text>
-                            </View>
-
-                            <View style={styles.section}>
-                                <Text style={styles.sectionTitle}>Description</Text>
-                                <Text style={styles.description}>{menu.description}</Text>
-                            </View>
-
-                            <View style={styles.infoCard}>
-                                <InfoRow icon="cube-outline" title="Stock" value={`${menu.stock}`} />
-                                <InfoRow
-                                    icon="checkmark-circle-outline"
-                                    title="Availability"
-                                    value={menu.isAvailable ? "Available" : "Unavailable"}
-                                />
-                                <InfoRow icon="restaurant-outline" title="Restaurant" value={menu.restaurantId} />
-                                <InfoRow
-                                    icon="calendar-outline"
-                                    title="Created"
-                                    value={new Date(menu.createdAt).toLocaleDateString()}
-                                />
-                                <InfoRow
-                                    icon="time-outline"
-                                    title="Updated"
-                                    value={new Date(menu.updatedAt).toLocaleDateString()}
-                                />
-                            </View>
-                        </ScrollView>
-                    )}
-                </Pressable>
-            </Animated.View>
-        </Modal>
-    );
-});
+                            <InfoRow icon="restaurant-outline" title="Restaurant" value={menu.restaurantId} />
+                            <InfoRow
+                                icon="calendar-outline"
+                                title="Created"
+                                value={new Date(menu.createdAt).toLocaleDateString()}
+                            />
+                            <InfoRow
+                                icon="calendar-outline"
+                                title="Update"
+                                value={new Date(menu.updatedAt).toLocaleDateString()}
+                            />
+                        </View>
+                    </BottomSheetScrollView>
+                )}
+            </BottomSheetModal>
+        );
+    }
+);
 
 export default RestaurantMenuBottomSheet;
 
@@ -159,35 +159,22 @@ function InfoRow({ icon, title, value }: RowProps) {
 }
 
 const styles = StyleSheet.create({
-    backdrop: {
-        backgroundColor: "#000",
-    },
-
-    sheet: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        maxHeight: "80%",
+    sheetBackground: {
         backgroundColor: theme.colors.background.primary,
         borderTopLeftRadius: 28,
         borderTopRightRadius: 28,
-        overflow: "hidden",
     },
 
     indicator: {
-        alignSelf: "center",
         width: 48,
         height: 5,
         borderRadius: 3,
         backgroundColor: "#D1D5DB",
-        marginTop: theme.spacing[3],
-        marginBottom: theme.spacing[2],
     },
 
     content: {
         padding: theme.spacing[4],
-        paddingBottom: 40,
+        paddingBottom: theme.spacing[8],
     },
 
     image: {

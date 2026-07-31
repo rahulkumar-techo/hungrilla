@@ -3,9 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, StyleProp,
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "@/themes";
 
-import {
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTabBarVisibility } from "@/context/TabBarVisibilityContext";
 
 type ScreenProps = {
@@ -21,6 +19,18 @@ type ScreenProps = {
   horizontalPadding?: number | boolean;
   /** Hide/show the tab bar based on this screen's scroll. Only applies when `scroll` is true. Default: true */
   trackTabBarOnScroll?: boolean;
+  /**
+   * Content rendered as a sibling of the scrollable/keyboard-avoiding tree,
+   * inside the SafeAreaView but OUTSIDE the padded container.
+   * Use this to host @gorhom/bottom-sheet's <BottomSheet>, since it:
+   *  - needs an unclipped, non-padded, non-transformed ancestor to measure/position against
+   *  - manages its own keyboard avoidance (keyboardBehavior prop) and shouldn't be
+   *    nested inside RN's <KeyboardAvoidingView>, which would fight it.
+   *
+   * If you're using <BottomSheetModal> instead, this isn't required (it portals via
+   * BottomSheetModalProvider), but it's still a safe place to put it.
+   */
+  overlay?: ReactNode;
 };
 
 export default function Screen({
@@ -35,20 +45,22 @@ export default function Screen({
   scrollProps,
   horizontalPadding,
   trackTabBarOnScroll = true,
+  overlay,
 }: ScreenProps) {
   const tabBarCtx = useTabBarVisibility();
 
-  // Dynamic wrapper choice 
+  // Dynamic wrapper choice
   const Container =
-  scroll && keyboard
-    ? KeyboardAwareScrollView
-    : scroll
-    ? ScrollView
-    : View;
+    scroll && keyboard
+      ? KeyboardAwareScrollView
+      : scroll
+      ? ScrollView
+      : View;
 
-  const padding = typeof horizontalPadding === "number"
-    ? horizontalPadding
-    : horizontalPadding === false
+  const padding =
+    typeof horizontalPadding === "number"
+      ? horizontalPadding
+      : horizontalPadding === false
       ? 0
       : theme.layout.screenPadding;
 
@@ -68,33 +80,45 @@ export default function Screen({
   };
 
   // Fallback props only injected if scrolling
- const scrollSpecificProps = scroll
-  ? {
-      keyboardShouldPersistTaps: "handled" as const,
-      showsVerticalScrollIndicator: false,
-      stickyHeaderIndices,
-      scrollEventThrottle: 16,
-      ...scrollProps,
-      onScroll: handleScroll,
-    }
-  : {};
+  const scrollSpecificProps = scroll
+    ? {
+        keyboardShouldPersistTaps: "handled" as const,
+        showsVerticalScrollIndicator: false,
+        stickyHeaderIndices,
+        scrollEventThrottle: 16,
+        ...scrollProps,
+        onScroll: handleScroll,
+      }
+    : {};
 
   const content = (
-    <Container style={!scroll ? containerStyle : undefined} contentContainerStyle={scroll ? containerStyle : undefined} {...scrollSpecificProps}>
+    <Container
+      style={!scroll ? containerStyle : undefined}
+      contentContainerStyle={scroll ? containerStyle : undefined}
+      {...scrollSpecificProps}
+    >
       {children}
     </Container>
   );
 
-  // Clean wrap with conditional KeyboardAvoidingView
+  // KeyboardAvoidingView only ever wraps the scrollable/content tree,
+  // never the overlay slot — bottom sheets manage their own keyboard behavior
+  // and shouldn't be pushed around by this.
+  const wrappedContent =
+    keyboard && !scroll ? (
+      // Note: KeyboardAwareScrollView already handles keyboard avoidance itself
+      // when scroll+keyboard are both true, so we skip double-wrapping in that case.
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {content}
+      </KeyboardAvoidingView>
+    ) : (
+      content
+    );
+
   return (
     <SafeAreaView edges={safeArea} style={[{ flex: 1, backgroundColor }, style]}>
-      {keyboard ? (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          {content}
-        </KeyboardAvoidingView>
-      ) : (
-        content
-      )}
+      {wrappedContent}
+      {overlay}
     </SafeAreaView>
   );
 }

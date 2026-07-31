@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import ReplaceCartModal from "@/features/cart/components/ReplaceCartModal";
 import CartNotification from "@/components/ui/CartNotification";
 import HungrillaSplash from "@/components/HungrillaSplash";
+import {BottomSheetModalProvider} from "@gorhom/bottom-sheet"
 
 import { theme } from "@/themes";
 
@@ -70,6 +71,8 @@ export default function RootLayout() {
         <KeyboardProvider>
             <QueryProvider>
                 <GestureHandlerRootView style={{ flex: 1 }}>
+                     <BottomSheetModalProvider>
+
                     <SafeAreaProvider>
                         <View style={{ flex: 1, backgroundColor: theme.colors.background.primary }}>
                             <StatusBar style="dark" />
@@ -94,6 +97,8 @@ export default function RootLayout() {
                             )}
                         </View>
                     </SafeAreaProvider>
+                     </BottomSheetModalProvider>
+
                 </GestureHandlerRootView>
             </QueryProvider>
         </KeyboardProvider>
