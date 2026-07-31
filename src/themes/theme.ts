@@ -90,6 +90,8 @@ export const colors = {
 
   rating: "#FFC107",
   favorite: "#EF4444",
+  veg: "#22C55E",
+  nonVeg: "#EF4444",
   white: "#FFFFFF",
   black: "#000000",
 };
@@ -243,6 +245,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: 10 },
     elevation: 10,
   },
+
+  xl: {
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 20 },
+    elevation: 20,
+  },
 };
 
 export const opacity = {
@@ -286,6 +296,7 @@ export const theme = {
   card,
   image,
   shadow,
+  shadows: shadow,
   opacity,
   animation,
   zIndex,
