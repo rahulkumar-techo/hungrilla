@@ -1,5 +1,5 @@
 import React, { memo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { GestureResponderEvent, Pressable, Share, StyleSheet, Text, Vibration, View } from "react-native";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
@@ -30,6 +30,25 @@ function RestaurantMenuCard({ item, onPress }: Props) {
     const quantity = useCart((s) => getItemCount(s, String(item.id)));
 
     const [expanded, setExpanded] = useState(false);
+
+    const shareMenu = async (e: GestureResponderEvent) => {
+        e.stopPropagation();
+        Vibration.vibrate(80);
+
+        // This formats a standard web link, but passes your custom app scheme as a direct action parameter
+        const itemUrl = `https://bnservice.online/dish/${item.id}`;
+
+        try {
+            await Share.share({
+                message: `Check out this delicious ${item.name} on Hungrilla!\n${itemUrl}`,
+                title: `Share ${item.name}`,
+            });
+        } catch (error) {
+            console.error("Failed to execute native share workflow:", error);
+        }
+    };
+
+
 
     return (
         <Pressable
@@ -102,6 +121,8 @@ function RestaurantMenuCard({ item, onPress }: Props) {
                         hitSlop={8}
                         accessibilityRole="button"
                         accessibilityLabel="Share item"
+
+                        onPress={shareMenu}
                     >
                         <Ionicons name="arrow-redo-outline" size={18} color={theme.colors.text.secondary} />
                     </Pressable>

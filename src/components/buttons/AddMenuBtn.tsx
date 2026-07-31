@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, Vibration, View } from "react-native";
 
 import { theme } from "@/themes";
 import { getItemCount, useCart } from "@/store/cart.store";
@@ -29,6 +29,7 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
     const wrapStyle = layout === "absolute" ? styles.addBtnWrap : styles.addBtnWrapInline;
 
     const handleIncrement = () => {
+         Vibration.vibrate(40);
         if (quantity === 0) {
             handleAdd({
                 id: String(item.id),
@@ -44,6 +45,8 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
     };
 
     const handleDecrement = () => {
+         Vibration.vibrate(40);
+
         if (quantity > 0) {
             updateQuantity(String(item.id), quantity - 1);
         }
