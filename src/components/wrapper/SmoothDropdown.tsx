@@ -32,7 +32,7 @@ function SmoothDropdownComponent({
 
   const progress = useSharedValue(0);
 
-  const toggleDropdown = useCallback(() => {
+const toggleDropdown = useCallback(() => {
     const next = !expanded;
 
     setExpanded(next);
@@ -41,7 +41,7 @@ function SmoothDropdownComponent({
       duration: 220,
       easing: Easing.out(Easing.cubic),
     });
-  }, [expanded]);
+  }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const arrowStyle = useAnimatedStyle(() => ({
     transform: [

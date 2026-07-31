@@ -1,7 +1,7 @@
-import { Image as ExpoImage, Image } from "expo-image";
+import { Image as ExpoImage } from "expo-image";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/buttons/Button";
 import Screen from "@/components/layout/Screen";
@@ -25,24 +25,27 @@ import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQue
 import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import { FlashList } from "@shopify/flash-list";
 import { FILTERS } from "../../../../dummy/filters";
+import OfferBannerSlider from "@/features/offer/components/OfferBannerSlider";
 
 
-const DEFAULT_CATEGORY_EMOJI: Record<string, string> = {
-  Pizza: "🍕",
-  Burger: "🍔",
-  Rolls: "🌯",
-  Beverages: "🥤",
-  Desserts: "🍰",
-  Combos: "🍱",
-  Starters: "🍟",
-  Biryani: "🍛",
-  Chinese: "🥡",
-  "South Indian": "🥞",
-  Snacks: "🍿",
-  "Main Course": "🍽️",
-  Sides: "🍗",
-  Specials: "⭐",
+// Production mapping matching vector icon target footprints exactly
+export const DEFAULT_CATEGORY_ICONS: Record<string, string> = {
+  Pizza: "pizza",                  // Pizza slice
+  Burger: "fast-food",             // Classic Burger & Drink combo icon
+  Rolls: "finger-print",           // Alternative structural wraps approximation
+  Beverages: "wine",               // Alternative clean drink glass symbol
+  Desserts: "ice-cream",           // Premium curved sundae or scoop design
+  Combos: "grid",                  // Multi-compartment bundle representation
+  Starters: "nutrition",           // Small crisp finger plate representation
+  Biryani: "restaurant",           // Main food plate crossed utensil assets
+  Chinese: "flame",                // High-heat wok cooking contextual match
+  "South Indian": "disc",          // Clean flat layout match for Dosa/Idli designs
+  Snacks: "cafe",                  // Light operational pairing matches
+  "Main Course": "briefcase",      // Substantial primary menu groupings
+  Sides: "add-circle",             // Fast add supplementary layout groupings
+  Specials: "star",                // High-visibility feature rating indicator
 };
+
 
 export default function Home() {
   const router = useRouter();
@@ -67,29 +70,39 @@ export default function Home() {
     return counts;
   }, [menus]);
 
-  const normalizedCategories = useMemo<Category[]>(() => {
-    const allCategory: Category = {
-      id: "all",
-      name: "🍽️ All",
-      image: "",
-      emoji: "🍽️",
-      count: menus.length,
-    };
+ // Enforce strict typing on the mapped list objects
+const normalizedCategories = useMemo<Category[]>(() => {
+  const allCategory: Category = {
+    id: "all",
+    name: "All",
+    image: "",
+    iconName: "restaurant", // Premium default global fallback plate icon
+    count: menus.length,
+  };
 
-    if (!categoriesApi || categoriesApi.length === 0) {
-      return [allCategory];
-    }
+  if (!categoriesApi || categoriesApi.length === 0) {
+    return [allCategory];
+  }
 
-    const mapped = categoriesApi.map((cat) => ({
-      id: cat.name,
-      name: cat.name,
-      image: cat.image || "",
-      emoji: cat.emoji || DEFAULT_CATEGORY_EMOJI[cat.name] || "🍽️",
-      count: typeof cat.count === "number" ? cat.count : categoryCounts[cat.name] || 0,
-    }));
+  return [
+    allCategory,
+    ...categoriesApi.map((cat) => {
+      // Clean emoji text prefixes dynamically if your backend parses them in strings (e.g. "🍕 Pizza" -> "Pizza")
+      const cleanedName = cat.name
+        .replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, "")
+        .trim();
 
-    return [allCategory, ...mapped];
-  }, [categoriesApi, categoryCounts, menus.length]);
+      return {
+        id: cat.name,
+        name: cat.name,
+        image: cat.image || "",
+        // Assign the corresponding ionicon directly from the dictionary, fallback to restaurant plate
+        iconName: DEFAULT_CATEGORY_ICONS[cleanedName] || "restaurant",
+        count: typeof cat.count === "number" ? cat.count : categoryCounts[cat.name] || 0,
+      };
+    })
+  ];
+}, [categoriesApi, categoryCounts, menus.length]);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -138,13 +151,13 @@ export default function Home() {
     router.push("/offers");
   }
 
-    const { location, syncIfLocationChanged } = useLocation();
+  const { location, syncIfLocationChanged } = useLocation();
 
-    useEffect(() => {
-        // 300m default threshold — bump to 1000 if you want city-level sensitivity,
-        // or lower to ~100 if you want it tighter (neighborhood-level)
-        syncIfLocationChanged(user?.currentLocation);
-    }, [syncIfLocationChanged, user?.currentLocation]);
+  useEffect(() => {
+    // 300m default threshold — bump to 1000 if you want city-level sensitivity,
+    // or lower to ~100 if you want it tighter (neighborhood-level)
+    syncIfLocationChanged(user?.currentLocation);
+  }, [syncIfLocationChanged, user?.currentLocation]);
 
   const listRef = useRef<any>(null);
   const currentIndex = useRef(0);
@@ -179,7 +192,7 @@ export default function Home() {
     // Header (0), SearchBar (1), category slider (2 = sticky), MenuSection (3)
     // must therefore be direct siblings here — no wrapping <Container>, which
     // would collapse everything into a single child and break stickiness.
-    <Screen scroll stickyHeaderIndices={[3]} safeArea={["bottom", "top"]}>
+    <Screen scroll stickyHeaderIndices={[3]} safeArea={["bottom"]} style={styles.screen}>
 
       {/* DISPLAY ALWAYS CURRENT LOCATION  */}
       <Header
@@ -236,15 +249,7 @@ export default function Home() {
       />
 
       {/* Display offers Discount Bannner Image  */}
-      <Pressable onPress={handleOffers}>
-        <Image
-          source={require("@/assets/images/offersBaner.png")}
-          contentFit="cover"
-          transition={200}
-          cachePolicy="memory-disk"
-          style={styles.banner}
-        />
-      </Pressable>
+      <OfferBannerSlider handleOffers={handleOffers} />
 
 
       {/* Sticky category slider (index 2). The background is opaque so the
@@ -296,6 +301,9 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    paddingTop: 20
+  },
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
     // Bleed edge-to-edge past the Screen's horizontal padding so the opaque

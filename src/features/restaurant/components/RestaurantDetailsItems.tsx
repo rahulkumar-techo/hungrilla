@@ -87,87 +87,93 @@ function RestaurantDetailsItemsComponent({ restaurant }: Props) {
 export default memo(RestaurantDetailsItemsComponent);
 
 const SummaryBadge = memo(
-  ({ icon, text }: { icon: any; text: string }) => (
-    <View style={styles.badge}>
-      <Ionicons
-        name={icon}
-        size={14}
-        color={theme.colors.text.secondary}
-      />
-      <Text numberOfLines={1} style={styles.badgeText}>
-        {text}
-      </Text>
-    </View>
-  )
+  function SummaryBadge({ icon, text }: { icon: any; text: string }) {
+    return (
+      <View style={styles.badge}>
+        <Ionicons
+          name={icon}
+          size={14}
+          color={theme.colors.text.secondary}
+        />
+        <Text numberOfLines={1} style={styles.badgeText}>
+          {text}
+        </Text>
+      </View>
+    );
+  }
 );
 
-const StatusBadge = memo(({ open }: { open: boolean }) => (
-  <View
-    style={[
-      styles.badge,
-      open && { backgroundColor: theme.colors.success[50] },
-    ]}
-  >
+const StatusBadge = memo(function StatusBadge({ open }: { open: boolean }) {
+  return (
     <View
       style={[
-        styles.dot,
-        {
-          backgroundColor: open
-            ? theme.colors.success[500]
-            : theme.colors.danger[500],
-        },
-      ]}
-    />
-    <Text
-      style={[
-        styles.badgeText,
-        open && { color: theme.colors.success[600] },
+        styles.badge,
+        open && { backgroundColor: theme.colors.success[50] },
       ]}
     >
-      {open ? "Open" : "Closed"}
-    </Text>
-  </View>
-));
+      <View
+        style={[
+          styles.dot,
+          {
+            backgroundColor: open
+              ? theme.colors.success[500]
+              : theme.colors.danger[500],
+          },
+        ]}
+      />
+      <Text
+        style={[
+          styles.badgeText,
+          open && { color: theme.colors.success[600] },
+        ]}
+      >
+        {open ? "Open" : "Closed"}
+      </Text>
+    </View>
+  );
+});
 
 const DetailRow = memo(
-  ({ item, last }: any) => (
-    <View
-      style={[
-        styles.row,
-        !last && styles.border,
-      ]}
-    >
-      <View style={styles.iconBox}>
-        <Ionicons
-          name={item.icon}
-          size={18}
-          color={
-            item.status
-              ? theme.colors.success[500]
-              : theme.colors.text.secondary
-          }
-        />
-      </View>
+  function DetailRow({ item, last }: any) {
+    return (
+      <View
+        style={[
+          styles.row,
+          !last && styles.border,
+        ]}
+      >
+        <View style={styles.iconBox}>
+          <Ionicons
+            name={item.icon}
+            size={18}
+            color={
+              item.status
+                ? theme.colors.success[500]
+                : theme.colors.text.secondary
+            }
+          />
+        </View>
 
-      <View style={{ flex: 1 }}>
-        <Text
-          numberOfLines={2}
-          style={[
-            styles.title,
-            item.status && {
-              color: theme.colors.success[600],
-            },
-          ]}
-        >
-          {item.title}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.title,
+              item.status && {
+                color: theme.colors.success[600],
+              },
+            ]}
+          >
+            {item.title}
+          </Text>
 
-        <Text style={styles.subtitle}>
-          {item.subtitle}
-        </Text>
+          <Text style={styles.subtitle}>
+            {item.subtitle}
+          </Text>
+        </View>
       </View>
-    </View>
-  )
+    );
+  }
 );
 
 const styles = StyleSheet.create({

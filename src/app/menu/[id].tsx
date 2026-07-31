@@ -6,12 +6,10 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import Screen from "@/components/layout/Screen";
 import MenuDetailsSkeleton from "@/components/skeleton/MenuDetailsSkeleton";
 import AddMenuBtn from "@/components/buttons/AddMenuBtn";
-import { useAddToCart } from "@/features/cart/hooks/useAddToCart";
 import { useMenu } from "@/features/menus";
 import RestaurantDetailsItems from "@/features/restaurant/components/RestaurantDetailsItems";
 import RestaurantMenusSection from "@/features/restaurant/components/RestaurantMenusSection";
 import { useRestaurantDetails, useRestaurantMenus } from "@/features/restaurant/hook/useRestaurantQuery";
-import { getItemCount, useCart } from "@/store/cart.store";
 import { theme } from "@/themes";
 
 export default function MenuDetailsScreen() {
@@ -26,13 +24,8 @@ export default function MenuDetailsScreen() {
 
   const restaurantId = menu?.restaurantId ?? null;
 
-  // Cart actions and the live quantity of this item already in the cart.
-  const updateQuantity = useCart((s) => s.updateQuantity);
-  const inCart = useCart((s) => (menu ? getItemCount(s, String(menu.id)) : 0));
-
   const { data: rest_details } = useRestaurantDetails(restaurantId);
   const { data: rest_menus, isLoading: isLoadingRestaurantMenus } = useRestaurantMenus(restaurantId);
-  const { handleAdd } = useAddToCart();
 
   // console.log(JSON.stringify(rest_menus,null,2))
 
@@ -55,29 +48,6 @@ export default function MenuDetailsScreen() {
       </Screen>
     );
   }
-
-  // Stepper controls that operate directly on the cart.
-  const increment = () => {
-    if (inCart === 0) {
-      handleAdd({
-        id: String(menu.id),
-        name: menu.name,
-        price: menu.price,
-        image: menu.image,
-        restaurantId: menu.restaurantId,
-        restaurantName: menu.restaurantId || "Restaurant",
-      });
-    } else {
-      updateQuantity(String(menu.id), inCart + 1);
-    }
-  };
-
-  // `updateQuantity` removes the item automatically when quantity reaches 0.
-  const decrement = () => {
-    if (inCart > 0) {
-      updateQuantity(String(menu.id), inCart - 1);
-    }
-  };
 
   return (
     <Screen safeArea={["bottom"]} style={{ marginTop: 0 }} horizontalPadding={false}>
