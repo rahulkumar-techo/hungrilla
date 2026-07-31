@@ -77,6 +77,91 @@ const distanceInMeters = (a: CurrentLocation, b: CurrentLocation): number => {
 };
 
 /**
+ * Determines the GPS/backend sync intervals and accuracy based on current
+ * battery level and charging state. Extracted as a standalone function for
+ * unit testing — the class delegates to this.
+ */
+export const computeEffectiveIntervals = (
+    batteryLevel: number | null,
+    isCharging: boolean,
+    options: Required<DriverTrackingOptions>
+) => {
+    if (isCharging || batteryLevel === null) {
+        return {
+            distanceInterval: options.baseDistanceIntervalMeters,
+            timeInterval: options.baseTimeIntervalMs,
+            syncDistanceThreshold: options.baseSyncDistanceThresholdMeters,
+            syncIntervalMs: options.baseSyncIntervalMs,
+            accuracy: Location.Accuracy.Highest,
+            throttled: false,
+        };
+    }
+
+    if (batteryLevel <= options.criticalBatteryThreshold) {
+        return {
+            distanceInterval: options.baseDistanceIntervalMeters * 2.5,
+            timeInterval: options.baseTimeIntervalMs * 2.5,
+            syncDistanceThreshold: options.baseSyncDistanceThresholdMeters * 2.5,
+            syncIntervalMs: options.baseSyncIntervalMs * 2.5,
+            accuracy: Location.Accuracy.Balanced,
+            throttled: true,
+        };
+    }
+
+    if (batteryLevel <= options.lowBatteryThreshold) {
+        return {
+            distanceInterval: options.baseDistanceIntervalMeters * 1.5,
+            timeInterval: options.baseTimeIntervalMs * 1.5,
+            syncDistanceThreshold: options.baseSyncDistanceThresholdMeters * 1.5,
+            syncIntervalMs: options.baseSyncIntervalMs * 1.5,
+            accuracy: Location.Accuracy.High,
+            throttled: true,
+        };
+    }
+
+    return {
+        distanceInterval: options.baseDistanceIntervalMeters,
+        timeInterval: options.baseTimeIntervalMs,
+        syncDistanceThreshold: options.baseSyncDistanceThresholdMeters,
+        syncIntervalMs: options.baseSyncIntervalMs,
+        accuracy: Location.Accuracy.Highest,
+        throttled: false,
+    };
+};
+
+/**
+ * Evaluates whether the "Charger Reminder" prompt should fire based on a
+ * sequence of battery samples. Extracted as a standalone pure function for
+ * unit testing.
+ *
+ * Returns:
+ * - `false` when fewer than 2 samples survive the 10-min window, or when
+ *   charging (no point warning about drain while plugged in).
+ * - `null` when there is insufficient time spread (< 1 minute) — a true
+ *   no-op that leaves the previous flag value untouched.
+ * - `boolean` when the drain rate can be computed.
+ */
+export const computeShouldPromptCharge = (
+    batterySamples: { level: number; at: number }[],
+    isCharging: boolean,
+    options: Required<DriverTrackingOptions>,
+    now: number
+): boolean | null => {
+    const cutoff = now - 10 * 60 * 1000;
+    const recentSamples = batterySamples.filter((s) => s.at >= cutoff);
+
+    if (recentSamples.length < 2 || isCharging) return false;
+
+    const oldest = recentSamples[0];
+    const minutesElapsed = (now - oldest.at) / 60000;
+    if (minutesElapsed < 1) return null;
+
+    const currentLevel = recentSamples[recentSamples.length - 1].level;
+    const drainRate = (oldest.level - currentLevel) / minutesElapsed;
+    return drainRate >= options.chargerPromptDrainRatePerMin;
+};
+
+/**
  * ---------------------------------------------------------------------------
  * Root-scoped manager: lives OUTSIDE the React tree as a module-level
  * singleton. The GPS watch, battery listeners, and network checks run here,
@@ -148,72 +233,6 @@ class DriverLocationManager {
     // ---- adaptive battery throttling ----
 
     /**
-     * Decides how aggressively to ping GPS/backend right now, based on
-     * current battery level. This is the core of "Adaptive Battery
-     * Throttling" — called every time we (re)start the GPS watch, and again
-     * whenever battery level/charging state changes, so intervals adjust
-     * live without the driver having to restart tracking.
-     *
-     * Charging or unknown battery → full precision (no reason to save power).
-     * <= criticalBatteryThreshold (default 20%) → most aggressive: 2.5x
-     *   slower ticks + lower-power `Balanced` GPS accuracy.
-     * <= lowBatteryThreshold (default 50%) → moderate: 1.5x slower ticks +
-     *   `High` accuracy (still good, just not the most power-hungry mode).
-     * Otherwise → full precision (`Highest` accuracy, base intervals).
-     *
-     * Returns the concrete numbers `applyEffectiveIntervals` needs to
-     * actually (re)start `watchPositionAsync`, plus a `throttled` flag the
-     * UI can read via `isThrottled`.
-     */
-    private computeEffectiveIntervals() {
-        const { batteryLevel, isCharging } = this.state;
-        const o = this.options;
-
-        if (isCharging || batteryLevel === null) {
-            return {
-                distanceInterval: o.baseDistanceIntervalMeters,
-                timeInterval: o.baseTimeIntervalMs,
-                syncDistanceThreshold: o.baseSyncDistanceThresholdMeters,
-                syncIntervalMs: o.baseSyncIntervalMs,
-                accuracy: Location.Accuracy.Highest,
-                throttled: false,
-            };
-        }
-
-        if (batteryLevel <= o.criticalBatteryThreshold) {
-            // Aggressive power saving: fewer GPS fixes, lower accuracy.
-            return {
-                distanceInterval: o.baseDistanceIntervalMeters * 2.5,
-                timeInterval: o.baseTimeIntervalMs * 2.5,
-                syncDistanceThreshold: o.baseSyncDistanceThresholdMeters * 2.5,
-                syncIntervalMs: o.baseSyncIntervalMs * 2.5,
-                accuracy: Location.Accuracy.Balanced,
-                throttled: true,
-            };
-        }
-
-        if (batteryLevel <= o.lowBatteryThreshold) {
-            return {
-                distanceInterval: o.baseDistanceIntervalMeters * 1.5,
-                timeInterval: o.baseTimeIntervalMs * 1.5,
-                syncDistanceThreshold: o.baseSyncDistanceThresholdMeters * 1.5,
-                syncIntervalMs: o.baseSyncIntervalMs * 1.5,
-                accuracy: Location.Accuracy.High,
-                throttled: true,
-            };
-        }
-
-        return {
-            distanceInterval: o.baseDistanceIntervalMeters,
-            timeInterval: o.baseTimeIntervalMs,
-            syncDistanceThreshold: o.baseSyncDistanceThresholdMeters,
-            syncIntervalMs: o.baseSyncIntervalMs,
-            accuracy: Location.Accuracy.Highest,
-            throttled: false,
-        };
-    }
-
-    /**
      * (Re)starts the actual GPS watch (`Location.watchPositionAsync`) using
      * whatever intervals `computeEffectiveIntervals` currently recommends.
      *
@@ -233,7 +252,7 @@ class DriverLocationManager {
     private async applyEffectiveIntervals() {
         if (!this.state.isTracking) return;
 
-        const effective = this.computeEffectiveIntervals();
+        const effective = computeEffectiveIntervals(this.state.batteryLevel, this.state.isCharging, this.options);
         this.setState({ isThrottled: effective.throttled });
 
         this.locationSubscription?.remove();
@@ -367,17 +386,12 @@ class DriverLocationManager {
         const cutoff = now - 10 * 60 * 1000;
         this.batterySamples = this.batterySamples.filter((s) => s.at >= cutoff);
 
-        if (this.batterySamples.length < 2 || this.state.isCharging) {
-            this.setState({ shouldPromptCharge: false });
-            return;
+        const shouldPrompt = computeShouldPromptCharge(
+            this.batterySamples, this.state.isCharging, this.options, now
+        );
+        if (shouldPrompt !== null) {
+            this.setState({ shouldPromptCharge: shouldPrompt });
         }
-
-        const oldest = this.batterySamples[0];
-        const minutesElapsed = (now - oldest.at) / 60000;
-        if (minutesElapsed < 1) return;
-
-        const drainRate = (oldest.level - level) / minutesElapsed;
-        this.setState({ shouldPromptCharge: drainRate >= this.options.chargerPromptDrainRatePerMin });
     }
 
     /**
@@ -503,11 +517,36 @@ class DriverLocationManager {
             isThrottled: false,
         });
     }
+
+    /**
+     * Resets all state to initial values. Used primarily in tests to ensure
+     * a clean slate between test cases.
+     */
+    reset() {
+        this.locationSubscription?.remove();
+        this.locationSubscription = null;
+        this.stopBatteryMonitoring();
+        this.lastSyncedPoint = null;
+        this.pendingOfflinePoint = null;
+        this.batterySamples = [];
+        this.setState({
+            liveLocation: null,
+            isMoving: false,
+            isTracking: false,
+            hasPermission: false,
+            errorMsg: null,
+            batteryLevel: null,
+            isCharging: false,
+            shouldPromptCharge: false,
+            isOnline: true,
+            isThrottled: false,
+        });
+    }
 }
 
 // Single instance for the whole app — this is what makes tracking "root scoped"
 // rather than tied to whichever component happens to call the hook.
-const driverLocationManager = new DriverLocationManager();
+export const driverLocationManager = new DriverLocationManager();
 
 // ---- High-contrast, large-touch-target tokens for driver UI ---------------
 // Delivery apps are used one-handed, often in sunlight, on a phone mount.

@@ -118,7 +118,7 @@ const getCurrentCoords = async (): Promise<CurrentLocation> => {
 /**
  * Distance in meters between two coordinates (haversine formula).
  */
-const distanceInMeters = (a: CurrentLocation, b: CurrentLocation): number => {
+export const distanceInMeters = (a: CurrentLocation, b: CurrentLocation): number => {
     const R = 6371000; // Earth radius in meters
     const toRad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -139,7 +139,7 @@ const distanceInMeters = (a: CurrentLocation, b: CurrentLocation): number => {
  * Returns true if `current` differs from `stored` by more than `thresholdMeters`.
  * Use this instead of exact lat/lng equality — GPS drifts even when stationary.
  */
-const hasLocationChanged = (
+export const hasLocationChanged = (
     stored: CurrentLocation | null | undefined,
     current: CurrentLocation,
     thresholdMeters: number = 300
