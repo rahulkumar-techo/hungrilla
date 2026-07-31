@@ -80,7 +80,7 @@ export function usePayment() {
   const [card, setCard] = useState<CardDetails>(EMPTY_CARD);
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
   const [stage, setStage] = useState<Stage>("idle");
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [orderPlaced] = useState(false);
 
   // Mirrors `orderPlaced` but is readable synchronously (state updates are
   // async). We need this so the cart/address guard effect below doesn't
@@ -261,7 +261,7 @@ export function usePayment() {
         },
       });
     },
-    [createOrder, clearCart, router],
+    [createOrder, clearCart, router, orderPlaced, items.length, address],
   );
 
   /**

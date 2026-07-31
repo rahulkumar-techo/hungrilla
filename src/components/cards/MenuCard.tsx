@@ -17,7 +17,7 @@ export interface MenuCardProps {
   imageHeight?: number;
   isFavorite?: boolean;
   disabled?: boolean;
-  
+  needAddToCart?: boolean;
   onPress?: () => void;
   onFavoritePress?: () => void;
 }
@@ -68,6 +68,7 @@ function MenuCard({
   disabled = false,
   onPress,
   onFavoritePress,
+  needAddToCart=false
 }: MenuCardProps) {
   return (
     <Card noPadding disabled={disabled} onPress={onPress}>
@@ -140,17 +141,19 @@ function MenuCard({
           <Text style={styles.price}>
             ₹{menu.price}
           </Text>
-
-          <AddToCartButton
-            item={{
-              id: String(menu.id),
-              name: menu.name,
-              image: menu.image,
-              price: menu.price,
-              restaurantId:menu.restaurantId || restaurantId,
-              restaurantName,
-            }}
-          />
+          {
+            needAddToCart &&
+            <AddToCartButton
+              item={{
+                id: String(menu.id),
+                name: menu.name,
+                image: menu.image,
+                price: menu.price,
+                restaurantId: menu.restaurantId || restaurantId,
+                restaurantName,
+              }}
+            />
+          }
         </View>
       </View>
     </Card>

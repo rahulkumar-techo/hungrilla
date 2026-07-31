@@ -17,7 +17,7 @@ export default function CartBottomBar({ onPress: onPressProp }: CartBottomBarPro
     if (onPressProp) {
       onPressProp();
     } else {
-      router.push("/(tabs)/cart");
+      router.push("/(customer)/(tabs)/cart");
     }
   }, [onPressProp]);
 

@@ -45,7 +45,7 @@ export default function CartNotification() {
 
   const handleSeeCart = () => {
     dismissNotification();
-    router.push("/(tabs)/cart");
+    router.push("/(customer)/(tabs)/cart");
   };
 
   return (

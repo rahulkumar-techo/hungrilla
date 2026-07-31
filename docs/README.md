@@ -95,3 +95,27 @@ Hungrilla mobile app without access to the source code.
 
 ## Contact
 For any API questions, send the error response (status code + response body) to the backend developer.
+
+---
+```js
+const DriverScreen = () => {
+    const { liveLocation, isMoving, isTracking, startLiveTracking, stopLiveTracking } = useLocation();
+
+    useEffect(() => {
+        startLiveTracking({
+            distanceIntervalMeters: 20,   // GPS tick every ~20m
+            syncDistanceThresholdMeters: 30, // push to backend every ~30m
+            syncIntervalMs: 10000,        // or at least every 10s
+        });
+
+        return () => stopLiveTracking(); // stop when leaving the delivery screen
+    }, []);
+
+    return (
+        <View>
+            <Text>{isMoving ? "🚴 En route" : "🛑 Stopped"}</Text>
+            <Text>Speed: {liveLocation?.speed?.toFixed(1) ?? "-"} m/s</Text>
+        </View>
+    );
+};
+```

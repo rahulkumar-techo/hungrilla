@@ -8,7 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, spacing, radius, typography, icon, shadow, button } from "@/themes";
-import { useLocation } from "../hooks/useLocation.hook";
+import { useLocation } from "../hooks/Usecustomerlocation";
 import { router } from "expo-router";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -58,10 +58,10 @@ export default function LocationCard({
 
     if (fresh) {
       onCurrentLocationPress("", { lat: fresh.lat, lng: fresh.lng });
-      router.replace("/(tabs)/home");
+      router.replace("/(customer)/(tabs)/home");
     } else if (location) {
       onCurrentLocationPress("", { lat: location.lat, lng: location.lng });
-      router.replace("/(tabs)/home");
+       router.replace("/(customer)/(tabs)/home");
     } else {
     }
   };

@@ -44,7 +44,7 @@ export default function OfferCard({
       stiffness: 100,
       mass: 1,
     });
-  }, []);
+  }, [fade, translate]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: fade.value,

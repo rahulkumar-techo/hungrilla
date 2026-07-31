@@ -1,5 +1,13 @@
 import { api } from "@/apis/client";
 
+
+export interface CurrentLocation {
+  lat: number;
+  lng: number;
+  updatedAt: string; // ISO 8601 Date String
+}
+
+
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
@@ -13,6 +21,7 @@ export interface AuthUser {
   username: string;
   role: string;
   phone: string;
+  currentLocation?:CurrentLocation
 }
 
 export interface LoginRequest {

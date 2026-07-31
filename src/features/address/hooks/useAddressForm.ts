@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { type AddressLabel } from "@/features/address/types";
-import { useLocation } from "@/features/location/hooks/useLocation.hook";
+import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
 import { useUserStore } from "@/store/user.store";
 import { useAddUserAddress, useUpdateUserAddress } from "@/features/customer/hooks/useUserMutation";
 import { usersApi } from "@/apis/users.api";

@@ -8,8 +8,6 @@ import SearchBar from "@/components/ui/SearchBar";
 import { theme } from "@/themes";
 import SearchResultItem from "@/components/cards/SearchResultItem";
 
-import {useRestaurants} from "@/features/search/hooks/useSearchQuery.hook"
-
 /* ─── Types ─── */
 interface SearchResult {
   id: string;
@@ -94,12 +92,6 @@ interface Section {
 export default function Search() {
   const router = useRouter();
   const [search, setSearch] = useState("Pizz");
-  const [searchRestaurant,setSearchRestaurant] = useState(
-    {cityId:"",isOpen:false}
-  );
-
-   const {data:searchRestaurantResults,isLoading:searchingRestraurant} = useRestaurants(searchRestaurant)
-
 
   const handleProductPress = (id: string) => {
     // router.push(`/product/${id}`);

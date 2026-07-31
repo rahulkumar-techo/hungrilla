@@ -17,7 +17,7 @@ import { theme } from "@/themes";
 import SectionHeader from "@/components/SectionHeader";
 import MenuSection from "@/components/sections/MenusSection";
 import { offers } from "@/constant/offer-data";
-import { useLocation } from "@/features/location/hooks/useLocation.hook";
+import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
 import {
   useMenus
 } from "@/features/menus";
@@ -138,12 +138,13 @@ export default function Home() {
     router.push("/offers");
   }
 
-  const { location, refreshLocation } = useLocation();
+    const { location, syncIfLocationChanged } = useLocation();
 
-  // REFRESH FIRST TIME WHENEVER OPEN APP
-  useEffect(() => {
-    refreshLocation();
-  }, [refreshLocation]);
+    useEffect(() => {
+        // 300m default threshold — bump to 1000 if you want city-level sensitivity,
+        // or lower to ~100 if you want it tighter (neighborhood-level)
+        syncIfLocationChanged(user?.currentLocation);
+    }, [syncIfLocationChanged, user?.currentLocation]);
 
   const listRef = useRef<any>(null);
   const currentIndex = useRef(0);
@@ -183,7 +184,7 @@ export default function Home() {
       {/* DISPLAY ALWAYS CURRENT LOCATION  */}
       <Header
         userName={user?.name ?? ""}
-        location={location?.components.area.toString() ?? ""}
+        location={location?.components.area ?? ""}
       />
 
       <SearchBar

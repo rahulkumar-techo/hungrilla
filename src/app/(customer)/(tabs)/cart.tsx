@@ -2,7 +2,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View ,Modal} from "react-native";
+import { Pressable, StyleSheet, Text, View ,Modal} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/buttons/Button";
@@ -20,11 +20,6 @@ import { useUserStore } from "@/store/user.store";
 import { theme } from "@/themes";
 
 
-import BottomSheet, {
-  BottomSheetBackdrop,
-  BottomSheetView,
-  type BottomSheetBackdropProps,
-} from "@gorhom/bottom-sheet";
 import { ScrollView } from "react-native-gesture-handler";
 
 const TAB_BAR_HEIGHT = 64;

@@ -1,5 +1,5 @@
 import { api } from "@/apis";
-import { dummyMenus, dummyMenusResponse } from "@/dum-source";
+import { dummyMenusResponse } from "@/dum-source";
 import type { Menu } from "@/features/menus/types";
 
 export interface SearchItemsQueryParams {

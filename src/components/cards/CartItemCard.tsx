@@ -4,7 +4,6 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native
 
 import Card from "./Card";
 import { theme } from "@/themes";
-import Chip from "../ui/Chip";
 
 interface CartItemCardProps {
   image?: string;

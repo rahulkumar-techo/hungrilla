@@ -3,7 +3,7 @@ import { Redirect } from "expo-router";
 import { StyleSheet, View, ActivityIndicator } from "react-native";
 import { useUserStore } from "@/store/user.store";
 import LocationCard from "@/features/location/components/LocationCard";
-import { useLocation } from "@/features/location/hooks/useLocation.hook";
+import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
 import { theme } from "@/themes";
 
 const PRIMARY_COLOR: string = theme?.colors?.primary?.[500] ?? "#000000";

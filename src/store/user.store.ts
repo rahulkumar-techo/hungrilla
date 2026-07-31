@@ -8,12 +8,20 @@ import { queryClient } from "@/apis/query-client";
 
 export type UserRole = "customer" | "delivery" | "restaurant" | "admin";
 
+export interface CurrentLocation {
+  lat: number;
+  lng: number;
+  updatedAt: string; // ISO 8601 Date String
+}
+
+
 export interface User {
   id: string;
   name: string;
   username: string;
   role: UserRole;
   phone: string;
+  currentLocation?: CurrentLocation
 }
 
 export interface AuthTokens {
@@ -64,6 +72,7 @@ interface ApiUserResponse {
   name?: string;
   phone?: string;
   role?: string;
+  currentLocation?: CurrentLocation;
 }
 
 const VALID_ROLES: readonly UserRole[] = [
@@ -88,6 +97,7 @@ const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   name: apiUser.name ?? "",
   phone: apiUser.phone ?? "",
   role: toUserRole(apiUser.role),
+  currentLocation: apiUser.currentLocation
 });
 
 /** Returns true only for connectivity/timeout failures — not for server-returned error responses. */
