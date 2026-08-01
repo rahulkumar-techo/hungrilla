@@ -1,10 +1,12 @@
-import { ReactNode } from "react";
+import { ReactNode, useCallback, useEffect } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "@/themes";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTabBarVisibility } from "@/context/TabBarVisibilityContext";
+import { useFocusEffect } from "expo-router";
+import { setTabBarHidden } from "@/store/tabBarVisibility";
 
 type ScreenProps = {
   children: ReactNode;
@@ -49,20 +51,64 @@ export default function Screen({
 }: ScreenProps) {
   const tabBarCtx = useTabBarVisibility();
 
+  /**
+   * BUG: Tab bar stayed hidden after navigating back to a tab screen
+   * (e.g. Restaurant Detail -> back -> Home, or About -> back -> Profile).
+   *
+   * ROOT CAUSE:
+   * The tab bar's visibility was controlled by TWO independent animation
+   * systems that were never kept in sync:
+   *
+   *   1. TabBarVisibilityContext's `translateY` (React Native Animated.Value)
+   *      - driven by Screen's onScroll handler
+   *      - animates the OUTER wrapper in _layout.tsx (AnimatedTabBar)
+   *
+   *   2. `tabBarProgress` (Reanimated global shared value, module-level mutable)
+   *      - driven by useAnimatedTabVisibility / useHideOnScroll
+   *      - animates the INNER wrapper inside CustomTabBar.tsx
+   *
+   * When a screen was scrolled down, BOTH systems were set to "hidden".
+   * But when navigating back to a tab screen, only `translateY` was reset
+   * back to visible (via ctx.show() on focus) — `tabBarProgress` is a
+   * module-level global that persists across navigation/unmounts, and
+   * nothing was resetting it. So the outer wrapper said "visible" while
+   * the inner wrapper (the one actually rendering position) still said
+   * "hidden" — net result: tab bar stayed invisible.
+   *
+   * FIX:
+   * On every screen focus, reset BOTH systems, not just one:
+   *   tabBarCtx?.show?.();     // resets translateY (System 1)
+   *   setTabBarHidden(false);  // resets tabBarProgress (System 2)
+   *
+   * LONGER TERM:
+   * Having two parallel visibility systems for the same UI element is a
+   * recurring footgun — any future "hide tab bar" logic that only wires
+   * up one system will reintroduce this bug. Should be consolidated into
+   * a single Reanimated-driven system (tabBarProgress), with
+   * TabBarVisibilityContext reduced to just exposing onScroll.
+   */
+
+  useFocusEffect(
+    useCallback(() => {
+      tabBarCtx?.show?.();       // System 1: translateY (outer wrapper)
+      setTabBarHidden(false);    // System 2: tabBarProgress (inner wrapper)
+    }, [tabBarCtx])
+  );
+
   // Dynamic wrapper choice
   const Container =
     scroll && keyboard
       ? KeyboardAwareScrollView
       : scroll
-      ? ScrollView
-      : View;
+        ? ScrollView
+        : View;
 
   const padding =
     typeof horizontalPadding === "number"
       ? horizontalPadding
       : horizontalPadding === false
-      ? 0
-      : theme.layout.screenPadding;
+        ? 0
+        : theme.layout.screenPadding;
 
   // Unify default layout styles based on wrapper type
   const containerStyle: StyleProp<ViewStyle> = [
@@ -82,13 +128,13 @@ export default function Screen({
   // Fallback props only injected if scrolling
   const scrollSpecificProps = scroll
     ? {
-        keyboardShouldPersistTaps: "handled" as const,
-        showsVerticalScrollIndicator: false,
-        stickyHeaderIndices,
-        scrollEventThrottle: 16,
-        ...scrollProps,
-        onScroll: handleScroll,
-      }
+      keyboardShouldPersistTaps: "handled" as const,
+      showsVerticalScrollIndicator: false,
+      stickyHeaderIndices,
+      scrollEventThrottle: 16,
+      ...scrollProps,
+      onScroll: handleScroll,
+    }
     : {};
 
   const content = (
