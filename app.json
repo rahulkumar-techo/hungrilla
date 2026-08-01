@@ -59,7 +59,6 @@
         "expo-notifications",
         {
           "icon": "./assets/expo-icons/notification-icon.png",
-          "color": "#FF6B00",
           "defaultChannel": "default",
           "enableBackgroundRemoteNotifications": true
         }
@@ -79,7 +78,8 @@
           "launchMode": "most-recent"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

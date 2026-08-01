@@ -24,6 +24,7 @@
     "axios": "^1.18.1",
     "expo": "~57.0.9",
     "expo-application": "~57.0.2",
+    "expo-asset": "~57.0.8",
     "expo-audio": "~57.0.3",
     "expo-battery": "~57.0.1",
     "expo-clipboard": "~57.0.1",

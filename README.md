@@ -356,4 +356,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
 });
+
+IconKitchen
+App Icon Generator
 -->

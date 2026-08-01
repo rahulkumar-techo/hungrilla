@@ -18,6 +18,11 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
 import { theme } from "@/themes";
 import soundService from "@/services/sound.service";
 
+
+import { usePushNotifications } from '@/features/notification/hooks/usePushNotifications';
+import { useNotificationListener } from '@/features/notification/hooks/useNotificationListener';
+import { useNotificationNavigation } from '@/features/notification/hooks/useNotificationNavigation';
+
 // Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
 
@@ -74,7 +79,17 @@ export default function RootLayout() {
         }
     }, []);
 
+    // Requests notification permission, registers the Expo push token,
+    // and sends it to the backend after the user is authenticated.
+    usePushNotifications();
 
+    // // Listens for incoming notifications while the app is running
+    // // (foreground/background handling, sounds, etc.).
+    useNotificationListener();
+
+    // // Handles notification tap events and deep-links users
+    // // to the appropriate screen.
+    useNotificationNavigation();
 
     // Router/providers only need appReady to be true to mount safely, but we keep
     // rendering `null` here (matching native splash bg) until that happens so

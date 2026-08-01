@@ -91,11 +91,15 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
 
     const [particles, setParticles] = useState<ConfettiParticle[]>([]);
     const prevCount = useRef(count);
+    const isVisible = count > 0;
 
     // Fade the whole FAB in the first time an item lands in the cart.
     useEffect(() => {
-      containerOpacity.value = withTiming(count > 0 ? 1 : 0, { duration: 220 });
-    }, [count > 0]);
+      containerOpacity.value = withTiming(isVisible ? 1 : 0, { duration: 220 });
+      // Reanimated shared values are stable; including them as React deps
+      // triggers false immutability errors when assigning `.value`.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isVisible]);
 
     const playLandingFeedback = useCallback(() => {
       bump.value = withSequence(
@@ -111,6 +115,7 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
       ringOpacity.value = 0.55;
       ringScale.value = withTiming(2.1, { duration: 480, easing: Easing.out(Easing.quad) });
       ringOpacity.value = withTiming(0, { duration: 480, easing: Easing.out(Easing.quad) });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // --- confetti burst, fired from the cart's own current position ---
@@ -150,6 +155,8 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
       });
 
       playLandingFeedback();
+      // Reanimated `.value` reads intentionally sample the current UI-thread position.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [playLandingFeedback]);
 
     // This is the actual fix: fire the burst directly off the count diff,
@@ -228,7 +235,7 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
         {/* The draggable cart FAB */}
         <GestureDetector gesture={pan}>
           <ReanimatedView.View style={[styles.fab, cartStyle]}>
-            <Ionicons name="cart" size={26} color={theme.colors.white} />
+            <Ionicons name="cart" size={26} color={theme.colors.white} onPress={onPress} />
             {count > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{count > 99 ? "99+" : count}</Text>

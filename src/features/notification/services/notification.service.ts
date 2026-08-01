@@ -1,4 +1,4 @@
-import {api} from '@/apis/client';
+import { api } from '@/apis/client';
 
 // This service communicates with your backend while using expo.service.ts to obtain the Expo push token.
 //  It does not contain any UI logic.
@@ -7,16 +7,14 @@ import {api} from '@/apis/client';
 // so it works for the Customer, Restaurant, 
 // and Delivery apps without modification.
 
-import { expoNotificationService } from './expo.service';
 import {
   AppNotification,
   NotificationPreferences,
 } from './notification.types';
 
 class NotificationService {
-  async registerDevice() {
-    const token = await expoNotificationService.initialize();
-
+  async registerDevice(token: string) {
+    console.log("Register Token", token)
     if (!token) return null;
 
     // await api.post('/notifications/register-device', {
@@ -103,4 +101,4 @@ DELETE /notifications
 
 GET    /notifications/preferences
 PUT    /notifications/preferences
-*/ 
+*/
