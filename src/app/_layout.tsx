@@ -12,11 +12,11 @@ import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import ReplaceCartModal from "@/features/cart/components/ReplaceCartModal";
-import CartNotification from "@/components/ui/CartNotification";
 import HungrillaSplash from "@/components/HungrillaSplash";
-import {BottomSheetModalProvider} from "@gorhom/bottom-sheet"
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
 
 import { theme } from "@/themes";
+import soundService from "@/services/sound.service";
 
 // Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
@@ -33,7 +33,7 @@ export default function RootLayout() {
     const isHydrated = useUserStore((state) => state.isHydrated);
 
     useEffect(() => {
-        console.time("App Bootstrap");
+        // restores auth/session from storage before first render
         useUserStore.getState().hydrateSession();
 
         SystemUI.setBackgroundColorAsync(theme.colors.background.primary).catch((e) =>
@@ -42,15 +42,29 @@ export default function RootLayout() {
     }, []);
 
     useEffect(() => {
+        // Bootstrap is "done" once both fonts and session hydration have resolved —
+        // whichever finishes last is what actually gates first paint.
         if ((loaded || !!error) && isHydrated) {
             console.timeEnd("App Bootstrap");
         }
     }, [loaded, error, isHydrated]);
 
+    useEffect(() => {
+        // Kick off sound preloading in parallel with fonts/session hydration
+        // (this effect runs on first mount regardless of `appReady`, since it's
+        // above the early `return null` below). By the time the splash animation
+        // finishes, sounds are already loaded — so the first tap doesn't lag.
+        soundService.load().catch((e) => console.warn("SoundService load failed:", e));
+    }, []);
+
+
+
+
     const fontsReady = loaded || !!error;
     // This now doubles as the signal the splash's exit animation waits on —
     // it no longer guesses with a fixed timer.
     const appReady = fontsReady && isHydrated;
+
 
     const dismissNativeSplash = useCallback(async () => {
         try {
@@ -59,6 +73,8 @@ export default function RootLayout() {
             console.warn(e);
         }
     }, []);
+
+
 
     // Router/providers only need appReady to be true to mount safely, but we keep
     // rendering `null` here (matching native splash bg) until that happens so
@@ -71,33 +87,35 @@ export default function RootLayout() {
         <KeyboardProvider>
             <QueryProvider>
                 <GestureHandlerRootView style={{ flex: 1 }}>
-                     <BottomSheetModalProvider>
+                    <BottomSheetModalProvider>
 
-                    <SafeAreaProvider>
-                        <View style={{ flex: 1, backgroundColor: theme.colors.background.primary }}>
-                            <StatusBar style="dark" />
-                            <Stack
-                                screenOptions={{
-                                    animation: "fade",
-                                    headerShown: false,
-                                    contentStyle: { backgroundColor: theme.colors.background.primary },
-                                }}
-                            />
-                            <ReplaceCartModal />
-                            <CartNotification />
-
-                            {!customAnimDone && (
-                                <View style={StyleSheet.absoluteFill}>
-                                    <HungrillaSplash
-                                        isAppReady={appReady}
-                                        onReadyToDisplay={dismissNativeSplash}
-                                        onAnimationComplete={() => setCustomAnimDone(true)}
-                                    />
-                                </View>
-                            )}
-                        </View>
-                    </SafeAreaProvider>
-                     </BottomSheetModalProvider>
+                        <SafeAreaProvider>
+                            <View style={{ flex: 1, backgroundColor: theme.colors.background.primary }}>
+                                <StatusBar style="dark" />
+                                <Stack
+                                    screenOptions={{
+                                        // Remove in future and manage seprate to fell different animations in each screen 
+                                        animation: "slide_from_right",   // more GPU-friendly than "fade" on Android
+                                        animationDuration: 220,
+                                        freezeOnBlur: true,              // stops off-screen screens re-rendering mid-transition
+                                        headerShown: false,
+                                        contentStyle: { backgroundColor: theme.colors.background.primary },
+                                    }}
+                                />
+                                {/* replace Item if rest_id not matched */}
+                                <ReplaceCartModal />
+                                {!customAnimDone && (
+                                    <View style={StyleSheet.absoluteFill}>
+                                        <HungrillaSplash
+                                            isAppReady={appReady}
+                                            onReadyToDisplay={dismissNativeSplash}
+                                            onAnimationComplete={() => setCustomAnimDone(true)}
+                                        />
+                                    </View>
+                                )}
+                            </View>
+                        </SafeAreaProvider>
+                    </BottomSheetModalProvider>
 
                 </GestureHandlerRootView>
             </QueryProvider>

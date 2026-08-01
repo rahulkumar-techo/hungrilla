@@ -747,3 +747,75 @@ placed ──► confirmed ──► preparing ──► out_for_delivery ──
 
 ---
 *Documentation updated as of July 31, 2026 for Hungrilla Delivery System.*
+
+---
+---
+
+# Hungrilla — Delivery Role API Access Reference
+
+Endpoints and events accessible to the **`delivery`** role only.
+
+---
+
+## Delivery Zone APIs
+
+None — all zone management endpoints are `admin`-only or public.
+
+---
+
+## Delivery Order & Dispatch Lifecycle APIs
+
+| Endpoint | Method | Access Condition |
+|---|---|---|
+| `/api/orders/partner/:partnerId` | GET | `delivery` matching `partnerId` |
+| `/api/orders/:id/accept-broadcast` | POST | `delivery` only |
+| `/api/orders/:id/assign` | PATCH | `delivery` for self-assignment |
+| `/api/orders/:id/unassign` | PATCH | `delivery` for unassigning self |
+| `/api/orders/:id/status` | PATCH | `delivery` for assigned orders |
+| `/api/orders/:id/payment` | PATCH | `delivery` for assigned orders |
+| `/api/orders/:id/location` | PATCH | `delivery` for assigned orders |
+| `/api/orders/:id/tracking-route` | GET | `delivery` (also admin/customer owner) |
+
+---
+
+## OTP Verification & Delivery Completion APIs
+
+| Endpoint | Method | Access Condition |
+|---|---|---|
+| `/api/orders/:id/delivery-verification/request` | POST | `delivery` for assigned orders |
+| `/api/orders/:id/delivery-verification/verify-only` | POST | `delivery` for assigned orders |
+| `/api/orders/:id/delivery-verification/confirm` | POST | `delivery` for assigned orders |
+
+---
+
+## Delivery Partner Account & Profile APIs
+
+| Endpoint | Method | Access Condition |
+|---|---|---|
+| `/api/auth/login` | POST | Public (login with `expectedRole: "delivery"`) |
+| `/api/auth/signup` | POST | Public (register with `role: "delivery"`) |
+| `/api/users/:id/online-status` | PATCH | self matching `:id` |
+| `/api/users/:id/location` | PATCH | self matching `:id` |
+| `/api/users/:id/profile` | PATCH | self matching `:id` |
+
+---
+
+## Real-time WebSockets (Socket.IO)
+
+| Event | Direction | Role |
+|---|---|---|
+| `delivery:location` | Client → Server | `delivery` |
+| `rider:broadcast` | Server → Client | Room `role:delivery` |
+| `rider:expired` | Server → Client | Rooms `role:delivery`, `role:admin` |
+| `rider:assigned` | Server → Client | Rooms `role:delivery`, `role:admin` |
+| `order:updated` | Server → Client | Rooms include `role:delivery` |
+
+
+# Hungrilla — Delivery Notification Events
+
+| Trigger | Event | How Rider Gets It |
+|---|---|---|
+| New order ready | `rider:broadcast` | Listens on socket, room `role:delivery` |
+| Broadcast timed out | `rider:expired` | Same room |
+| Another rider claimed it | `rider:assigned` | Same room |
+| Order state changes | `order:updated` | Room `role:delivery` (+ others) |

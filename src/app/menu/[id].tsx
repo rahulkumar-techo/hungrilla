@@ -11,6 +11,9 @@ import RestaurantDetailsItems from "@/features/restaurant/components/RestaurantD
 import RestaurantMenusSection from "@/features/restaurant/components/RestaurantMenusSection";
 import { useRestaurantDetails, useRestaurantMenus } from "@/features/restaurant/hook/useRestaurantQuery";
 import { theme } from "@/themes";
+import { useRef } from "react";
+import CartAnimation, { CartAnimationRef } from "@/components/ui/CartAnimation";
+import { useCart } from "@/store/cart.store";
 
 export default function MenuDetailsScreen() {
   const router = useRouter();
@@ -26,6 +29,11 @@ export default function MenuDetailsScreen() {
 
   const { data: rest_details } = useRestaurantDetails(restaurantId);
   const { data: rest_menus, isLoading: isLoadingRestaurantMenus } = useRestaurantMenus(restaurantId);
+
+  const cartRef = useRef<CartAnimationRef>(null);
+  const items = useCart((s) => s.items) ?? [];
+  const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
+
 
   // console.log(JSON.stringify(rest_menus,null,2))
 
@@ -48,9 +56,15 @@ export default function MenuDetailsScreen() {
       </Screen>
     );
   }
+  
 
   return (
     <Screen safeArea={["bottom"]} style={{ marginTop: 0 }} horizontalPadding={false}>
+      <CartAnimation
+        ref={cartRef}
+        count={totalQty}
+        onPress={() => router.push("/(customer)/(tabs)/cart")}
+      />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Hero image with overlaid back button and veg/non-veg badge */}
         <View style={styles.imageContainer}>

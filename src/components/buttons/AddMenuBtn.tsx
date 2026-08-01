@@ -6,6 +6,7 @@ import { theme } from "@/themes";
 import { getItemCount, useCart } from "@/store/cart.store";
 import { useAddToCart } from "@/features/cart/hooks/useAddToCart";
 import { Menu } from "@/features/menus";
+import soundService from "@/services/sound.service";
 
 interface AddMenuBtnProps {
     item: Menu;
@@ -29,7 +30,8 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
     const wrapStyle = layout === "absolute" ? styles.addBtnWrap : styles.addBtnWrapInline;
 
     const handleIncrement = () => {
-         Vibration.vibrate(40);
+        Vibration.vibrate(40);
+        soundService.playClick()
         if (quantity === 0) {
             handleAdd({
                 id: String(item.id),
@@ -45,7 +47,7 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
     };
 
     const handleDecrement = () => {
-         Vibration.vibrate(40);
+        Vibration.vibrate(40);
 
         if (quantity > 0) {
             updateQuantity(String(item.id), quantity - 1);

@@ -5,6 +5,7 @@ import { Tabs } from "expo-router";
 import { useAnimatedTabVisibility } from "@/hooks/useAnimatedTabVisibility";
 import { TabBarButton } from "./TabBarButton";
 import { useCart } from "@/store/cart.store";
+import { theme } from "@/themes";
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
@@ -29,10 +30,10 @@ export interface CustomTabBarProps extends TabBarProps {
  */
 export function CustomTabBar(props: CustomTabBarProps) {
   const { state, descriptors, navigation, fullTabHeight, bottom } = props;
-  
+
   // Reanimated style derived from global tabBarProgress shared value
   const animatedTabStyle = useAnimatedTabVisibility(fullTabHeight);
-  
+
   // Cart item count for badge rendering
   const totalItems = useCart((s) => s.items.length);
 
@@ -71,21 +72,27 @@ export function CustomTabBar(props: CustomTabBarProps) {
   );
 }
 
+
+
 const styles = StyleSheet.create({
   overflowContainer: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    zIndex: 10, // Lower zIndex so modals and bottom sheets (zIndex > 1000) render cleanly on top when active
+    zIndex: 10,
     overflow: "hidden",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
   animatedWrapper: {
     width: "100%",
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.background.primary,
     borderTopWidth: 1,
     borderTopColor: "#F3F4F6",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     elevation: 12,
     shadowColor: "#000",
     shadowOpacity: 0.08,
