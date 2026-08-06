@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -41,7 +41,13 @@ export type DownloadResult =
   | { status: 'shared'; uri: string }
   | { status: 'cancelled' };
 
+// Define literal types for specific running operations
+export type InvoiceActionType = 'download' | 'share' | 'print' | null;
+
 export function useInvoiceGenerator() {
+  // Fix: Track the literal name of the running operation instead of a global boolean flag
+  const [activeAction, setActiveAction] = useState<InvoiceActionType>(null);
+
   /**
    * Generates a clean PDF invoice using a strict sanitized filename 
    * to guarantee shared files open without corruption.
@@ -82,20 +88,27 @@ export function useInvoiceGenerator() {
    */
   const share = useCallback(
     async (invoice: Invoice) => {
-      const uri = await generate(invoice);
-      const available = await Sharing.isAvailableAsync();
+      // Set operational state to identify sharing is currently active
+      setActiveAction('share');
+      try {
+        const uri = await generate(invoice);
+        const available = await Sharing.isAvailableAsync();
 
-      if (!available) {
-        throw new Error('Sharing is not available on this device.');
+        if (!available) {
+          throw new Error('Sharing is not available on this device.');
+        }
+
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: `Invoice ${invoice.orderNumber}`,
+          UTI: 'com.adobe.pdf',
+        });
+
+        return uri;
+      } finally {
+        // Clear operational state when code resolves or falls into error block
+        setActiveAction(null);
       }
-
-      await Sharing.shareAsync(uri, {
-        mimeType: 'application/pdf',
-        dialogTitle: `Invoice ${invoice.orderNumber}`,
-        UTI: 'com.adobe.pdf',
-      });
-
-      return uri;
     },
     [generate],
   );
@@ -104,9 +117,16 @@ export function useInvoiceGenerator() {
    * Opens the system print dialog for the invoice.
    */
   const print = useCallback(async (invoice: Invoice) => {
-    await Print.printAsync({
-      html: generateInvoiceHtml(invoice),
-    });
+    // Set operational state to identify printing is currently active
+    setActiveAction('print');
+    try {
+      await Print.printAsync({
+        html: generateInvoiceHtml(invoice),
+      });
+    } finally {
+      // Clear operational state upon finish
+      setActiveAction(null);
+    }
   }, []);
 
   /**
@@ -114,50 +134,57 @@ export function useInvoiceGenerator() {
    */
   const download = useCallback(
     async (invoice: Invoice): Promise<DownloadResult> => {
-      const uri = await generate(invoice);
+      // Set operational state to identify saving/downloading is active
+      setActiveAction('download');
+      try {
+        const uri = await generate(invoice);
 
-      if (Platform.OS === 'android') {
-        if (!StorageAccessFramework) {
-          throw new Error('Storage Access Framework sub-namespace is unavailable.');
+        if (Platform.OS === 'android') {
+          if (!StorageAccessFramework) {
+            throw new Error('Storage Access Framework sub-namespace is unavailable.');
+          }
+
+          const permissions = await StorageAccessFramework.requestDirectoryPermissionsAsync();
+
+          if (!permissions.granted) {
+            return { status: 'cancelled' };
+          }
+
+          const base64 = await FileSystem.readAsStringAsync(uri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+
+          const cleanOrderNumber = String(invoice.orderNumber).replace(/[^a-zA-Z0-9-_]/g, '');
+
+          const destUri = await StorageAccessFramework.createFileAsync(
+            permissions.directoryUri,
+            `invoice-${cleanOrderNumber}`,
+            'application/pdf',
+          );
+
+          await FileSystem.writeAsStringAsync(destUri, base64, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+
+          return { status: 'saved', uri: destUri };
         }
 
-        const permissions = await StorageAccessFramework.requestDirectoryPermissionsAsync();
-
-        if (!permissions.granted) {
-          return { status: 'cancelled' };
+        const available = await Sharing.isAvailableAsync();
+        if (!available) {
+          throw new Error('Saving is not available on this device.');
         }
 
-        const base64 = await FileSystem.readAsStringAsync(uri, {
-          encoding: FileSystem.EncodingType.Base64,
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: `Save Invoice ${invoice.orderNumber}`,
+          UTI: 'com.adobe.pdf',
         });
 
-        const cleanOrderNumber = String(invoice.orderNumber).replace(/[^a-zA-Z0-9-_]/g, '');
-
-        const destUri = await StorageAccessFramework.createFileAsync(
-          permissions.directoryUri,
-          `invoice-${cleanOrderNumber}`,
-          'application/pdf',
-        );
-
-        await FileSystem.writeAsStringAsync(destUri, base64, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-
-        return { status: 'saved', uri: destUri };
+        return { status: 'shared', uri };
+      } finally {
+        // Clear operational state upon termination
+        setActiveAction(null);
       }
-
-      const available = await Sharing.isAvailableAsync();
-      if (!available) {
-        throw new Error('Saving is not available on this device.');
-      }
-
-      await Sharing.shareAsync(uri, {
-        mimeType: 'application/pdf',
-        dialogTitle: `Save Invoice ${invoice.orderNumber}`,
-        UTI: 'com.adobe.pdf',
-      });
-
-      return { status: 'shared', uri };
     },
     [generate],
   );
@@ -167,5 +194,7 @@ export function useInvoiceGenerator() {
     share,
     print,
     download,
+    activeAction, // Export the granular state token to match specific layout buttons
+    loading: activeAction !== null, // Fallback boolean flag for backward compatibility
   };
 }

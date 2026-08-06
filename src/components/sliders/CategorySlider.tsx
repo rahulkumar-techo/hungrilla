@@ -8,8 +8,7 @@ import { theme } from "@/themes";
 export interface Category {
   id: string;
   name: string;
-  image: string;
-  iconName: string; // UPDATED: Changed from emoji to clean icon string data
+  image: string; // always a resolvable url now — no icon fallback
   count: number;
 }
 
@@ -26,19 +25,15 @@ function CategorySlider({
   onSelect,
   loading = false,
 }: CategorySliderProps) {
-  
   const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
   const skeletonKeyExtractor = useCallback((_: any, i: number) => `cat-skeleton-${i}`, []);
   const itemKeyExtractor = useCallback((item: Category) => item.id, []);
   const renderSkeletonItem = useCallback(() => <CategoryChipSkeleton />, []);
 
-  // Optimized component renderer referencing pre-calculated icon names directly
   const renderCategoryItem = useCallback(({ item }: { item: Category }) => (
     <CategoryChip
       name={item.name}
       image={item.image}
-      iconName={item.iconName} // FIXED: Passed smoothly straight down to the chip UI
-      count={item.count}
       selected={selectedId === item.id}
       onPress={() => onSelect(item.id)}
     />
@@ -75,7 +70,7 @@ export default memo(CategorySlider);
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: theme.spacing[4], // Centers slider elements flush with your layout grid gutters
+    // paddingHorizontal: theme.spacing[4],
     paddingBottom: theme.spacing[2],
     paddingTop: theme.spacing[2],
   },

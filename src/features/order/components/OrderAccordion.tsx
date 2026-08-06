@@ -21,6 +21,7 @@ export interface OrderItemData {
   image?: string;
 }
 
+// Maps platform database raw status labels safely to native UI presentation variants
 const STATUS_LABELS: Record<string, OrderStatus> = {
   delivered: 'Delivered',
   cancelled: 'Cancelled',
@@ -35,12 +36,14 @@ const STATUS_LABELS: Record<string, OrderStatus> = {
   pending: 'Preparing',
 };
 
+// Generates structural screen string preview representations depending on card total contents
 const getOrderTitle = (items: UserOrderQueryOrder['items']): string => {
   if (!items.length) return 'Food Order';
   if (items.length === 1) return items[0].name;
   return `${items[0].name} +${items.length - 1} more`;
 };
 
+// Sanitizes platform localized timestamp sequences properly
 const formatOrderDate = (iso?: string): string => {
   if (!iso) return '';
   const date = new Date(iso);
@@ -57,7 +60,9 @@ export interface OrderAccordionProps {
   onReorder: () => void;
   onDownloadInvoice: () => void;
   onShareInvoice: () => void;
-  displayActionBtn?:boolean;
+  displayActionBtn?: boolean;
+  // Use explicit action tracking string type here matching hook contracts
+  activeAction?: 'download' | 'share' | 'print' | null; 
 }
 
 const OrderAccordion = ({
@@ -65,10 +70,12 @@ const OrderAccordion = ({
   onReorder,
   onDownloadInvoice,
   onShareInvoice,
-  displayActionBtn =true
+  activeAction = null,
+  displayActionBtn = true
 }: OrderAccordionProps) => {
   const [expanded, setExpanded] = useState(false);
 
+  // Layout presentation accordion transition trigger
   const toggleAccordion = () => {
     LayoutAnimation.configureNext(
       LayoutAnimation.Presets.easeInEaseOut,
@@ -104,15 +111,15 @@ const OrderAccordion = ({
 
           <View style={styles.divider} />
 
+          {/* Fix: Pass down activeAction string context prop to identify the running operation */}
           <OrderActions
             onReorder={onReorder}
             onDownloadInvoice={onDownloadInvoice}
             onShareInvoice={onShareInvoice}
+            activeAction={activeAction}
           />
         </View>
-      ):
-      null
-      }
+      ) : null}
     </View>
   );
 };

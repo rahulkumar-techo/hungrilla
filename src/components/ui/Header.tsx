@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: theme.colors.background.primary,
+    // backgroundColor: theme.colors.background.primary,
     borderBottomLeftRadius: theme.radius.xl ?? 24,
     borderBottomRightRadius: theme.radius.xl ?? 24,
   },

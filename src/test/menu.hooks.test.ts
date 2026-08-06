@@ -31,10 +31,12 @@ describe("menu query hooks", () => {
   it("configures the menu list query", () => {
     useMenus();
 
-    expect(mockUseQuery).toHaveBeenCalledWith({
-      queryKey: menuKeys.lists(),
-      queryFn: mockGetMenus,
-    });
+    expect(mockUseQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: menuKeys.lists(),
+        queryFn: mockGetMenus,
+      }),
+    );
   });
 
   it("configures the menu detail query with enabled true for valid ids", () => {

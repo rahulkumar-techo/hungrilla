@@ -14,12 +14,6 @@ import { useCart } from "@/store/cart.store";
 import { useUserStore } from "@/store/user.store";
 import { useOrderHistory } from "../hooks";
 
-// ─── Filters ────────────────────────────────────────────────────────────────
-// Only the two terminal states are offered — every order eventually lands on
-// Delivered or Cancelled, so these are the only statuses guaranteed to give a
-// stable, non-empty result (unlike an in-progress status like Preparing,
-// which would be empty most of the time). Default to "delivered" since
-// that's what most people opening order history are actually looking for.
 type StatusFilter = "all" | "delivered" | "cancelled";
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
@@ -30,15 +24,19 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 
 const ProfileOrderHistoryScreen = () => {
     const router = useRouter();
-    const { share, download } = useInvoiceGenerator();
+    
+    // Destructure activeAction from custom helper hook infrastructure
+    const { share, download, activeAction } = useInvoiceGenerator();
     const addItem = useCart((s) => s.addItem);
     const clearCart = useCart((s) => s.clearCart);
-
     const profile = useUserStore((s) => s.user);
 
     const { data, isLoading, isError, refetch } = useOrderHistory(profile?.id ?? "");
 
-    // Refetch the item whenever come to this Screen to get latest updates
+    // Fix 1: Track which specific row item is currently executing an operation 
+    // to prevent all list rows from displaying loaders concurrently
+    const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
+
     useFocusEffect(
         React.useCallback(() => {
             refetch();
@@ -46,8 +44,6 @@ const ProfileOrderHistoryScreen = () => {
     );
 
     const orders = useMemo(() => data?.orders ?? [], [data]);
-
-
     const [filter, setFilter] = useState<StatusFilter>("all");
 
     const filteredOrders = useMemo(() => {
@@ -58,8 +54,6 @@ const ProfileOrderHistoryScreen = () => {
         }
         return orders.filter((order) => order.orderStatus?.toLowerCase() === filter);
     }, [orders, filter]);
-
-    console.log(JSON.stringify(filteredOrders, null, 5), "GET filteredOrders")
 
     const handleReorder = useCallback(
         (orderId: string) => {
@@ -92,6 +86,8 @@ const ProfileOrderHistoryScreen = () => {
             const order = orders.find((o) => o.id === orderId);
             if (!order) return;
 
+            // Fix 2: Secure the operational target identity flag before starting file streams
+            setProcessingOrderId(orderId);
             try {
                 const result = await download(buildInvoice(order));
 
@@ -104,6 +100,9 @@ const ProfileOrderHistoryScreen = () => {
             } catch (e) {
                 console.error(e);
                 Alert.alert("Error", "Failed to download invoice");
+            } finally {
+                // Clear state markers inside the hook finally structure wrapper
+                setProcessingOrderId(null);
             }
         },
         [download, orders],
@@ -114,11 +113,16 @@ const ProfileOrderHistoryScreen = () => {
             const order = orders.find((o) => o.id === orderId);
             if (!order) return;
 
+            // Fix 3: Set tracking registration identity string token values 
+            setProcessingOrderId(orderId);
             try {
                 await share(buildInvoice(order));
             } catch (e) {
                 console.error(e);
                 Alert.alert("Error", "Failed to share invoice");
+            } finally {
+                // Safely scrub targets cleanly 
+                setProcessingOrderId(null);
             }
         },
         [share, orders],
@@ -171,26 +175,34 @@ const ProfileOrderHistoryScreen = () => {
             ) : (
                 <FlashList
                     data={filteredOrders}
-                    //   estimatedItemSize={170}
+                    // estimatedItemSize={170}
                     contentContainerStyle={styles.content}
                     keyExtractor={(item) => item.id}
-                    renderItem={({ item }) => (
-                        <OrderAccordion
-                            order={item}
-                            displayActionBtn={item.orderStatus?.toLowerCase() !== "cancelled"}
-                            onReorder={() => handleReorder(item.id)}
-                            onDownloadInvoice={() => handleDownloadInvoice(item.id)}
-                            onShareInvoice={() => handleShareInvoice(item.id)}
-                        // onTrackOrder={handleTrackOrder}
-                        />
-                    )}
+                    renderItem={({ item }) => {
+                        // Fix 4: Determine if this specific item row instance matches the runner ID
+                        const isCurrentRowProcessing = processingOrderId === item.id;
+                        
+                        return (
+                            <OrderAccordion
+                                order={item}
+                                displayActionBtn={item.orderStatus?.toLowerCase() !== "cancelled"}
+                                onReorder={() => handleReorder(item.id)}
+                                onDownloadInvoice={() => handleDownloadInvoice(item.id)}
+                                onShareInvoice={() => handleShareInvoice(item.id)}
+                                
+                                // Fix 5: Pass the isolated processing hook state to the component.
+                                // If the row matches, forward the action type ('share' | 'download'); otherwise, pass null.
+                                activeAction={isCurrentRowProcessing ? activeAction : null}
+                            />
+                        );
+                    }}
                     ListEmptyComponent={
                         <View style={styles.emptyState}>
                             <Text style={styles.emptyStateText}>
                                 {filter === "all" ? "No orders yet." : `No ${filter} orders.`}
                             </Text>
                             <Text style={styles.emptyStateText}>
-                                DISPLAY ONLY DELIVERED/CANCLED MENUS
+                                DISPLAY ONLY DELIVERED/CANCELLED MENUS
                             </Text>
                         </View>
                     }
@@ -217,41 +229,37 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         gap: theme.spacing[2],
         paddingHorizontal: theme.spacing[4],
-        paddingBottom: theme.spacing[3],
+        paddingBottom: theme.spacing[4], // Clean up trailing syntax boundary markers nicely
     },
     filterChip: {
-        paddingHorizontal: theme.spacing[4],
-        height: theme.button.height.sm,
+        paddingVertical: 6,
+        paddingHorizontal: 16,
         borderRadius: theme.radius.full,
-        borderWidth: 1,
-        borderColor: theme.colors.border.medium,
-        backgroundColor: theme.colors.surface.primary,
-        justifyContent: "center",
-        alignItems: "center",
+        backgroundColor: theme.colors.background.secondary,
     },
     filterChipActive: {
         backgroundColor: theme.colors.primary[500],
-        borderColor: theme.colors.primary[500],
     },
     filterChipPressed: {
-        opacity: theme.opacity.pressed,
+        opacity: 0.7,
     },
     filterChipText: {
-        fontSize: theme.typography.size.sm,
-        fontFamily: theme.typography.family.medium,
+        fontSize: 14,
+        fontWeight: "500",
         color: theme.colors.text.secondary,
     },
     filterChipTextActive: {
-        color: theme.colors.text.inverse,
-        fontFamily: theme.typography.family.semiBold,
+        color: theme.colors.background.primary,
     },
     emptyState: {
-        paddingTop: theme.spacing[10],
+        flex: 1,
+        justifyContent: "center",
         alignItems: "center",
+        paddingVertical: theme.spacing[10],
     },
     emptyStateText: {
-        fontSize: theme.typography.size.md,
-        fontFamily: theme.typography.family.regular,
-        color: theme.colors.text.tertiary,
+        fontSize: 14,
+        color: theme.colors.text.secondary,
+        textAlign: "center",
     },
 });

@@ -14,7 +14,7 @@ import {
 
 class NotificationService {
   async registerDevice(token: string) {
-    console.log("Register Token", token)
+    console.log("Expo Push Notitification ",JSON.stringify(token,null,2))
     if (!token) return null;
 
     // await api.post('/notifications/register-device', {

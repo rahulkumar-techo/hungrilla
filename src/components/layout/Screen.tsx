@@ -1,5 +1,5 @@
 import { ReactNode, useCallback } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from "react-native";
+import { KeyboardAvoidingView, Platform, RefreshControlProps, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "@/themes";
 
@@ -33,6 +33,9 @@ type ScreenProps = {
    * BottomSheetModalProvider), but it's still a safe place to put it.
    */
   overlay?: ReactNode;
+    // 2. Add structural support type definition for passing a Native RefreshControl element
+  refreshControl?: React.ReactElement<RefreshControlProps>; 
+
 };
 
 export default function Screen({
@@ -48,6 +51,7 @@ export default function Screen({
   horizontalPadding,
   trackTabBarOnScroll = true,
   overlay,
+  refreshControl
 }: ScreenProps) {
   const tabBarCtx = useTabBarVisibility();
 
@@ -132,6 +136,7 @@ export default function Screen({
       showsVerticalScrollIndicator: false,
       stickyHeaderIndices,
       scrollEventThrottle: 16,
+      refreshControl, // 4. Inject the control instance straight into the scrolling properties dictionary object
       ...scrollProps,
       onScroll: handleScroll,
     }

@@ -1,7 +1,16 @@
 import { Image as ExpoImage } from "expo-image";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  LayoutAnimation,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  UIManager,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/buttons/Button";
 import Screen from "@/components/layout/Screen";
@@ -18,50 +27,90 @@ import SectionHeader from "@/components/SectionHeader";
 import MenuSection from "@/components/sections/MenusSection";
 import { offers } from "@/constant/offer-data";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
-import {
-  useMenus
-} from "@/features/menus";
+import { useMenus } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
+import OfferBannerSlider from "@/features/offer/components/OfferBannerSlider";
 import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import { FlashList } from "@shopify/flash-list";
 import { FILTERS } from "../../../../dummy/filters";
-import OfferBannerSlider from "@/features/offer/components/OfferBannerSlider";
 
+// Android needs this opt-in for LayoutAnimation in Old Architecture (Paper); iOS has it enabled by default, and in New Architecture (Fabric) it is a no-op.
+if (
+  Platform.OS === "android" &&
+  !(global as any).nativeFabricUIManager &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
-// Production mapping matching vector icon target footprints exactly
-export const DEFAULT_CATEGORY_ICONS: Record<string, string> = {
-  Pizza: "pizza",                  // Pizza slice
-  Burger: "fast-food",             // Classic Burger & Drink combo icon
-  Rolls: "finger-print",           // Alternative structural wraps approximation
-  Beverages: "wine",               // Alternative clean drink glass symbol
-  Desserts: "ice-cream",           // Premium curved sundae or scoop design
-  Combos: "grid",                  // Multi-compartment bundle representation
-  Starters: "nutrition",           // Small crisp finger plate representation
-  Biryani: "restaurant",           // Main food plate crossed utensil assets
-  Chinese: "flame",                // High-heat wok cooking contextual match
-  "South Indian": "disc",          // Clean flat layout match for Dosa/Idli designs
-  Snacks: "cafe",                  // Light operational pairing matches
-  "Main Course": "briefcase",      // Substantial primary menu groupings
-  Sides: "add-circle",             // Fast add supplementary layout groupings
-  Specials: "star",                // High-visibility feature rating indicator
+// ─────────────────────────────────────────────────────────────────────────
+// Fallback category images — used only when the backend doesn't send its
+// own `cat.image`. Keyed by the *cleaned* category name (emoji/prefix
+// stripped) so lookups match what normalizedCategories produces below.
+// ─────────────────────────────────────────────────────────────────────────
+export const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
+  Pizza: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38",
+  Burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd",
+  Rolls:
+    "https://images.unsplash.com/photo-1695712641569-05eee7b37b6d?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  Beverages:
+    "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8QmV2ZXJhZ2VzfGVufDB8fDB8fHww",
+  Desserts:
+    "https://images.unsplash.com/photo-1551024601-bec78aea704b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8RGVzc2VydHN8ZW58MHx8MHx8fDA%3D",
+  Combos:
+    "https://images.unsplash.com/photo-1773620494293-e9e075dd48fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8Y29tYm8lMjBmb29kfGVufDB8MnwwfHx8MA%3D%3D",
+  Starters:
+    "https://images.unsplash.com/photo-1612204021719-fa46ad9bd805?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8U3RhcnRlcnN8ZW58MHwyfDB8fHww",
+  Biryani:
+    "https://images.unsplash.com/photo-1708782345014-db93ddd5608f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8QmlyeWFuaXxlbnwwfDJ8MHx8fDA%3D",
+  Chinese:
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Q2hpbmVzZSUyMGZvb2R8ZW58MHwyfDB8fHww",
+  SouthIndian:
+    "https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8U291dGhJbmRpYW5mb29kfGVufDB8MnwwfHx8MA%3D%3D",
+  Snacks:
+    "https://images.unsplash.com/photo-1782227035967-d285f8e4f993?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fFNuYWNrc3xlbnwwfDJ8MHx8fDA%3D",
+  MainCourse:
+    "https://images.unsplash.com/photo-1703695423547-77459814bf62?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8N3x8TWFpbkNvdXJzZSUyMGZvb2R8ZW58MHwyfDB8fHww",
+  Sides:
+    "https://images.unsplash.com/photo-1591519095398-74de8421b0c9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8U2lkZXMlMjBmb29kfGVufDB8MnwwfHx8MA%3D%3D",
+  Specials:
+    "https://images.unsplash.com/photo-1693922874336-fd3c4b0084b4?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8U3BlY2lhbHMlMjBmb29kfGVufDB8MnwwfHx8MA%3D%3D",
 };
 
+const DEFAULT_CATEGORY_FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
 export default function Home() {
   const router = useRouter();
-  // const [dumMenus, setDumMenus] = useState<MenusResponse | null>(null);
+  const insets = useSafeAreaInsets();
 
+  // ── Data ────────────────────────────────────────────────────────────
   const user = useUserStore((state) => state.user);
-  const { data: apiMenus, isLoading } = useMenus();
-  const { data: categoriesApi, isLoading: isCategoriesLoading } = useMenusCategories()
+  const { data: apiMenus, isLoading, refetch: refetchMenus } = useMenus();
+  const {
+    data: categoriesApi,
+    isLoading: isCategoriesLoading,
+    refetch: refetchCategories,
+  } = useMenusCategories();
+  const { location, syncIfLocationChanged } = useLocation();
 
-  // console.log(JSON.stringify(apiMenus, null, 2), "apiMenus");
+  const menus = apiMenus ?? [];
 
-  const menus = useMemo(
-    () => apiMenus ?? [],
-    [apiMenus]
-  );
+  // ── Pull-to-refresh ─────────────────────────────────────────────────
+  const [refreshing, setRefreshing] = useState(false);
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchMenus(), refetchCategories()]);
+    } catch (error) {
+      console.error("Pull-to-refresh data sync execution failure:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetchMenus, refetchCategories]);
+
+  // ── Category normalization ──────────────────────────────────────────
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     menus.forEach((menu) => {
@@ -70,105 +119,106 @@ export default function Home() {
     return counts;
   }, [menus]);
 
- // Enforce strict typing on the mapped list objects
-const normalizedCategories = useMemo<Category[]>(() => {
-  const allCategory: Category = {
-    id: "all",
-    name: "All",
-    image: "",
-    iconName: "restaurant", // Premium default global fallback plate icon
-    count: menus.length,
-  };
+  const normalizedCategories = useMemo<Category[]>(() => {
+    const allCategory: Category = {
+      id: "all",
+      name: "All",
+      image: DEFAULT_CATEGORY_FALLBACK_IMAGE,
+      count: menus.length,
+    };
 
-  if (!categoriesApi || categoriesApi.length === 0) {
-    return [allCategory];
-  }
+    if (!categoriesApi || categoriesApi.length === 0) {
+      return [allCategory];
+    }
 
-  return [
-    allCategory,
-    ...categoriesApi.map((cat) => {
-      // Clean emoji text prefixes dynamically if your backend parses them in strings (e.g. "🍕 Pizza" -> "Pizza")
-      const cleanedName = cat.name
-        .replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, "")
-        .trim();
+    return [
+      allCategory,
+      ...categoriesApi.map((cat) => {
+        // Strip emoji/variant-selector prefixes some backends embed in the
+        // name (e.g. "🍕 Pizza" -> "Pizza") so lookups against
+        // DEFAULT_CATEGORY_IMAGES actually match.
+        const cleanedName = cat.name
+          .replace(
+            /[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g,
+            ""
+          )
+          .trim();
 
-      return {
-        id: cat.name,
-        name: cat.name,
-        image: cat.image || "",
-        // Assign the corresponding ionicon directly from the dictionary, fallback to restaurant plate
-        iconName: DEFAULT_CATEGORY_ICONS[cleanedName] || "restaurant",
-        count: typeof cat.count === "number" ? cat.count : categoryCounts[cat.name] || 0,
-      };
-    })
-  ];
-}, [categoriesApi, categoryCounts, menus.length]);
+        return {
+          id: cat.name,
+          name: cat.name,
+          // Prefer the backend-provided image, then the local dictionary,
+          // then a generic placeholder — `image` should never be empty.
+          image:
+            cat.image ||
+            DEFAULT_CATEGORY_IMAGES[cleanedName] ||
+            DEFAULT_CATEGORY_FALLBACK_IMAGE,
+          count:
+            typeof cat.count === "number"
+              ? cat.count
+              : categoryCounts[cat.name] || 0,
+        };
+      }),
+    ];
+  }, [categoriesApi, categoryCounts, menus.length]);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
-
   const [showFilters, setShowFilters] = useState(false);
-
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
 
   const filteredMenus = useMemo(() => {
     if (selectedCategory === "all") return menus;
-
-    return menus.filter(
-      (menu) => menu.category === selectedCategory
-    );
+    return menus.filter((menu) => menu.category === selectedCategory);
   }, [menus, selectedCategory]);
 
-  useEffect(() => {
-    const imageUrls = menus
-      .map((menu) => menu.image)
-      .filter(Boolean);
+  const toggleFilter = useCallback((value: string) => {
+    setSelectedFilters((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value]
+    );
+  }, []);
 
-    if (imageUrls.length > 0) {
-      void ExpoImage.prefetch(imageUrls, "memory-disk");
-    }
-  }, [menus]);
+  const handleOffers = useCallback(() => {
+    router.push("/offers");
+  }, [router]);
 
   const openMenuDetails = useCallback(
     async (menu: (typeof menus)[number]) => {
       if (menu.image) {
         await ExpoImage.prefetch(menu.image, "memory-disk");
       }
-
       router.push(`/menu/${String(menu.id)}` as any);
     },
     [router]
   );
 
-  const toggleFilter = (value: string) => {
-    setSelectedFilters((prev) =>
-      prev.includes(value)
-        ? prev.filter((item) => item !== value)
-        : [...prev, value]
-    );
-  };
+  // ── Side effects ────────────────────────────────────────────────────
 
-  const handleOffers = () => {
-    router.push("/offers");
-  }
-
-  const { location, syncIfLocationChanged } = useLocation();
-
+  // Prefetch menu item images so cards don't pop in blank while scrolling.
   useEffect(() => {
-    // 300m default threshold — bump to 1000 if you want city-level sensitivity,
-    // or lower to ~100 if you want it tighter (neighborhood-level)
+    const imageUrls = menus.map((menu) => menu.image).filter(Boolean);
+    if (imageUrls.length > 0) {
+      void ExpoImage.prefetch(imageUrls, "memory-disk");
+    }
+  }, [menus]);
+
+  // Re-sync backend location if the device has moved meaningfully.
+  // 300m default threshold — bump to 1000 for city-level sensitivity,
+  // or lower to ~100 for neighborhood-level precision.
+  useEffect(() => {
     syncIfLocationChanged(user?.currentLocation);
   }, [syncIfLocationChanged, user?.currentLocation]);
 
-  const listRef = useRef<any>(null);
-  const currentIndex = useRef(0);
+  // Autoplay the "Best offers for you" horizontal list.
+  const offersListRef = useRef<any>(null);
+  const offersIndexRef = useRef(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      currentIndex.current =
-        (currentIndex.current + 1) % offers.length;
-
-      listRef.current?.scrollToIndex({
-        index: currentIndex.current,
+      offersIndexRef.current = (offersIndexRef.current + 1) % offers.length;
+      offersListRef.current?.scrollToIndex({
+        index: offersIndexRef.current,
         animated: true,
       });
     }, 4000);
@@ -176,85 +226,112 @@ const normalizedCategories = useMemo<Category[]>(() => {
     return () => clearInterval(interval);
   }, []);
 
-  // While the menus are loading for the first time, show the full-screen Home
-  // skeleton instead of a partial UI. This keeps the whole screen in a single,
-  // cohesive loading state until the data is ready.
-  // if (isLoading) {
-  //   return (
-  //     <Screen>
-  //       <HomeSkeleton />
-  //     </Screen>
-  //   );
-  // }
+  // ── Sticky category-rail padding ────────────────────────────────────
+  // The colored top section (Header/SearchBar/Banner) sits above the
+  // category rail in normal flow. Once the user scrolls far enough that
+  // the rail becomes pinned under the status bar (stickyHeaderIndices),
+  // it needs extra top padding to clear the status bar/notch — but only
+  // *while* it's actually stuck, not while it's still in its normal spot.
+  //
+  // Uses LayoutAnimation instead of an Animated.Value because paddingTop
+  // is a layout property, which Animated can't drive on the native
+  // thread ("Style property 'paddingTop' is not supported by native
+  // animated module"). LayoutAnimation is RN's purpose-built API for
+  // animating layout changes and also smoothly reflows CategorySlider's
+  // children into the new padding, not just the padding itself.
+  const [topSectionHeight, setTopSectionHeight] = useState(0);
+  const [isCategoryRailStuck, setIsCategoryRailStuck] = useState(false);
+
+  const handleStickyPadding = useCallback(
+    (scrollY: number) => {
+      const shouldStick = topSectionHeight > 0 && scrollY >= topSectionHeight;
+      if (shouldStick === isCategoryRailStuck) return;
+
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setIsCategoryRailStuck(shouldStick);
+    },
+    [topSectionHeight, isCategoryRailStuck]
+  );
+
+  const onScreenScroll = useCallback(
+    (event: any) => {
+      handleStickyPadding(event.nativeEvent.contentOffset.y);
+    },
+    [handleStickyPadding]
+  );
+
+  const onTopSectionLayout = useCallback((event: any) => {
+    setTopSectionHeight(event.nativeEvent.layout.height);
+  }, []);
 
   return (
     // NOTE: sticky headers only work on DIRECT children of the ScrollView.
-    // Header (0), SearchBar (1), category slider (2 = sticky), MenuSection (3)
-    // must therefore be direct siblings here — no wrapping <Container>, which
-    // would collapse everything into a single child and break stickiness.
-    <Screen scroll stickyHeaderIndices={[3]} safeArea={["bottom"]} style={styles.screen}>
+    // Children: topColoredSection (0), categorySticky (1 = sticky),
+    // "Best offers" section (2), MenuSection (3).
+    <Screen
+      scroll
+      stickyHeaderIndices={[1]}
+      safeArea={["bottom"]}
+      scrollProps={{ onScroll: onScreenScroll }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={[theme.colors.primary[500]]}
+          tintColor={theme.colors.primary[500]}
+        />
+      }
+    >
+      {/*  colored band: Header, SearchBar, and the offer
+          banner all share one solid background that ends right above
+          the category rail. */}
+      <View
+        style={[styles.topColoredSection, { paddingTop: insets.top }]}
+        onLayout={onTopSectionLayout}
+      >
+        <Header userName={user?.name ?? ""} location={location?.components.area ?? ""} />
 
-      {/* DISPLAY ALWAYS CURRENT LOCATION  */}
-      <Header
-        userName={user?.name ?? ""}
-        location={location?.components.area ?? ""}
-      />
-
-      <SearchBar
-        onPress={() => router.push("/search")}
-        onFilterPress={() => setShowFilters(true)}
-        filterModal={
-          <FilterModal
-            visible={showFilters}
-            onClose={() => setShowFilters(false)}
-          >
-            {FILTERS.map((section) => (
-              <View
-                key={section.title}
-                style={styles.section}
-              >
-                <Text style={styles.sectionTitle}>
-                  {section.title}
-                </Text>
-
-                <View style={styles.chips}>
-                  {section.items.map((item) => (
-                    <Chip
-                      key={item}
-                      label={item}
-                      selected={selectedFilters.includes(item)}
-                      onPress={() => toggleFilter(item)}
-                    />
-                  ))}
+        <SearchBar
+          onPress={() => router.push("/search")}
+          onFilterPress={() => setShowFilters(true)}
+          filterModal={
+            <FilterModal visible={showFilters} onClose={() => setShowFilters(false)}>
+              {FILTERS.map((section) => (
+                <View key={section.title} style={styles.section}>
+                  <Text style={styles.sectionTitle}>{section.title}</Text>
+                  <View style={styles.chips}>
+                    {section.items.map((item) => (
+                      <Chip
+                        key={item}
+                        label={item}
+                        selected={selectedFilters.includes(item)}
+                        onPress={() => toggleFilter(item)}
+                      />
+                    ))}
+                  </View>
                 </View>
+              ))}
+
+              <View style={styles.footer}>
+                <Button title="Reset" variant="outline" onPress={() => setSelectedFilters([])} />
+                <Button title="Apply" onPress={() => setShowFilters(false)} />
               </View>
-            ))}
+            </FilterModal>
+          }
+        />
 
-            <View style={styles.footer}>
-              <Button
-                title="Reset"
-                variant="outline"
-                onPress={() => setSelectedFilters([])}
-              />
+        <OfferBannerSlider handleOffers={handleOffers} />
+      </View>
 
-              <Button
-                title="Apply"
-                onPress={() => {
-                  setShowFilters(false);
-                }}
-              />
-            </View>
-          </FilterModal>
-        }
-      />
-
-      {/* Display offers Discount Bannner Image  */}
-      <OfferBannerSlider handleOffers={handleOffers} />
-
-
-      {/* Sticky category slider (index 2). The background is opaque so the
-          list scrolling underneath stays hidden while it's pinned. */}
-      <View style={styles.categorySticky}>
+      {/* Sticky category slider (index 1). Has its own opaque background
+          so the list scrolling underneath stays hidden while pinned, and
+          animates in top padding only once it's actually stuck. */}
+      <View
+        style={[
+          styles.categorySticky,
+          { paddingTop: isCategoryRailStuck ? insets.top : 0 },
+        ]}
+      >
         <CategorySlider
           data={normalizedCategories}
           selectedId={selectedCategory}
@@ -264,12 +341,9 @@ const normalizedCategories = useMemo<Category[]>(() => {
       </View>
 
       <View>
-        <SectionHeader
-          title="Best offers for you"
-          icon="gift"
-        />
+        <SectionHeader title="Best offers for you" icon="gift" />
         <FlashList
-          ref={listRef}
+          ref={offersListRef}
           data={offers}
           keyExtractor={(item) => item.id}
           horizontal
@@ -289,7 +363,6 @@ const normalizedCategories = useMemo<Category[]>(() => {
         />
       </View>
 
-
       <MenuSection
         title={selectedCategory === "all" ? "🍽️ All" : selectedCategory}
         menus={filteredMenus}
@@ -301,40 +374,34 @@ const normalizedCategories = useMemo<Category[]>(() => {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    paddingTop: 20
+  // Bleeds edge-to-edge past Screen's horizontal padding, then restores
+  // inner padding so Header/SearchBar/Banner still line up with content
+  // below. Top padding comes from insets so it clears the status bar/notch.
+  topColoredSection: {
+    backgroundColor: theme.colors.primary[100],
+    marginHorizontal: -theme.layout.screenPadding,
+    paddingHorizontal: theme.layout.screenPadding,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
-    // Bleed edge-to-edge past the Screen's horizontal padding so the opaque
-    // background fully covers the list scrolling underneath while pinned.
     marginHorizontal: -theme.layout.screenPadding,
-    // paddingHorizontal: theme.layout.screenPadding,
   },
-  banner: {
-    width: "100%",
-    height: 180,
-    borderRadius: 16,
-    marginBottom: theme.spacing[4]
-  },
-
   section: {
     marginBottom: theme.spacing[5],
   },
-
   sectionTitle: {
     marginBottom: theme.spacing[3],
     fontFamily: theme.typography.family.semiBold,
     fontSize: theme.typography.size.lg,
     color: theme.colors.text.primary,
   },
-
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: theme.spacing[2],
   },
-
   footer: {
     flexDirection: "row",
     gap: theme.spacing[3],
