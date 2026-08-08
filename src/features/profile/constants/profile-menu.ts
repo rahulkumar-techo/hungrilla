@@ -66,27 +66,27 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
             },
             {
                 id: "coupons",
-                title: "My Coupons",
+                title: "My Offers or Coupons",
                 icon: "ticket-outline",
-                route: "/profile/coupons",
+                route: "/offers",
             },
-            {
-                id: "favorites",
-                title: "Favorites",
-                icon: "heart-outline",
-                route: "/profile/favorites",
-            },
+            // {
+            //     id: "favorites",
+            //     title: "Favorites",
+            //     icon: "heart-outline",
+            //     route: "/profile/favorites",
+            // },
         ],
     },
     {
         title: "Preferences",
         data: [
-            {
-                id: "notifications",
-                title: "Notifications",
-                icon: "notifications-outline",
-                route: "/profile/notifications",
-            },
+            // {
+            //     id: "notifications",
+            //     title: "Notifications",
+            //     icon: "notifications-outline",
+            //     route: "/profile/notifications",
+            // },
             {
                 id: "settings",
                 title: "Settings",

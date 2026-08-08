@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { FlashList } from "@shopify/flash-list";
+import { useFocusEffect } from "expo-router";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/features/profile/components/ScreenHeader";
@@ -56,13 +57,27 @@ const ProfileOrderScreen = () => {
   const profile = useUserStore((s) => s.user);
   const tabBarCtx = useTabBarVisibility();
 
-  const { data, isLoading, isError } = useUserOrders(profile?.id ?? "");
+  const { data, isLoading, isError, refetch } = useUserOrders(profile?.id ?? "");
 
-  const orders = data?.orders ?? [];
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+
+  const orders = useMemo(() => {
+    const rawOrders = data?.orders ?? [];
+    return rawOrders.filter((order) => {
+      const status = order.orderStatus?.toLowerCase();
+      return status !== "delivered" && status !== "cancelled";
+    });
+  }, [data?.orders]);
 
   const handleTrackOrder = useCallback((id: string) => {
     console.log(id);
   }, []);
+
+  const keyExtractor = useCallback((item: UserOrderQueryOrder) => item.id, []);
 
   const renderItem = useCallback(
     ({ item }: { item: UserOrderQueryOrder }) => (
@@ -95,7 +110,7 @@ const ProfileOrderScreen = () => {
 
       <FlashList
         data={orders}
-        keyExtractor={(item) => item.id}
+        keyExtractor={keyExtractor}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
         onScroll={tabBarCtx?.onScroll}

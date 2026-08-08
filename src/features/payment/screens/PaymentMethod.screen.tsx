@@ -1,4 +1,5 @@
 // src/app/payment-method.tsx
+import React, { useMemo } from "react";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
@@ -6,10 +7,18 @@ import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import MethodRow from "@/features/payment/components/payment-method/MethodDrow";
+import MethodRow from "@/features/payment/components/payment-method/MethodDrow"; // Note: Retained path with 'MethodDrow' typo
 import StepHeader from "@/features/payment/components/StepHeader";
 import { usePayment } from "@/features/payment/hooks/usePayment";
 import { theme } from "@/themes";
+
+type CheckoutStatus = 'idle' | 'placing_order' | 'processing_payment';
+
+const BUTTON_LABELS: Record<CheckoutStatus, string> = {
+    idle: "Confirm Payment",
+    placing_order: "Placing Order...",
+    processing_payment: "Processing Payment...",
+};
 
 export default function PaymentMethodScreen() {
     const router = useRouter();
@@ -27,24 +36,32 @@ export default function PaymentMethodScreen() {
         isSubmitting,
         handlePlaceOrder,
     } = usePayment();
-   console.log("FEATURE PAYMENT METHOD SCREEN");
 
+    // 1. Fix Crash: Derive current checkout status safely from hook booleans
+    const currentStatus = useMemo<CheckoutStatus>(() => {
+        if (isProcessingPayment) return "processing_payment";
+        if (isPlacingOrder) return "placing_order";
+        return "idle";
+    }, [isProcessingPayment, isPlacingOrder]);
+
+    const buttonLabel = BUTTON_LABELS[currentStatus];
+
+    // 2. Optimization: Memoize string transformations to keep renders light
+    const cardTrailingText = useMemo(() => {
+        return card.number
+            ? `•••• ${card.number.replace(/\D/g, "").slice(-4)}`
+            : "Add Card";
+    }, [card.number]);
+
+    const itemLabelText = useMemo(() => {
+        return `${totalItems} item${totalItems > 1 ? "s" : ""}`;
+    }, [totalItems]);
+
+    // Fast-path guard check
     if (items.length === 0 || !address) return null;
 
-    const buttonLabel = isProcessingPayment
-        ? "Processing payment..."
-        : isPlacingOrder
-            ? "Placing order..."
-            : "Place Order";
-
-    // Masked trailing text for the card row once a card number has been entered
-    const cardTrailingText = card.number
-        ? `•••• ${card.number.replace(/\D/g, "").slice(-4)}`
-        : "Add Card";
-
-      
     return (
-        <Screen safeArea={["bottom","top"]}>
+        <Screen safeArea={["bottom", "top"]}>
             <ScreenHeader title="Payment Methods" />
 
             <ScrollView
@@ -53,7 +70,7 @@ export default function PaymentMethodScreen() {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
-                 <StepHeader step={2} title="Payment Method" />
+                <StepHeader step={2} title="Payment Method" />
 
                 <Text style={styles.sectionTitle}>UPI</Text>
                 <MethodRow
@@ -103,9 +120,7 @@ export default function PaymentMethodScreen() {
             {/* Footer */}
             <View style={styles.footer}>
                 <View style={styles.footerRow}>
-                    <Text style={styles.footerLabel}>
-                        {totalItems} item{totalItems > 1 ? "s" : ""}
-                    </Text>
+                    <Text style={styles.footerLabel}>{itemLabelText}</Text>
                     <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
                 </View>
                 <Button

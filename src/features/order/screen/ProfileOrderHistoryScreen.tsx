@@ -206,6 +206,8 @@ const ProfileOrderHistoryScreen = () => {
                             </Text>
                         </View>
                     }
+
+                    showsVerticalScrollIndicator={false}
                 />
             )}
         </Screen>
