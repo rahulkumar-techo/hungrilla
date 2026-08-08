@@ -33,6 +33,7 @@ import OfferBannerSlider from "@/features/offer/components/OfferBannerSlider";
 import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import { FlashList } from "@shopify/flash-list";
 import { FILTERS } from "../../../../dummy/filters";
+import { useAddressStore } from "@/store/address.store";
 
 // Android needs this opt-in for LayoutAnimation in Old Architecture (Paper); iOS has it enabled by default, and in New Architecture (Fabric) it is a no-op.
 if (
@@ -93,8 +94,10 @@ export default function Home() {
     refetch: refetchCategories,
   } = useMenusCategories();
   const { location, syncIfLocationChanged } = useLocation();
+  // Get address which is selected by the user/customer
+  const myAddress = useAddressStore((s) => s.selectedAddress);
 
-  const menus = apiMenus ?? [];
+  const menus = useMemo(() => apiMenus ?? [], [apiMenus]);
 
   // ── Pull-to-refresh ─────────────────────────────────────────────────
   const [refreshing, setRefreshing] = useState(false);
@@ -289,7 +292,10 @@ export default function Home() {
         style={[styles.topColoredSection, { paddingTop: insets.top }]}
         onLayout={onTopSectionLayout}
       >
-        <Header userName={user?.name ?? ""} location={location?.components.area ?? ""} />
+        <Header userName={user?.name ?? ""}
+          // Added ?? fallback at the very end to guarantee a valid string type is returned
+  location={myAddress && myAddress.addressLine ? myAddress.addressLine : (location?.components.area ?? "Select Location")}
+          onLocationPress={() => router.push("/addresses")} />
 
         <SearchBar
           onPress={() => router.push("/search")}

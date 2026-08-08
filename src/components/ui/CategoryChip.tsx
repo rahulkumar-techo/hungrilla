@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from "react";
-import { Pressable, StyleSheet, Text, View, Vibration } from "react-native";
+import { Pressable, StyleSheet, Text, Vibration } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { theme } from "@/themes";
 
