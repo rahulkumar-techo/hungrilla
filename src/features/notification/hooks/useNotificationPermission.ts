@@ -28,6 +28,10 @@ export function useNotificationPermission() {
     const [isNotificationPermissionChecked, setIsNotificationPermissionChecked] =
         useState(false);
 
+    // Indicates whether a permission request or registration is actively in flight.
+    // Use this to show a loading spinner on UI buttons and prevent double-taps.
+    const [isLoading, setIsLoading] = useState(false);
+
     // Persisted flag (survives app restarts) that marks the prompt as
     // "answered" so it's never shown again, regardless of grant/deny.
     const setNotificationPromptDismissed = useNotificationStore(
@@ -63,24 +67,29 @@ export function useNotificationPermission() {
      * has seen any explanation of why the app wants permission.
      */
     const requestNotificationPermission = useCallback(async () => {
-        const token = await expoNotificationService.requestPermissionAndGetToken();
-        const granted = token !== null;
+        setIsLoading(true);
+        try {
+            const token = await expoNotificationService.requestPermissionAndGetToken();
+            const granted = token !== null;
 
-        setHasNotificationPermission(granted);
-        setIsNotificationPermissionChecked(true);
+            setHasNotificationPermission(granted);
+            setIsNotificationPermissionChecked(true);
 
-        if (token) {
-            // Register right away so the backend has a valid token as
-            // soon as possible, rather than waiting for the next login
-            // (when usePushNotifications would otherwise pick it up).
-            await notificationService.registerDevice(token);
+            if (token) {
+                // Register right away so the backend has a valid token as
+                // soon as possible, rather than waiting for the next login
+                // (when usePushNotifications would otherwise pick it up).
+                await notificationService.registerDevice(token);
+            }
+
+            // Set regardless of granted/denied — the user answered either
+            // way, so don't re-prompt on future app opens.
+            setNotificationPromptDismissed(true);
+
+            return granted;
+        } finally {
+            setIsLoading(false);
         }
-
-        // Set regardless of granted/denied — the user answered either
-        // way, so don't re-prompt on future app opens.
-        setNotificationPromptDismissed(true);
-
-        return granted;
     }, [setNotificationPromptDismissed]);
 
     // Run one silent check on mount. Inlined here (rather than calling
@@ -111,6 +120,7 @@ export function useNotificationPermission() {
     return {
         hasNotificationPermission,
         isNotificationPermissionChecked,
+        isLoading,
         checkNotificationPermission,
         requestNotificationPermission,
     };

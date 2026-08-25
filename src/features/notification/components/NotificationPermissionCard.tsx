@@ -1,6 +1,7 @@
 import React from "react";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import {
+    ActivityIndicator,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -10,17 +11,37 @@ import {
 import { theme } from "@/themes";
 
 type Props = {
+    /**
+     * Callback invoked when the user taps the primary button to request notification permission.
+     */
     onEnablePress: () => void;
+    /**
+     * Optional callback invoked when the user skips/dismisses the permission prompt.
+     */
     onSkipPress?: () => void;
+    /**
+     * Indicates whether the permission request or token registration is currently in progress.
+     * When true, displays a loading spinner and disables interactions to avoid duplicate calls.
+     */
+    isLoading?: boolean;
 };
 
+/**
+ * NotificationPermissionCard
+ *
+ * Full-screen centered card asking the user for notification permissions.
+ * Explains value proposition (order tracking, status alerts, offers) before
+ * triggering the native system permission dialog.
+ */
 export default function NotificationPermissionCard({
     onEnablePress,
     onSkipPress,
+    isLoading = false,
 }: Props) {
     return (
         <View style={styles.screen}>
             <View style={styles.container}>
+                {/* Visual Icon Badge */}
                 <View style={styles.iconContainer}>
                     <Ionicons
                         name="notifications"
@@ -29,36 +50,58 @@ export default function NotificationPermissionCard({
                     />
                 </View>
 
+                {/* Heading */}
                 <Text style={styles.title}>
                     Stay Updated
                 </Text>
 
+                {/* Subtitle / Explanatory Description */}
                 <Text style={styles.description}>
                     Get notified about order confirmations,
                     preparation updates, delivery status,
                     exclusive offers, and more.
                 </Text>
 
+                {/* Primary Action Button: Triggers Notification Permission Request */}
                 <TouchableOpacity
-                    style={styles.primaryButton}
+                    style={[
+                        styles.primaryButton,
+                        isLoading && styles.buttonDisabled,
+                    ]}
                     onPress={onEnablePress}
+                    disabled={isLoading}
                     activeOpacity={0.85}
                 >
-                    <Ionicons
-                        name="notifications-outline"
-                        size={20}
-                        color="#FFF"
-                    />
-
-                    <Text style={styles.primaryText}>
-                        Enable Notifications
-                    </Text>
+                    {isLoading ? (
+                        <>
+                            <ActivityIndicator size="small" color="#FFF" />
+                            <Text style={styles.primaryText}>
+                                Enabling...
+                            </Text>
+                        </>
+                    ) : (
+                        <>
+                            <Ionicons
+                                name="notifications-outline"
+                                size={20}
+                                color="#FFF"
+                            />
+                            <Text style={styles.primaryText}>
+                                Enable Notifications
+                            </Text>
+                        </>
+                    )}
                 </TouchableOpacity>
 
+                {/* Secondary Action: Skip / Maybe Later */}
                 {onSkipPress && (
                     <TouchableOpacity
                         onPress={onSkipPress}
-                        style={styles.secondaryButton}
+                        disabled={isLoading}
+                        style={[
+                            styles.secondaryButton,
+                            isLoading && styles.secondaryButtonDisabled,
+                        ]}
                     >
                         <Text style={styles.secondaryText}>
                             Maybe Later
@@ -123,6 +166,10 @@ const styles = StyleSheet.create({
         gap: 8,
     },
 
+    buttonDisabled: {
+        opacity: 0.8,
+    },
+
     primaryText: {
         color: "#FFF",
         fontSize: 16,
@@ -131,6 +178,10 @@ const styles = StyleSheet.create({
 
     secondaryButton: {
         marginTop: 18,
+    },
+
+    secondaryButtonDisabled: {
+        opacity: 0.5,
     },
 
     secondaryText: {

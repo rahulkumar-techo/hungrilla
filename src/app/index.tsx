@@ -29,6 +29,7 @@ export default function Index(): React.JSX.Element {
   const {
     hasNotificationPermission,
     isNotificationPermissionChecked,
+    isLoading: isNotificationLoading,
     checkNotificationPermission,
     requestNotificationPermission,
   } = useNotificationPermission();
@@ -99,6 +100,7 @@ export default function Index(): React.JSX.Element {
           setNotificationPromptDismissed(true);
           router.replace("/home");
         }}
+        isLoading={isNotificationLoading}
       />
     );
   }
