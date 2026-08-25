@@ -23,12 +23,12 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
     {
         title: "Personal",
         data: [
-            {
-                id: "profile",
-                title: "My Profile",
-                icon: "person-outline",
-                route: "/profile/edit",
-            },
+            // {
+            //     id: "profile",
+            //     title: "My Profile",
+            //     icon: "person-outline",
+            //     route: "/profile/edit",
+            // },
             {
                 id: "address",
                 title: "Manage Address",

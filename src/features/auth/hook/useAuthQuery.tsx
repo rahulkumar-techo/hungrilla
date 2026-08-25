@@ -1,6 +1,8 @@
+import { useAddressStore } from "@/store/address.store";
+import { useOrder } from "@/store/order.store";
+import { useUserStore, type UserRole } from "@/store/user.store";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { authApi } from "../api/authApi";
-import { useUserStore, type UserRole } from "@/store/user.store";
 import type { LoginFormValues } from "../validation/login.schema";
 import type { RegisterFormValues } from "../validation/register.schema";
 
@@ -68,7 +70,11 @@ export const useMe = () => {
 
 
 export const useLogout = () => {
+  // also reset all things , present in localStorage:
   const logout = useUserStore((state) => state.logout);
+  const setSelectedAddress = useAddressStore((add) => add.setSelectedAddress);
+  const clearOrders = useOrder((o) => o.clearOrders);
+
 
   return useMutation({
     // Removed RegisterFormValues requirement since logout doesn't need payload values
@@ -76,6 +82,8 @@ export const useLogout = () => {
     //  Changed from onSuccess to onSettled so the client clears storage 
     // even if the server-side token invalidation returns a bad response status
     onSettled: async () => {
+      setSelectedAddress(null);
+      clearOrders();
       await logout();
     },
   });

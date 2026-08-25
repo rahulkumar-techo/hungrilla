@@ -5,6 +5,7 @@ import ProductCardSkeleton from "@/components/skeleton/ProductCardSkeleton";
 
 import { theme } from "@/themes";
 import { Menu } from "@/features/menus";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 interface Props {
   title: string;
@@ -28,6 +29,9 @@ export default function MenuSection({
   onSeeAll,
   loading = false,
 }: Props) {
+
+  const { isTablet } = useDeviceType();
+
   const renderItem = ({ item }: { item: any }) => (
     <View style={styles.itemWrapper}>
       <MenuCard
@@ -59,9 +63,9 @@ export default function MenuSection({
 
       <FlatList
         data={loading ? (Array.from({ length: SKELETON_COUNT }) as any[]) : menus}
-        numColumns={2}
+        numColumns={isTablet ? 4 : 2}
         scrollEnabled={false}
-        
+
         keyExtractor={(item, index) =>
           loading ? `skeleton-${index}` : (item as Menu).id.toString()
         }

@@ -30,7 +30,6 @@ export default function MenuDetailsScreen() {
   const { data: rest_details } = useRestaurantDetails(restaurantId);
   const { data: rest_menus, isLoading: isLoadingRestaurantMenus } = useRestaurantMenus(restaurantId);
 
-  const cartRef = useRef<CartAnimationRef>(null);
   const items = useCart((s) => s.items) ?? [];
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -61,7 +60,6 @@ export default function MenuDetailsScreen() {
   return (
     <Screen safeArea={["bottom"]} style={{ marginTop: 0 }} horizontalPadding={false}>
       <CartAnimation
-        ref={cartRef}
         count={totalQty}
         onPress={() => router.push("/(customer)/(tabs)/cart")}
       />

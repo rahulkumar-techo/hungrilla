@@ -8,6 +8,74 @@ A modern React Native food delivery app built with Expo SDK 57, Expo Router, and
 
 ![UserDashboard](./assets\flow-doc/hungrilla-app-flow.png)
 
+# ADB Display Emulation Instructions
+
+System instructions and automation scripts for switching Android device profiles between standard smartphone layout and tablet emulation mode.
+
+---
+
+## 🚀 Quick Execution Scripts
+
+### Switch to Tablet Mode
+Copy and paste this single block into your terminal to instantly trigger the tablet layout:
+```bash
+adb shell wm size 1280x800 && adb shell wm density 160 && adb shell am force-stop com.android.systemui
+```
+
+### Restore Stock Phone Mode
+Copy and paste this block to completely wipe all overrides and return the device to factory settings:
+```bash
+adb shell wm size reset && adb shell wm density reset && adb shell am force-stop com.android.systemui
+```
+
+---
+
+## 🛠️ Step-by-Step Instructions
+
+### Profile 1: Tablet Emulation (16:10 Aspect Ratio)
+Execute these individual commands to emulate a standard tablet environment for UI layout testing:
+
+1. **Set canvas size:**
+   ```bash
+   adb shell wm size 1280x800
+   ```
+2. **Inject low-density DPI threshold (forces multi-pane UI):**
+   ```bash
+   adb shell wm density 160
+   ```
+3. **Reload system environment:**
+   ```bash
+   adb shell am force-stop com.android.systemui
+   ```
+
+### Profile 2: Factory Reset
+Execute these individual commands to safely return the display to its hardware default baseline:
+
+1. **Clear custom size canvas:**
+   ```bash
+   adb shell wm size reset
+   ```
+2. **Clear custom density profile:**
+   ```bash
+   adb shell wm density reset
+   ```
+3. **Refresh system environment:**
+   ```bash
+   adb shell am force-stop com.android.systemui
+   ```
+
+---
+
+## 🛑 Critical System Validations
+
+Before running any emulation profiles, verify system status using the following operational checks:
+
+* **Check current display state:** Run `adb shell wm size` and `adb shell wm density` to read current parameters before modification.
+* **Security lockouts:** Ensure **"USB debugging (Security settings)"** is explicitly toggled on in Android Developer Options. Without this, Android 11+ kernels will reject execution.
+* **Recovery path:** If the screen goes entirely black due to an unhandled resolution matrix, disconnect the USB cable, reconnect it, and blindly execute the **Restore Stock Phone Mode** command sequence.
+
+
+
 ## Tech Stack
 
 - **Expo SDK** 57
