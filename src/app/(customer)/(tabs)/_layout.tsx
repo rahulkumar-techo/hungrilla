@@ -1,7 +1,8 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useUserStore } from "@/store/user.store";
 import { CustomTabBar } from "@/components/tabBar/CustomTabBar";
 import {
   TabBarVisibilityProvider,
@@ -25,8 +26,16 @@ function AnimatedTabBar(props: any) {
  * Configures top-level tab routes and delegates custom animated tab bar rendering to `CustomTabBar`.
  */
 export default function TabLayout() {
+  const user = useUserStore((state) => state.user);
+  const isHydrated = useUserStore((state) => state.isHydrated);
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const { bottom } = useSafeAreaInsets();
   const fullTabHeight = TAB_HEIGHT + bottom;
+
+  // Role Gate: Redirect delivery partners to the dedicated rider layout
+  if (isHydrated && isAuthenticated && user?.role === "delivery") {
+    return <Redirect href="/(rider)/(tabs)/home" />;
+  }
 
   return (
     <TabBarVisibilityProvider tabBarHeight={fullTabHeight}>

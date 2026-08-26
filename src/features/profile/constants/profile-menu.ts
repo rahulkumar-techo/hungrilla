@@ -58,12 +58,12 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
                 icon: "time-outline",
                 route: "/profile/order-history",
             },
-            {
-                id: "bookings",
-                title: "My Bookings",
-                icon: "calendar-outline",
-                route: "/profile/bookings",
-            },
+            // {
+            //     id: "bookings",
+            //     title: "My Bookings",
+            //     icon: "calendar-outline",
+            //     route: "/profile/bookings",
+            // },
             {
                 id: "coupons",
                 title: "My Offers or Coupons",

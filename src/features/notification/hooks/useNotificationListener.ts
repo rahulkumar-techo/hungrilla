@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 
 import { useNotificationStore } from '../store/notification.store';
 import { mapExpoNotification } from '../utils/notificationMapper';
+import soundService from '@/services/sound.service';
 
 /*
 This hook listens for incoming notifications while the app is running and notification responses (user taps).
@@ -22,6 +23,8 @@ export const useNotificationListener = () => {
         const notificationSubscription =
             Notifications.addNotificationReceivedListener(notification => {
                 addNotification(mapExpoNotification(notification));
+                // Play notification audio sound cue
+                soundService.playNotification();
             });
 
         const responseSubscription =

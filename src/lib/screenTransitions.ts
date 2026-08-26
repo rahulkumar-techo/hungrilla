@@ -52,3 +52,19 @@ export const fadeTransition: StackScreenOptions = {
   ...screenTransition,
   animation: "fade",
 };
+
+/**
+ * Hardware-accelerated, GPU-optimized slide from bottom transition.
+ * Uses native Android Fragment/Window animations and iOS modal presentation.
+ */
+export const slideFromBottomTransition: StackScreenOptions = {
+  headerShown: false,
+  animation: "slide_from_bottom",
+  animationDuration: 200,
+  gestureEnabled: true,
+  gestureDirection: "vertical",
+  contentStyle: {
+    backgroundColor: theme.colors.background.primary,
+  },
+};
+

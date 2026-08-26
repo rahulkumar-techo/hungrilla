@@ -1,13 +1,13 @@
-import React, { useCallback } from "react";
-import { Redirect, router, useFocusEffect } from "expo-router";
-import { StyleSheet, View, ActivityIndicator } from "react-native";
-import { useUserStore } from "@/store/user.store";
 import LocationCard from "@/features/location/components/LocationCard";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
-import { theme } from "@/themes";
-import { useNotificationPermission } from "@/features/notification/hooks/useNotificationPermission";
 import NotificationPermissionCard from "@/features/notification/components/NotificationPermissionCard";
+import { useNotificationPermission } from "@/features/notification/hooks/useNotificationPermission";
 import { useNotificationStore } from "@/features/notification/store/notification.store";
+import { useUserStore } from "@/store/user.store";
+import { theme } from "@/themes";
+import { Redirect, router, useFocusEffect } from "expo-router";
+import React, { useCallback } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 const PRIMARY_COLOR: string = theme?.colors?.primary?.[500] ?? "#000000";
 const BACKGROUND_COLOR: string = theme?.colors?.background?.primary ?? "#ffffff";
@@ -15,6 +15,10 @@ const BACKGROUND_COLOR: string = theme?.colors?.background?.primary ?? "#ffffff"
 export default function Index(): React.JSX.Element {
   const isHydrated = useUserStore((state) => state.isHydrated);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const user = useUserStore((state) => state.user);
+
+  const isRider = user?.role === "delivery";
+  const targetHomeRoute = isRider ? "/(rider)/(tabs)/home" : "/(customer)/(tabs)/home";
 
   const notificationPromptDismissed = useNotificationStore(
     (state) => state.notificationPromptDismissed,
@@ -94,18 +98,18 @@ export default function Index(): React.JSX.Element {
       <NotificationPermissionCard
         onEnablePress={async () => {
           await requestNotificationPermission();
-          router.replace("/home");
+          router.replace(targetHomeRoute as any);
         }}
         onSkipPress={() => {
           setNotificationPromptDismissed(true);
-          router.replace("/home");
+          router.replace(targetHomeRoute as any);
         }}
         isLoading={isNotificationLoading}
       />
     );
   }
 
-  return <Redirect href="/home" />;
+  return <Redirect href={targetHomeRoute as any} />;
 }
 
 const styles = StyleSheet.create({

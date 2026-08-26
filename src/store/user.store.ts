@@ -5,6 +5,8 @@ import { secureStorage } from "@/lib/secureStorage";
 import { authSession } from "@/lib/auth-session";
 import { setupApiClient, setLoggingOut } from "@/apis/client";
 import { queryClient } from "@/apis/query-client";
+import { connectSocket, disconnectSocket } from "@/apis/socket";
+import type { Socket } from "socket.io-client";
 
 export type UserRole = "customer" | "delivery" | "restaurant" | "admin";
 
@@ -21,7 +23,14 @@ export interface User {
   username: string;
   role: UserRole;
   phone: string;
-  currentLocation?: CurrentLocation
+  currentLocation?: CurrentLocation;
+
+  // Extra parameters for delivery/riders
+  isOnline?: boolean;
+  kycStatus?: string;
+  kycNotes?: null;
+  vehicleType?: null;
+  vehicleNumber?: null;
 }
 
 export interface AuthTokens {
@@ -49,6 +58,10 @@ interface AuthActions {
   setUser: (user: User) => void;
   completeOnboarding: () => Promise<void>;
   setLocationPermission: (granted: boolean) => void;
+
+  // Socket Connection Actions
+  getSocketConnection: () => Promise<Socket | null>;
+  getScoketConnections: () => Promise<Socket | null>;
 }
 
 const initialState: AuthState = {
@@ -73,6 +86,12 @@ interface ApiUserResponse {
   phone?: string;
   role?: string;
   currentLocation?: CurrentLocation;
+
+  isOnline?: boolean;
+  kycStatus?: string;
+  kycNotes?: null;
+  vehicleType?: null;
+  vehicleNumber?: null;
 }
 
 const VALID_ROLES: readonly UserRole[] = [
@@ -97,7 +116,13 @@ const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   name: apiUser.name ?? "",
   phone: apiUser.phone ?? "",
   role: toUserRole(apiUser.role),
-  currentLocation: apiUser.currentLocation
+  currentLocation: apiUser.currentLocation,
+
+  isOnline: apiUser.isOnline ?? false,
+  kycStatus: apiUser.kycStatus ?? "",
+  kycNotes: apiUser.kycNotes ?? null,
+  vehicleType: apiUser.vehicleType ?? null,
+  vehicleNumber: apiUser.vehicleNumber ?? null,
 });
 
 /** Returns true only for connectivity/timeout failures — not for server-returned error responses. */
@@ -123,6 +148,9 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
     // clear state ourselves, to avoid a duplicate logout cycle.
     setLoggingOut(true);
     try {
+      // Clean up active Socket.IO connection on logout
+      disconnectSocket();
+
       await secureStorage.removeTokens();
       await authSession.clear();
       queryClient.clear();
@@ -188,6 +216,28 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
   setLocationPermission: (granted: boolean) => {
     set({ hasLocationPermission: granted });
+  },
+
+  /**
+   * Initializes or returns the authenticated Socket.IO connection.
+   * Automatically retrieves the active access token and connects.
+   */
+  getSocketConnection: async () => {
+    // 1. Resolve token from state or secure storage
+    const token = get().accessToken || (await secureStorage.getTokens())?.accessToken;
+
+    if (!token) {
+      console.warn("[useUserStore] Cannot connect socket: No access token found");
+      return null;
+    }
+
+    // 2. Connect and return active socket instance
+    return connectSocket(token);
+  },
+
+  // Alias for backward-compatibility
+  getScoketConnections: async () => {
+    return get().getSocketConnection();
   },
 }));
 

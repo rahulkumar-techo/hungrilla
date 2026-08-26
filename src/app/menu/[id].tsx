@@ -11,9 +11,10 @@ import RestaurantDetailsItems from "@/features/restaurant/components/RestaurantD
 import RestaurantMenusSection from "@/features/restaurant/components/RestaurantMenusSection";
 import { useRestaurantDetails, useRestaurantMenus } from "@/features/restaurant/hook/useRestaurantQuery";
 import { theme } from "@/themes";
-import { useRef } from "react";
-import CartAnimation, { CartAnimationRef } from "@/components/ui/CartAnimation";
+import CartAnimation from "@/components/ui/CartAnimation";
 import { useCart } from "@/store/cart.store";
+
+
 
 export default function MenuDetailsScreen() {
   const router = useRouter();
