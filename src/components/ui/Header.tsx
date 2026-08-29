@@ -19,9 +19,11 @@ import { theme } from "@/themes";
 import { useHungrillaWeather, WeatherStatus } from "@/hooks/useHungrillaWeather";
 import { useUserStore } from "@/store/user.store";
 
+
 interface HeaderProps {
   userName: string;
   location: string;
+  wantNotification?: boolean;
   notificationCount?: number;
   onLocationPress?: () => void;
   onNotificationPress?: () => void;
@@ -126,6 +128,7 @@ function getWeatherIconInfo(weather: WeatherStatus | null) {
 function Header({
   userName,
   location,
+  wantNotification=false,
   notificationCount = 0,
   onLocationPress,
   onNotificationPress,
@@ -273,7 +276,7 @@ function Header({
               style={[
                 styles.mainTitle,
                 (currentItem.type === "PROMO" || currentItem.type === "WEATHER") &&
-                  styles.promoHighlight,
+                styles.promoHighlight,
               ]}
             >
               {currentItem.text}
@@ -289,7 +292,7 @@ function Header({
         </Pressable>
 
         {/* Right Frame Area: Persistent Premium Notification Button */}
-        <Pressable
+        {wantNotification && <Pressable
           onPress={handleNotificationPress}
           style={({ pressed }) => [
             styles.notificationButton,
@@ -308,7 +311,9 @@ function Header({
               </Text>
             </View>
           )}
-        </Pressable>
+        </Pressable>}
+
+
       </View>
 
       {/* Premium Bottom Sheet Info Modal */}
