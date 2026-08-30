@@ -17,8 +17,6 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
 
 import { theme } from "@/themes";
 import soundService from "@/services/sound.service";
-
-
 import { usePushNotifications } from '@/features/notification/hooks/usePushNotifications';
 import { useNotificationListener } from '@/features/notification/hooks/useNotificationListener';
 import { useNotificationNavigation } from '@/features/notification/hooks/useNotificationNavigation';
@@ -91,10 +89,8 @@ export default function RootLayout() {
     // // to the appropriate screen.
     useNotificationNavigation();
 
-    // Router/providers only need appReady to be true to mount safely, but we keep
-    // rendering `null` here (matching native splash bg) until that happens so
-    // there's never a blank/white frame under the custom splash overlay.
-    if (!appReady) {
+    // Wait for fonts to load before mounting the app and HungrillaSplash overlay
+    if (!fontsReady) {
         return null;
     }
 
@@ -120,13 +116,11 @@ export default function RootLayout() {
                                 {/* replace Item if rest_id not matched */}
                                 <ReplaceCartModal />
                                 {!customAnimDone && (
-                                    <View style={StyleSheet.absoluteFill}>
-                                        <HungrillaSplash
-                                            isAppReady={appReady}
-                                            onReadyToDisplay={dismissNativeSplash}
-                                            onAnimationComplete={() => setCustomAnimDone(true)}
-                                        />
-                                    </View>
+                                    <HungrillaSplash
+                                        isAppReady={appReady}
+                                        onReadyToDisplay={dismissNativeSplash}
+                                        onAnimationComplete={() => setCustomAnimDone(true)}
+                                    />
                                 )}
                             </View>
                         </SafeAreaProvider>
