@@ -32,9 +32,6 @@ interface Props {
 // Spacing token for gaps between items
 const GAP = theme.layout.cardGap;
 
-// Estimated card height in pixels for FlashList item layout calculations & recycling
-const ESTIMATED_ITEM_SIZE = 300;
-
 /**
  * MenuSection Component
  *
@@ -154,7 +151,6 @@ function MenuSection({
         data={listData}
         numColumns={numColumns}
         scrollEnabled={false} // Nested inside parent ScrollView; prevents nested scrolling conflicts
-        // estimatedItemSize={ESTIMATED_ITEM_SIZE}
         getItemType={getItemType}
         keyExtractor={keyExtractor}
         renderItem={renderItem}

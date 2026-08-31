@@ -9,7 +9,6 @@
 
 import React, { useEffect, useState, useRef } from 'react'
 import {
-  Dimensions,
   LayoutChangeEvent,
   Pressable,
   StyleProp,
@@ -29,10 +28,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-import { theme } from '@/themes'
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window')
-const BANNER_WIDTH = Math.min(SCREEN_WIDTH - 20, 390)
 const BANNER_HEIGHT = 155
 
 const SPRING_CONFIG = { damping: 12, stiffness: 110, mass: 0.8 }
@@ -319,6 +315,7 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
   // Run initial animation on mount
   useEffect(() => {
     animateIn()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Auto-slide loop every 3.2 seconds
@@ -341,6 +338,7 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
     }, 3200)
 
     return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const currentDeal = DEALS[activeIndex]

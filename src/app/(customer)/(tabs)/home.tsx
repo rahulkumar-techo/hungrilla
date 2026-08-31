@@ -11,8 +11,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
-
 import { Button } from "@/components/buttons/Button";
 import Screen from "@/components/layout/Screen";
 import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
@@ -30,7 +28,6 @@ import { offers } from "@/constant/offer-data";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
 import { useMenus } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
-import OfferBannerSlider from "@/features/offer/components/OfferBannerSlider";
 import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import { FlashList } from "@shopify/flash-list";
 import { FILTERS } from "../../../../dummy/filters";
@@ -183,10 +180,6 @@ export default function Home() {
         : [...prev, value]
     );
   }, []);
-
-  const handleOffers = useCallback(() => {
-    router.push("/offers");
-  }, [router]);
 
   const openMenuDetails = useCallback(
     async (menu: (typeof menus)[number]) => {

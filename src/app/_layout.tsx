@@ -5,7 +5,7 @@ import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 
 import { QueryProvider } from "@/providers/QueryProvider";
