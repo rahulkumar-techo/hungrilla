@@ -1,5 +1,8 @@
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native'
+import { StyleSheet, Text, View, TouchableOpacity, Vibration } from 'react-native'
 import React, { useEffect, useState } from 'react'
+import soundService from '@/services/sound.service';
+
+const VIBRATION_PATTERN = [500, 500];
 
 const BroadcastOrderCard = ({ data, onAccept, onDecline }: any) => {
   const { order, expiresAt, radiusKm } = data;
@@ -10,17 +13,40 @@ const BroadcastOrderCard = ({ data, onAccept, onDecline }: any) => {
   );
 
   useEffect(() => {
+    soundService.playLoop("alert");
+    Vibration.vibrate(VIBRATION_PATTERN, true);
+
+    return () => {
+      soundService.stop("alert");
+      Vibration.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
       setSecondsLeft(remaining);
       if (remaining <= 0) {
         clearInterval(interval);
+        soundService.stop("alert");
+        Vibration.cancel();
         onDecline?.(orderId); // auto-expire treated as decline
       }
     }, 1000);
     return () => clearInterval(interval);
   }, [expiresAt, onDecline, orderId]);
 
+  const handleDeclinePress = () => {
+    soundService.stop("alert");
+    Vibration.cancel();
+    onDecline?.(order.id);
+  };
+
+  const handleAcceptPress = () => {
+    soundService.stop("alert");
+    Vibration.cancel();
+    onAccept?.(order.id);
+  };
 
   const progress = Math.max(0, Math.min(1, secondsLeft / 30))
 
@@ -67,14 +93,14 @@ const BroadcastOrderCard = ({ data, onAccept, onDecline }: any) => {
       <View style={styles.actionRow}>
         <TouchableOpacity
           style={[styles.button, styles.declineButton]}
-          onPress={() => onDecline && onDecline(order.id)}
+          onPress={handleDeclinePress}
         >
           <Text style={styles.declineText}>Decline</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.button, styles.acceptButton]}
-          onPress={() => onAccept && onAccept(order.id)}
+          onPress={handleAcceptPress}
           disabled={secondsLeft <= 0}
         >
           <Text style={styles.acceptText}>Accept</Text>

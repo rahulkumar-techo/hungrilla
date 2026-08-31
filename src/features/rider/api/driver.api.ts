@@ -7,6 +7,7 @@ import {
     RiderEarningsResponse,
     RiderNotificationsResponse,
 } from "./rider-api.type";
+import { OrderResponseRequestOtp } from "../types";
 
 export interface UpdateRiderLocationPayload {
     lat: number;
@@ -104,6 +105,7 @@ export const driverApi = {
         riderId,
         params,
     }: DeliveredItemsParams): Promise<DeliveredItemsResponse> {
+        console.log(riderId)
         const response = await api.get<DeliveredItemsResponse>(
             `/orders/partner/${riderId}`,
             {
@@ -202,6 +204,60 @@ export const driverApi = {
             `/orders/${orderId}/status`,
             { status, orderStatus: status }
         );
+        return response.data;
+    },
+
+    /**
+     * @route   PATCH /orders/:orderId/payment
+     * @desc    Updates payment status (e.g. marking COD payments as paid upon cash collection).
+     * @access  Protected (delivery partner / admin)
+     */
+    async updatePaymentStatus(
+        orderId: string,
+        status: "paid" | "pending" | "failed" | string = "paid"
+    ): Promise<{ order: { id: string; paymentStatus: string } }> {
+        const response = await api.patch<{ order: { id: string; paymentStatus: string } }>(
+            `/orders/${orderId}/payment`,
+            { status, paymentStatus: status }
+        );
+        return response.data;
+    },
+
+    //===========OTP VERIFICATION ===============// 
+
+    /**
+     * @route   POST /orders/:orderId/delivery-verification/request
+     * @desc    Generates a 6-digit OTP for secure order handover. The code is attached to the order and notified to the customer.
+     */
+    async requestOtp(
+        orderId: string,
+    ): Promise<OrderResponseRequestOtp> {
+        const response = await api.post<OrderResponseRequestOtp>(
+            `orders/${orderId}/delivery-verification/request`);
+        return response.data;
+    },
+    /**
+     * @route   POST /orders/:orderId/delivery-verification/verify-only
+     * @desc   Validates the customer-provided OTP code without completing the order yet.
+     */
+    async orderOtpVerification(
+        orderId: string,
+        otp: string
+    ): Promise<{ id: string, deliveryOtpVerified: boolean }> {
+        const response = await api.post<{ id: string, deliveryOtpVerified: boolean }>(
+            `orders/${orderId}/delivery-verification/verify-only`, { code: otp });
+        return response.data;
+    },
+    /**
+     * @route   POST /orders/:id/delivery-verification/confirm
+     * @desc   Validates customer OTP, sets orderStatus to delivered, marks payment if COD, and completes the order.
+     */
+    async orderOtpConfirm(
+        orderId: string,
+        otp: string
+    ): Promise<{ id: string, orderStatus: string, deliveryVerifiedAt: string }> {
+        const response = await api.post<{ id: string, orderStatus: string, deliveryVerifiedAt: string }>(
+            `orders/${orderId}/delivery-verification/confirm`, { code: otp });
         return response.data;
     },
 };

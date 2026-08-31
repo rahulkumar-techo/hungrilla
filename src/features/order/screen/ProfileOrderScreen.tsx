@@ -59,6 +59,8 @@ const ProfileOrderScreen = () => {
 
   const { data, isLoading, isError, refetch } = useUserOrders(profile?.id ?? "");
 
+  console.log(JSON.stringify(data,null,2))
+
   useFocusEffect(
     useCallback(() => {
       refetch();

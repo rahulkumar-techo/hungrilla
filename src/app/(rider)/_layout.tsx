@@ -47,13 +47,14 @@ export default function RiderLayout() {
     if (!isRingingRef.current) return;
     isRingingRef.current = false;
     Vibration.cancel();
+    soundService.stop("alert");
     soundService.stop("notification");
   }, []);
 
   const startRinging = useCallback(() => {
     isRingingRef.current = true;
     Vibration.vibrate(VIBRATION_PATTERN, true); // true = repeat until cancel()
-    soundService.playLoop("notification");
+    soundService.playLoop("alert");
   }, []);
 
   // Listen to incoming broadcast offers
@@ -94,16 +95,23 @@ export default function RiderLayout() {
   const handleAccept = useCallback(
     async (orderId: string) => {
       stopRinging();
+      const acceptedOrder = broadcast?.order;
       try {
         await api.post(`/orders/${orderId}/accept-broadcast`);
         setBroadcast(null);
-        router.push("/(rider)/(tabs)/active");
+        router.push({
+          pathname: "/(rider)/activeOrderDetails",
+          params: {
+            orderId,
+            orderData: acceptedOrder ? JSON.stringify(acceptedOrder) : undefined,
+          },
+        });
       } catch {
         // Someone else may have accepted first
         setBroadcast(null);
       }
     },
-    [stopRinging]
+    [broadcast?.order, stopRinging]
   );
 
 

@@ -87,6 +87,17 @@ const formatPlacedAt = (iso?: string) => {
   });
 };
 
+const formatTime = (iso?: string | null) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
 const iconSize = { sm: 16, md: 18 };
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -308,8 +319,68 @@ const CurrentOrderCard = ({ order, onTrackOrder }: CurrentOrderCardProps) => {
               Track Live Location
             </Text>
           </Pressable>
-
         )}
+
+        {/* ─── ESTIMATED TIME & DELIVERY OTP SECTION ─── */}
+        {!cancelled && (order.estimatedReadyAt || order.deliveryVerificationCode) ? (
+          <View style={styles.etaOtpCard}>
+            {order.estimatedReadyAt ? (
+              <View style={styles.etaRow}>
+                <View style={styles.etaIconBox}>
+                  <Ionicons
+                    name="timer-outline"
+                    size={20}
+                    color={colors.primary[500]}
+                  />
+                </View>
+                <View style={styles.etaContent}>
+                  <View style={styles.etaHeaderRow}>
+                    <Text style={styles.etaTitle}>Estimated Ready By</Text>
+                    {typeof order.etaExtensionsCount === "number" && order.etaExtensionsCount > 0 ? (
+                      <View style={styles.etaExtensionBadge}>
+                        <Text style={styles.etaExtensionText}>
+                          +{order.etaExtensionsCount} Extended
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={styles.etaTime}>
+                    {formatTime(order.estimatedReadyAt)}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+
+            {order.estimatedReadyAt && order.deliveryVerificationCode ? (
+              <View style={styles.etaOtpDivider} />
+            ) : null}
+
+            {order.deliveryVerificationCode ? (
+              <View style={styles.otpRow}>
+                <View style={styles.otpLeft}>
+                  <View style={styles.otpIconBox}>
+                    <Ionicons
+                      name="shield-checkmark-outline"
+                      size={18}
+                      color="#7C3AED"
+                    />
+                  </View>
+                  <View style={styles.otpTextContainer}>
+                    <Text style={styles.otpLabel}>Delivery Verification Code</Text>
+                    <Text style={styles.otpHint}>
+                      Share this OTP with rider upon delivery
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.otpBadge}>
+                  <Text style={styles.otpValue}>
+                    {order.deliveryVerificationCode}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -527,5 +598,113 @@ const styles = StyleSheet.create({
     color: colors.text.disabled,
   },
 
-
+  // ─── ETA & Delivery OTP Card ───
+  etaOtpCard: {
+    backgroundColor: colors.surface.secondary,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border.light,
+    padding: spacing[3],
+    marginTop: spacing[3],
+  },
+  etaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+  },
+  etaIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary[50],
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  etaContent: {
+    flex: 1,
+  },
+  etaHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  etaTitle: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semiBold,
+    color: colors.text.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  etaExtensionBadge: {
+    backgroundColor: colors.warning[50],
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  etaExtensionText: {
+    fontSize: 10,
+    fontFamily: typography.family.bold,
+    color: colors.warning[500],
+  },
+  etaTime: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.bold,
+    color: colors.text.primary,
+    marginTop: 2,
+  },
+  etaOtpDivider: {
+    height: 1,
+    backgroundColor: colors.border.light,
+    marginVertical: spacing[3],
+  },
+  otpRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[2],
+  },
+  otpLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    flex: 1,
+  },
+  otpIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: "#F5F3FF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  otpTextContainer: {
+    flex: 1,
+  },
+  otpLabel: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    color: colors.text.primary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  otpHint: {
+    fontSize: 11,
+    fontFamily: typography.family.regular,
+    color: colors.text.secondary,
+    marginTop: 1,
+  },
+  otpBadge: {
+    backgroundColor: "#EDE9FE",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+  },
+  otpValue: {
+    fontSize: 16,
+    fontFamily: typography.family.bold,
+    color: "#6D28D9",
+    letterSpacing: 2,
+  },
 });

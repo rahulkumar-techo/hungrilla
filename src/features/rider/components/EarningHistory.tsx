@@ -49,12 +49,25 @@ interface EarningHistoryProps {
 const EarningHistory = ({ style }: EarningHistoryProps) => {
     const { data, isLoading, error } = useRiderEarnings();
 
-    // Keep latest 5 trips in descending order:
-    const filterData = (data?.trips ? [...data.trips] : [])
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    // console.log(data)
+
+    // 1. Defensively extract the trips array to prevent runtime crashes if undefined or wrapped in data.data
+    const trips = Array.isArray(data?.trips)
+        ? data.trips
+        : Array.isArray((data as any)?.data?.trips)
+        ? (data as any).data.trips
+        : [];
+
+    // 2. Safely sort by creation date and keep latest 5 trips in descending order
+    const filterData = [...trips]
+        .sort(
+            (a, b) =>
+                new Date(b?.createdAt ?? 0).getTime() -
+                new Date(a?.createdAt ?? 0).getTime()
+        )
         .slice(0, 5);
 
-
+    // 3. Loading state
     if (isLoading) {
         return (
             <Card style={[styles.centered]}>
@@ -63,17 +76,18 @@ const EarningHistory = ({ style }: EarningHistoryProps) => {
         );
     }
 
+    // 4. Error state or missing data payload
     if (error || !data) {
         return (
             <Card style={[styles.centered]}>
                 <Ionicons name="alert-circle-outline" size={22} color={theme.colors.danger[500]} />
                 <Text style={styles.errorText}>Couldn&apos;t load earnings history</Text>
-
             </Card>
         );
     }
 
-    if (data.trips.length === 0) {
+    // 5. Empty state check using safe extracted array (fixes crash on undefined data.trips)
+    if (filterData.length === 0) {
         return (
             <Card style={[styles.centered]}>
                 <View style={styles.emptyIconBox}>
@@ -93,14 +107,14 @@ const EarningHistory = ({ style }: EarningHistoryProps) => {
                     <Text style={styles.headerTitle}>Recent Trips</Text>
                 </View>
                 <View style={styles.unpaidBadge}>
-                    <Text style={styles.unpaidText}>Unpaid ₹{data.unpaidTotal}</Text>
+                    <Text style={styles.unpaidText}>Unpaid ₹{data?.unpaidTotal ?? 0}</Text>
                 </View>
             </View>
 
             {filterData.map((trip, index) => {
                 const isSettled = trip.status === "settled";
                 return (
-                    <View key={trip.id}>
+                    <View key={trip.id || `trip-${index}`}>
                         <View style={styles.tripRow}>
                             <View style={styles.tripLeft}>
                                 <View
@@ -124,14 +138,14 @@ const EarningHistory = ({ style }: EarningHistoryProps) => {
                                                 isSettled ? styles.statusSettled : styles.statusPending,
                                             ]}
                                         >
-                                            {trip.status.toUpperCase()}
+                                            {(trip.status || "PENDING").toUpperCase()}
                                         </Text>
                                         {"  •  "}
                                         {formatDate(trip.createdAt)}
                                     </Text>
                                 </View>
                             </View>
-                            <Text style={styles.amount}>+₹{trip.amount}</Text>
+                            <Text style={styles.amount}>+₹{trip.amount ?? 0}</Text>
                         </View>
 
                         {index < filterData.length - 1 && <View style={styles.divider} />}

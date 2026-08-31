@@ -30,34 +30,25 @@ export default function ActiveOrderCard({ order, onPress }: ActiveOrderCardProps
 
 
   const getStatusBadge = () => {
-    if (!order.orderStatus) {
-      return { label: "OUT FOR DELIVERY", bg: "#ECFDF5", color: "#059669" };
-    }
-    const raw = order.orderStatus;
+    const status = order.orderStatus
+      ? order.orderStatus.trim().toLowerCase().replace(/[\s-]+/g, "_")
+      : "";
 
-    if (/deliver(ed)?|complet(e|ed)|done/i.test(raw)) {
-      return { label: "DELIVERED", bg: "#DCFCE7", color: "#16A34A" };
-    }
-    if (/cancel(l)?(ed)?|reject(ed)?|failed|aborted?/i.test(raw)) {
+    if (status === "cancelled" || status === "rejected" || status === "failed") {
       return { label: "CANCELLED", bg: "#FEE2E2", color: "#DC2626" };
     }
-    if (/out[-_\s]?for[-_\s]?delivery|on[-_\s]?the[-_\s]?way|picked[-_\s]?up|delivering/i.test(raw)) {
-      return { label: "OUT FOR DELIVERY", bg: "#ECFDF5", color: "#059669" };
+    if (status === "delivered" || status === "completed" || status === "done") {
+      return { label: "DELIVERED", bg: "#DCFCE7", color: "#16A34A" };
     }
-    if (/prepar(ing|ed)?|ready|kitchen/i.test(raw)) {
+    if (status === "preparing" || status === "ready" || status === "at_restaurant") {
       return { label: "AT RESTAURANT", bg: "#FEF3C7", color: "#D97706" };
     }
-    if (/accept(ed)?/i.test(raw)) {
+    if (status === "accepted" || status === "placed") {
       return { label: "ACCEPTED", bg: "#EFF6FF", color: "#2563EB" };
     }
 
-    return {
-      label: raw.replace(/[_-]/g, " ").toUpperCase(),
-      bg: "#F3F4F6",
-      color: "#4B5563",
-    };
+    return { label: "OUT FOR DELIVERY", bg: "#ECFDF5", color: "#059669" };
   };
-
 
   const statusBadge = getStatusBadge();
 

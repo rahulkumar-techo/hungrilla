@@ -4,23 +4,24 @@ import {
   ActivityIndicator,
   BackHandler,
   Linking,
-  ScrollView,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 
 import Screen from "@/components/layout/Screen";
 import { theme } from "@/themes";
 import { DeliveredOrder, DeliveryOrderItem } from "../api/rider-api.type";
 import { driverApi } from "../api/driver.api";
-import RiderActionSlider from "../components/RiderActionSlider";
+import DeliveryOtpVerification from "../components/DeliveryOtpVerification";
 import {
   useUpdateActiveOrderLocation,
   useUpdateRiderOrderStatus,
@@ -71,7 +72,9 @@ export default function ActiveOrderDetailsScreen() {
 
   const orderId = params.orderId || initialOrder?.id || "";
 
-  // Query order details if initialOrder is missing
+  const queryClient = useQueryClient();
+
+  // Live Query from server
   const {
     data: queryData,
     isLoading: isQueryLoading,
@@ -79,14 +82,20 @@ export default function ActiveOrderDetailsScreen() {
   } = useQuery({
     queryKey: ["activeOrderDetails", orderId],
     queryFn: () => driverApi.getOrderDetails(orderId),
-    enabled: !!orderId && !initialOrder,
+    enabled: !!orderId,
+    initialData: initialOrder ? { order: initialOrder } : undefined,
   });
 
-  const order: DeliveredOrder | null = initialOrder || queryData?.order || null;
+  const order: DeliveredOrder | null = queryData?.order || initialOrder || null;
 
   // Mutations
   const updateLocationMutation = useUpdateActiveOrderLocation();
   const updateStatusMutation = useUpdateRiderOrderStatus();
+
+  // Callback on successful OTP verification & delivery completion
+  const handleDeliverySuccess = useCallback(() => {
+    router.replace("/(rider)/(tabs)/done");
+  }, []);
 
   // Handle phone call
   const handleCall = useCallback((phoneNumber: string) => {
@@ -115,57 +124,76 @@ export default function ActiveOrderDetailsScreen() {
     Linking.openURL(url).catch((err) => console.log("Error opening maps:", err));
   }, [order, updateLocationMutation]);
 
-  // Derive step index from order status with resilient regex matching
+  // Derive step index for timeline and action flow:
+  // 0: Accepted / At Restaurant -> Next: Mark Out for Delivery
+  // 1: Out for Delivery -> Next: Request OTP -> Verify OTP -> Confirm Delivery
+  // 2: Delivered (Completed)
   const currentStepIndex = useMemo(() => {
-    if (!order?.orderStatus) return 2;
-    const s = order.orderStatus;
-    if (/accept(ed)?/i.test(s)) return 0;
-    if (/prepar(ing|ed)?|ready|kitchen/i.test(s)) return 1;
-    if (/picked[-_\s]?up|out[-_\s]?for[-_\s]?delivery|on[-_\s]?the[-_\s]?way|delivering|active/i.test(s)) return 2;
-    if (/deliver(ed)?|complet(e|ed)|done/i.test(s)) return 3;
-    return 2;
+    if (!order?.orderStatus) return 0;
+    const s = order.orderStatus.toLowerCase().trim().replace(/[\s-]+/g, "_");
+    if (s === "delivered" || s === "completed" || s === "done") return 2;
+    if (
+      s === "out_for_delivery" ||
+      s === "on_the_way" ||
+      s === "picked_up" ||
+      s === "delivering"
+    ) {
+      return 1;
+    }
+    return 0;
   }, [order?.orderStatus]);
 
   // Timeline steps definition
   const steps = useMemo(() => {
     if (!order) return [];
     return [
-      { title: "Order Accepted", time: formatTime(order.createdAt) || "10:20 AM" },
       {
-        title: "Reached Restaurant",
-        time: formatTime(order.preparingStartedAt) || formatTime(order.estimatedReadyAt) || "10:25 AM",
+        title: "Order Accepted & Prepared",
+        time: formatTime(order.preparingStartedAt) || formatTime(order.createdAt) || "10:20 AM",
       },
-      { title: "Order Picked Up (Out for Delivery)", time: formatTime(order.updatedAt) || "10:30 AM" },
-      { title: "Order Delivered to Customer", time: formatTime(order.deliveryVerificationVerifiedAt) || "" },
+      {
+        title: "Out for Delivery (On the Way)",
+        time: formatTime(order.updatedAt) || "",
+      },
+      {
+        title: "Delivered to Customer",
+        time: formatTime(order.deliveryVerificationVerifiedAt) || "",
+      },
     ];
   }, [order]);
 
-  // Handle Slider swipe completion: advances delivery state
-  const handleNextStep = useCallback(() => {
+  // Mark order status as out_for_delivery and initiate OTP request
+  const handleMarkOutForDelivery = useCallback(async () => {
     if (!order) return;
+    try {
+      const res = await updateStatusMutation.mutateAsync({
+        orderId: order.id,
+        status: "out_for_delivery",
+      });
 
-    if (currentStepIndex === 0) {
-      updateStatusMutation.mutate(
-        { orderId: order.id, status: "picked_up" },
-        {
-          onSuccess: () => {
-            refetch();
-          },
-        }
-      );
-    } else if (currentStepIndex <= 2) {
-      updateStatusMutation.mutate(
-        { orderId: order.id, status: "delivered" },
-        {
-          onSuccess: () => {
-            router.push("/(rider)/(tabs)/done");
-          },
-        }
-      );
-    } else {
-      router.push("/(rider)/(tabs)/done");
+      // Immediately update query cache so UI switches to OTP verification without waiting for a manual refresh
+      queryClient.setQueryData(["activeOrderDetails", orderId], (old: any) => ({
+        ...old,
+        order: {
+          ...(old?.order || order || {}),
+          ...(res?.order || {}),
+          orderStatus: "out_for_delivery",
+          updatedAt: res?.order?.updatedAt || new Date().toISOString(),
+        },
+      }));
+
+      // Automatically request OTP to customer once marked out_for_delivery
+      try {
+        await driverApi.requestOtp(order.id);
+      } catch (otpErr) {
+        console.log("Initial OTP request notification:", otpErr);
+      }
+
+      await refetch();
+    } catch (err) {
+      console.error("Error marking out for delivery:", err);
     }
-  }, [order, currentStepIndex, updateStatusMutation, refetch]);
+  }, [order, updateStatusMutation, queryClient, orderId, refetch]);
 
   // Dedicated back handler to always return directly to Active Orders tab
   const handleBack = useCallback(() => {
@@ -253,9 +281,13 @@ export default function ActiveOrderDetailsScreen() {
       </View>
 
 
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]}
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.container, { paddingBottom: bottomPadding + 60 }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        bottomOffset={100}
       >
         {/* ========================================================================= */}
         {/* 1. TOP HERO CARD                                                          */}
@@ -458,24 +490,38 @@ export default function ActiveOrderDetailsScreen() {
         </View>
 
         {/* ========================================================================= */}
-        {/* 5. INTERACTIVE ACTION SLIDER                                              */}
+        {/* 5. DELIVERY ACTION / OTP HANDOVER VERIFICATION                            */}
         {/* ========================================================================= */}
-        <View style={styles.sliderContainer}>
-          <RiderActionSlider
-            title={
-              currentStepIndex === 0
-                ? "Slide to Pickup Order"
-                : currentStepIndex === 1
-                ? "Slide to Start Delivery"
-                : "Slide to Complete Delivery"
-            }
-            onComplete={handleNextStep}
-            knobIcon="chevron-forward"
-            backgroundColor="#10B981"
-            disabled={updateStatusMutation.isPending}
-          />
+        <View style={styles.actionContainer}>
+          {currentStepIndex >= 1 ? (
+            <DeliveryOtpVerification
+              order={order}
+              onDeliverySuccess={handleDeliverySuccess}
+            />
+          ) : (
+            <TouchableOpacity
+              style={[
+                styles.markOutForDeliveryBtn,
+                updateStatusMutation.isPending && styles.btnDisabled,
+              ]}
+              onPress={handleMarkOutForDelivery}
+              disabled={updateStatusMutation.isPending}
+              activeOpacity={0.85}
+            >
+              {updateStatusMutation.isPending ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="bicycle" size={20} color="#FFFFFF" />
+                  <Text style={styles.markOutForDeliveryBtnText}>
+                    Mark as Out for Delivery
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
-      </ScrollView>
+        </KeyboardAwareScrollView>
     </Screen>
   );
 }
@@ -855,7 +901,25 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.regular,
     color: "#6B7280",
   },
-  sliderContainer: {
-    marginTop: 6,
+  actionContainer: {
+    marginTop: 8,
+  },
+  markOutForDeliveryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#10B981",
+    height: 52,
+    borderRadius: 14,
+    gap: 10,
+    ...theme.shadow.sm,
+  },
+  markOutForDeliveryBtnText: {
+    fontSize: 15,
+    fontFamily: theme.typography.family.bold,
+    color: "#FFFFFF",
+  },
+  btnDisabled: {
+    opacity: 0.6,
   },
 });

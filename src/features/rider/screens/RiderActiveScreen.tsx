@@ -24,7 +24,7 @@ import { useDeliveredItems } from "../hooks/userRider";
 
 const TAB_BAR_HEIGHT = 64;
 
-type FilterStatus = "on_the_way" | "delivered" | "cancelled";
+type FilterStatus = "out_for_delivery" | "cancelled";
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -37,16 +37,10 @@ interface FilterOption {
 
 const FILTER_OPTIONS: FilterOption[] = [
   {
-    key: "on_the_way",
+    key: "out_for_delivery",
     label: "Out for Delivery",
     icon: "bicycle-outline",
     activeColor: "#10B981",
-  },
-  {
-    key: "delivered",
-    label: "Delivered",
-    icon: "checkmark-circle-outline",
-    activeColor: "#16A34A",
   },
   {
     key: "cancelled",
@@ -56,31 +50,39 @@ const FILTER_OPTIONS: FilterOption[] = [
   },
 ];
 
-/**
- * Flexible Regex Helpers for matching order status variations,
- * accounting for capitalization, missing chars, typos, hyphens, and underscores.
- */
-export const isOutForDelivery = (status?: string | null): boolean => {
-  if (!status) return false;
-  return /out[-_\s]?for[-_\s]?delivery|on[-_\s]?the[-_\s]?way|picked[-_\s]?up|preparing|accepted|ready|delivering|active/i.test(status);
+const normalizeStatus = (status?: string | null): string => {
+  if (!status) return "";
+  return status.trim().toLowerCase().replace(/[\s-]+/g, "_");
 };
 
-export const isDelivered = (status?: string | null): boolean => {
-  if (!status) return false;
-  return /deliver(ed)?|complet(e|ed)|done|finished/i.test(status);
-};
+export const matchesFilter = (orderStatus?: string | null, filter: FilterStatus = "out_for_delivery"): boolean => {
+  const status = normalizeStatus(orderStatus);
 
-export const isCancelled = (status?: string | null): boolean => {
-  if (!status) return false;
-  return /cancel(l)?(ed)?|reject(ed)?|declined?|failed|aborted?/i.test(status);
-};
+  // Never display delivered orders in the active orders screen
+  if (status === "delivered" || status === "completed" || status === "done") {
+    return false;
+  }
 
-export const matchesFilter = (orderStatus?: string | null, filter: FilterStatus = "on_the_way"): boolean => {
-  if (!orderStatus) return filter === "on_the_way";
-  if (filter === "on_the_way") return isOutForDelivery(orderStatus);
-  if (filter === "delivered") return isDelivered(orderStatus);
-  if (filter === "cancelled") return isCancelled(orderStatus);
-  return true;
+  if (filter === "cancelled") {
+    return status === "cancelled" || status === "rejected" || status === "declined" || status === "failed";
+  }
+
+  // filter === "out_for_delivery": matches active in-progress statuses (out_for_delivery, on_the_way, picked_up, placed, accepted, preparing, ready)
+  if (status === "cancelled" || status === "rejected" || status === "declined" || status === "failed") {
+    return false;
+  }
+
+  return (
+    status === "out_for_delivery" ||
+    status === "on_the_way" ||
+    status === "picked_up" ||
+    status === "delivering" ||
+    status === "placed" ||
+    status === "accepted" ||
+    status === "preparing" ||
+    status === "ready" ||
+    !status
+  );
 };
 
 export default function RiderActiveScreen() {
@@ -88,7 +90,7 @@ export default function RiderActiveScreen() {
   const { bottom: safeBottom } = useSafeAreaInsets();
   const bottomPadding = Math.max(safeBottom, 16) + TAB_BAR_HEIGHT + 24;
 
-  const [selectedFilter, setSelectedFilter] = useState<FilterStatus>("on_the_way");
+  const [selectedFilter, setSelectedFilter] = useState<FilterStatus>("out_for_delivery");
   const [refreshing, setRefreshing] = useState(false);
 
   // Fetch orders assigned to this rider based on the active filter chip
@@ -103,12 +105,11 @@ export default function RiderActiveScreen() {
     limit: 20,
   });
 
-  // Filter orders with resilient regex matching
+  // Filter orders with clean status matching
   const orders = useMemo(() => {
     const rawOrders: DeliveredOrder[] = ordersData?.orders ?? [];
     return rawOrders.filter((order: DeliveredOrder) => matchesFilter(order.orderStatus, selectedFilter));
   }, [ordersData?.orders, selectedFilter]);
-
 
   // Refresh handler
   const handleRefresh = useCallback(async () => {
@@ -131,17 +132,8 @@ export default function RiderActiveScreen() {
     });
   }, []);
 
-
   const getEmptyStateDetails = () => {
-    if (selectedFilter === "delivered" || /deliver/i.test(selectedFilter)) {
-      return {
-        icon: "checkmark-done-circle-outline" as const,
-        title: "No Delivered Orders",
-        subtitle: "Completed deliveries for this filter will appear here.",
-        showButton: false,
-      };
-    }
-    if (selectedFilter === "cancelled" || /cancel/i.test(selectedFilter)) {
+    if (selectedFilter === "cancelled") {
       return {
         icon: "close-circle-outline" as const,
         title: "No Cancelled Orders",
@@ -162,7 +154,7 @@ export default function RiderActiveScreen() {
 
   return (
     <Screen safeArea={["top"]}>
-      <RiderHeader title="Deliveries" showMenuIcon />
+      <RiderHeader title="Deliveries" />
 
       {/* ========================================================================= */}
       {/* 1. SEGMENTED FILTER BAR                                                   */}
@@ -261,11 +253,9 @@ export default function RiderActiveScreen() {
                     styles.liveDot,
                     {
                       backgroundColor:
-                        selectedFilter === "on_the_way"
+                        selectedFilter === "out_for_delivery"
                           ? "#10B981"
-                          : selectedFilter === "delivered"
-                            ? "#16A34A"
-                            : "#EF4444",
+                          : "#EF4444",
                     },
                   ]}
                 />

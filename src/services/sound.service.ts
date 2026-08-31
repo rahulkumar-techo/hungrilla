@@ -5,6 +5,7 @@ const SOUND_ASSETS = {
   success: require("@/assets/sounds/success.mp3"),
   error: require("@/assets/sounds/error.mp3"),
   notification: require("@/assets/sounds/notification.mp3"),
+  alert: require("@/assets/sounds/alert.wav"),
 } as const;
 
 type SoundKey = keyof typeof SOUND_ASSETS;
@@ -122,6 +123,10 @@ class SoundService {
 
   playNotification() {
     this.play("notification");
+  }
+
+  playAlert() {
+    this.play("alert");
   }
 
   /**

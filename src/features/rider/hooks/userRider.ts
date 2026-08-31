@@ -157,7 +157,29 @@ export const useUpdateRiderOrderStatus = () => {
   >({
     mutationFn: ({ orderId, status }) =>
       driverApi.updateOrderStatus(orderId, status),
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
+      if (data?.order) {
+        queryClient.setQueryData(["activeOrderDetails", variables.orderId], data);
+      }
+      queryClient.invalidateQueries({ queryKey: ["activeOrderDetails", variables.orderId] });
+      queryClient.invalidateQueries({ queryKey: deliveryOrdersKeys.all });
+      queryClient.invalidateQueries({ queryKey: earningsKeys.all });
+    },
+  });
+};
+
+// Mutation to update order payment status (orders/:orderId/payment)
+export const useUpdateOrderPaymentStatus = () => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { order: { id: string; paymentStatus: string } },
+    Error,
+    { orderId: string; status?: "paid" | "pending" | "failed" | string }
+  >({
+    mutationFn: ({ orderId, status = "paid" }) =>
+      driverApi.updatePaymentStatus(orderId, status),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["activeOrderDetails", variables.orderId] });
       queryClient.invalidateQueries({ queryKey: deliveryOrdersKeys.all });
       queryClient.invalidateQueries({ queryKey: earningsKeys.all });
     },
@@ -165,3 +187,4 @@ export const useUpdateRiderOrderStatus = () => {
 };
 
 export { useRiderNotification, useRiderNotifications } from "./useRiderNotification";
+

@@ -30,3 +30,10 @@ export interface CompletedDelivery {
   paymentType: "COD" | "ONLINE";
   earning: number;
 }
+
+export interface OrderResponseRequestOtp {
+  id: string;
+  deliveryVerificationCode: string,
+  deliveryVerificationRequestedAt: string
+
+}
