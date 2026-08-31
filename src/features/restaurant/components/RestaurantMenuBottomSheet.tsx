@@ -1,9 +1,9 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Image } from "expo-image";
-import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 
-import  {
+import {
     BottomSheetBackdrop,
     BottomSheetBackdropProps,
     BottomSheetModal,
@@ -26,18 +26,39 @@ export interface RestaurantMenuBottomSheetRef {
 const RestaurantMenuBottomSheet = forwardRef<RestaurantMenuBottomSheetRef, Props>(
     function RestaurantMenuBottomSheet({ menu }, ref) {
         const sheetRef = useRef<BottomSheetModal>(null);
+        const [isOpen, setIsOpen] = useState(false);
 
         const snapPoints = useMemo(() => ["80%"], []);
 
         const present = useCallback(() => {
+            setIsOpen(true);
             sheetRef.current?.present();
         }, []);
 
         const dismiss = useCallback(() => {
+            setIsOpen(false);
             sheetRef.current?.dismiss();
         }, []);
 
         useImperativeHandle(ref, () => ({ present, dismiss }), [present, dismiss]);
+
+        // Intercept Android back gesture & hardware back button when the bottom sheet is open.
+        // This ensures the back gesture dismisses the sheet instead of popping the parent screen (e.g. going back to Home).
+        useEffect(() => {
+            if (!isOpen) return;
+
+            const onBackPress = () => {
+                dismiss();
+                return true; // Stop event propagation to React Navigation
+            };
+
+            const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+            return () => subscription.remove();
+        }, [isOpen, dismiss]);
+
+        const handleSheetChanges = useCallback((index: number) => {
+            setIsOpen(index >= 0);
+        }, []);
 
         // Tap-outside-to-close backdrop, fades in with the sheet
         const renderBackdrop = useCallback(
@@ -60,6 +81,8 @@ const RestaurantMenuBottomSheet = forwardRef<RestaurantMenuBottomSheetRef, Props
                 snapPoints={snapPoints}
                 enableDynamicSizing={false}
                 enablePanDownToClose
+                onChange={handleSheetChanges}
+                onDismiss={() => setIsOpen(false)}
                 backdropComponent={renderBackdrop}
                 keyboardBehavior="interactive"
                 keyboardBlurBehavior="restore"

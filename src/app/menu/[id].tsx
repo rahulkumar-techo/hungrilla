@@ -12,6 +12,7 @@ import RestaurantMenusSection from "@/features/restaurant/components/RestaurantM
 import { useRestaurantDetails, useRestaurantMenus } from "@/features/restaurant/hook/useRestaurantQuery";
 import { theme } from "@/themes";
 import CartAnimation from "@/components/ui/CartAnimation";
+import MenuDetailsFooter from "@/components/footers/MenuDetailsFooter";
 import { useCart } from "@/store/cart.store";
 
 
@@ -33,6 +34,12 @@ export default function MenuDetailsScreen() {
 
   const items = useCart((s) => s.items) ?? [];
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
+
+  const menus  = rest_menus?.items ? rest_menus.items :[];
+
+  // Prevent from displaying same item 
+  const filterItems = menus && menus.filter((item)=>item.id.toString() !==id);
+
 
 
   // console.log(JSON.stringify(rest_menus,null,2))
@@ -64,7 +71,8 @@ export default function MenuDetailsScreen() {
         count={totalQty}
         onPress={() => router.push("/(customer)/(tabs)/cart")}
       />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} 
+      >
         {/* Hero image with overlaid back button and veg/non-veg badge */}
         <View style={styles.imageContainer}>
           <Image
@@ -145,13 +153,15 @@ export default function MenuDetailsScreen() {
           </View>
 
           {
-
-            isLoadingRestaurantMenus ? <ActivityIndicator size={50} /> : <RestaurantMenusSection menus={rest_menus?.items ?? []} />
+            isLoadingRestaurantMenus ? <ActivityIndicator size={50} /> : <RestaurantMenusSection menus={filterItems ?? []} />
           }
         </View>
+
+        {/* Nutritional, regulatory, and sustainability footer */}
+        <MenuDetailsFooter
+          restaurantName={rest_details?.restaurant?.name ??"Restaurant name"}
+        />
       </ScrollView>
-
-
     </Screen>
   );
 }
@@ -275,6 +285,6 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingBottom: 150, // leave space for the bottom bar
+    paddingBottom: 10, // leave space for the bottom bar
   },
 });
