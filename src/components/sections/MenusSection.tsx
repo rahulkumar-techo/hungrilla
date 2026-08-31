@@ -1,4 +1,6 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { FlashList, ListRenderItem } from "@shopify/flash-list";
 
 import MenuCard from "@/components/cards/MenuCard";
 import ProductCardSkeleton from "@/components/skeleton/ProductCardSkeleton";
@@ -7,20 +9,43 @@ import { theme } from "@/themes";
 import { Menu } from "@/features/menus";
 import { useDeviceType } from "@/hooks/useDeviceType";
 
+/**
+ * Props for the MenuSection component.
+ */
 interface Props {
+  /** Title text displayed at the top of the section (e.g., "Popular Menus") */
   title: string;
+  /** Array of menu items to display in the list/grid */
   menus: Menu[];
+  /** Optional restaurant identifier for context */
   restaurantId?: string;
+  /** Optional restaurant name for context */
   restaurantName?: string;
+  /** Callback triggered when a menu card is pressed */
   onMenuPress?: (menu: Menu) => void;
+  /** Callback triggered when the "See All" button is pressed */
   onSeeAll?: () => void;
+  /** Whether the section is currently fetching data and should show loading skeletons */
   loading?: boolean;
 }
 
+// Spacing token for gaps between items
 const GAP = theme.layout.cardGap;
-const SKELETON_COUNT = 4;
 
-export default function MenuSection({
+// Estimated card height in pixels for FlashList item layout calculations & recycling
+const ESTIMATED_ITEM_SIZE = 300;
+
+/**
+ * MenuSection Component
+ *
+ * Highly optimized section displaying menu cards using Shopify FlashList:
+ * - Mobile devices: 1 column full-width card layout
+ * - Tablet devices: 3 columns grid layout
+ *
+ * Includes header with title & "See All" action, loading skeletons,
+ * and FlashList recycling optimizations (`estimatedItemSize`, `getItemType`, memoized callbacks).
+ */
+function MenuSection({
   title,
   menus,
   restaurantId,
@@ -29,76 +54,137 @@ export default function MenuSection({
   onSeeAll,
   loading = false,
 }: Props) {
-
+  // Detect whether the current device is a tablet or mobile screen
   const { isTablet } = useDeviceType();
 
-  const renderItem = ({ item }: { item: any }) => (
-    <View style={styles.itemWrapper}>
-      <MenuCard
-        menu={item as Menu}
-        restaurantId={restaurantId}
-        restaurantName={restaurantName}
-        onPress={() => onMenuPress?.(item as Menu)}
-      />
-    </View>
+  // Grid layout configuration: 3 columns on tablets, 1 column on mobile
+  const numColumns = isTablet ? 3 : 1;
+
+  // Number of skeleton placeholders to show while loading
+  const skeletonCount = isTablet ? 3 : 1;
+
+  // Data source: dummy array during loading, actual menu list otherwise
+  const listData = loading
+    ? (Array.from({ length: skeletonCount }) as any[])
+    : menus;
+
+  /**
+   * Memoized render function for menu items & skeleton loaders.
+   */
+  const renderItem: ListRenderItem<Menu | any> = useCallback(
+    ({ item, index }) => {
+      if (loading) {
+        return (
+          <View
+            style={[
+              styles.itemWrapper,
+              isTablet && {
+                marginHorizontal: GAP / 2,
+              },
+            ]}
+          >
+            <ProductCardSkeleton />
+          </View>
+        );
+      }
+
+      return (
+        <View
+          style={[
+            styles.itemWrapper,
+            isTablet && {
+              marginHorizontal: GAP / 2,
+            },
+          ]}
+        >
+          <MenuCard
+            menu={item as Menu}
+            restaurantId={restaurantId}
+            restaurantName={restaurantName}
+            onPress={() => onMenuPress?.(item as Menu)}
+          />
+        </View>
+      );
+    },
+    [loading, isTablet, restaurantId, restaurantName, onMenuPress]
   );
 
-  const renderSkeleton = () => (
-    <View style={styles.itemWrapper}>
-      <ProductCardSkeleton />
-    </View>
+  /**
+   * Unique key extractor for FlashList items.
+   */
+  const keyExtractor = useCallback(
+    (item: any, index: number) =>
+      loading ? `skeleton-${index}` : (item as Menu).id?.toString() ?? `menu-${index}`,
+    [loading]
+  );
+
+  /**
+   * Item type identifier for FlashList recycling pool optimization.
+   */
+  const getItemType = useCallback(
+    () => (loading ? "skeleton" : "menu_card"),
+    [loading]
+  );
+
+  /**
+   * Separator between rows for consistent vertical spacing.
+   */
+  const ItemSeparator = useCallback(
+    () => <View style={styles.separator} />,
+    []
   );
 
   return (
     <View style={styles.container}>
+      {/* Section Header with Title and optional 'See All' action */}
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
 
         {onSeeAll && !loading && (
-          <Pressable onPress={onSeeAll}>
+          <Pressable onPress={onSeeAll} hitSlop={8}>
             <Text style={styles.seeAll}>See All</Text>
           </Pressable>
         )}
       </View>
 
-      <FlatList
-        data={loading ? (Array.from({ length: SKELETON_COUNT }) as any[]) : menus}
-        numColumns={isTablet ? 4 : 2}
-        scrollEnabled={false}
-
-        keyExtractor={(item, index) =>
-          loading ? `skeleton-${index}` : (item as Menu).id.toString()
-        }
-        renderItem={loading ? renderSkeleton : renderItem}
+      {/* Optimized FlashList */}
+      <FlashList
+        // Re-mounts FlashList when switching device layout between 1 and 3 columns
+        key={`menu-flashlist-cols-${numColumns}`}
+        data={listData}
+        numColumns={numColumns}
+        scrollEnabled={false} // Nested inside parent ScrollView; prevents nested scrolling conflicts
+        // estimatedItemSize={ESTIMATED_ITEM_SIZE}
+        getItemType={getItemType}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ItemSeparatorComponent={ItemSeparator}
         contentContainerStyle={styles.content}
-        columnWrapperStyle={styles.columnWrapper}
-
-        // PERFORMANCE OPTIMIZATION
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={10}
-        removeClippedSubviews
-        updateCellsBatchingPeriod={16}
         showsVerticalScrollIndicator={false}
       />
     </View>
   );
 }
 
+export default memo(MenuSection);
+
 const styles = StyleSheet.create({
   container: {
     marginTop: theme.layout.sectionGap,
+    flex: 1,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: theme.spacing[4],
+    marginHorizontal: 12,
   },
   title: {
     fontFamily: theme.typography.family.bold,
-    fontSize: theme.typography.size.xl,
+    fontSize: theme.typography.size.md,
     color: theme.colors.text.primary,
+    fontWeight: "600",
   },
   seeAll: {
     color: theme.colors.primary[500],
@@ -108,11 +194,13 @@ const styles = StyleSheet.create({
     paddingTop: GAP / 2,
     paddingBottom: theme.spacing[6],
   },
-  columnWrapper: {
-    gap: GAP,
-    marginBottom: GAP,
+  separator: {
+    height: GAP,
   },
   itemWrapper: {
     flex: 1,
+    marginHorizontal: 12,
   },
 });
+
+

@@ -41,6 +41,10 @@ export default function TabLayout() {
     <TabBarVisibilityProvider tabBarHeight={fullTabHeight}>
       <View style={styles.container}>
         <Tabs
+          backBehavior="none"
+          screenOptions={{
+            headerShown: false,
+          }}
           tabBar={(props) => (
             <AnimatedTabBar
               {...props}

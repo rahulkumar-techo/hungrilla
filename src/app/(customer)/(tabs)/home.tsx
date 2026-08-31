@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { Button } from "@/components/buttons/Button";
 import Screen from "@/components/layout/Screen";
@@ -34,6 +35,7 @@ import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import { FlashList } from "@shopify/flash-list";
 import { FILTERS } from "../../../../dummy/filters";
 import { useAddressStore } from "@/store/address.store";
+import HomeScreenBannerAnimations from "@/components/animations/HomeScreenBannerAnimations";
 
 // Android needs this opt-in for LayoutAnimation in Old Architecture (Paper); iOS has it enabled by default, and in New Architecture (Fabric) it is a no-op.
 if (
@@ -276,6 +278,7 @@ export default function Home() {
       stickyHeaderIndices={[1]}
       safeArea={["bottom"]}
       scrollProps={{ onScroll: onScreenScroll }}
+      horizontalPadding={false}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -285,17 +288,16 @@ export default function Home() {
         />
       }
     >
-      {/*  colored band: Header, SearchBar, and the offer
-          banner all share one solid background that ends right above
-          the category rail. */}
-      <View
+      {/* Top Hero Section: Header, SearchBar, Filters and Animated Promo Banner */}
+      <HomeScreenBannerAnimations
         style={[styles.topColoredSection, { paddingTop: insets.top }]}
         onLayout={onTopSectionLayout}
       >
-        <Header userName={user?.name ?? ""}
-          // Added ?? fallback at the very end to guarantee a valid string type is returned
-  location={myAddress && myAddress.addressLine ? myAddress.addressLine : (location?.components.area ?? "Select Location")}
-          onLocationPress={() => router.push("/addresses")} />
+        <Header
+          userName={user?.name ?? ""}
+          location={myAddress && myAddress.addressLine ? myAddress.addressLine : (location?.components.area ?? "Select Location")}
+          onLocationPress={() => router.push("/addresses")}
+        />
 
         <SearchBar
           onPress={() => router.push("/search")}
@@ -325,9 +327,7 @@ export default function Home() {
             </FilterModal>
           }
         />
-
-        <OfferBannerSlider handleOffers={handleOffers} />
-      </View>
+      </HomeScreenBannerAnimations>
 
       {/* Sticky category slider (index 1). Has its own opaque background
           so the list scrolling underneath stays hidden while pinned, and
@@ -351,6 +351,7 @@ export default function Home() {
         <FlashList
           ref={offersListRef}
           data={offers}
+          
           keyExtractor={(item) => item.id}
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -370,10 +371,12 @@ export default function Home() {
       </View>
 
       <MenuSection
-        title={selectedCategory === "all" ? "🍽️ All" : selectedCategory}
+        title={selectedCategory === "all" ? "ALL RESTAURANTS" : selectedCategory}
         menus={filteredMenus}
         onMenuPress={openMenuDetails}
         loading={isLoading}
+        onSeeAll={()=>{}}
+        // sectionHeader
       />
     </Screen>
   );
@@ -384,11 +387,10 @@ const styles = StyleSheet.create({
   // inner padding so Header/SearchBar/Banner still line up with content
   // below. Top padding comes from insets so it clears the status bar/notch.
   topColoredSection: {
-    backgroundColor: theme.colors.primary[100],
-    marginHorizontal: -theme.layout.screenPadding,
-    paddingHorizontal: theme.layout.screenPadding,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    // marginHorizontal: -theme.layout.screenPadding,
+    // paddingHorizontal: theme.layout.screenPadding,
+    // borderBottomLeftRadius: 24,
+    // borderBottomRightRadius: 24,
   },
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
