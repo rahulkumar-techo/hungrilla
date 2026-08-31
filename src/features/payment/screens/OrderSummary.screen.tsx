@@ -1,13 +1,15 @@
-// src/app/order-summary.tsx
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
+import { useMemo, useRef } from "react";
+import BottomSheet from "@gorhom/bottom-sheet";
 
 import { Button } from "@/components/buttons/Button";
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import OrderSummary from "@/features/payment/components/OrderSummary";
 import StepHeader from "@/features/payment/components/StepHeader";
+import PaymentMethodBottomSheet from "@/features/payment/components/PaymentMethodBottomSheet";
 import { usePayment } from "@/features/payment/hooks/usePayment";
 import { formatAddress } from "@/features/address/types";
 import { theme } from "@/themes";
@@ -16,6 +18,7 @@ import KeyboardResponsiveContainer from "@/components/layout/KeyboardResponsiveC
 
 export default function OrderSummaryScreen() {
     const router = useRouter();
+    const sheetRef = useRef<BottomSheet>(null);
 
     const {
         items,
@@ -27,7 +30,35 @@ export default function OrderSummaryScreen() {
         couponCode,
         applyCoupon,
         removeCoupon,
+        method,
+        setMethod,
+        card,
+        isSubmitting,
+        handlePlaceOrder,
     } = usePayment();
+
+    const cardTrailingText = useMemo(() => {
+        return card.number
+            ? `•••• ${card.number.replace(/\D/g, "").slice(-4)}`
+            : "Add Card";
+    }, [card.number]);
+
+    const selectedPaymentLabel = useMemo(() => {
+        if (method === "UPI") return "UPI";
+        if (method === "COD") return "Cash on Delivery";
+        if (method === "Card") {
+            return card.number
+                ? `Card •••• ${card.number.replace(/\D/g, "").slice(-4)}`
+                : "Credit / Debit Card";
+        }
+        return "Select Payment Method";
+    }, [method, card.number]);
+
+    const selectedPaymentIcon = useMemo(() => {
+        if (method === "UPI") return "phone-portrait-outline";
+        if (method === "COD") return "cash-outline";
+        return "card-outline";
+    }, [method]);
 
     if (items.length === 0) {
         return (
@@ -42,7 +73,7 @@ export default function OrderSummaryScreen() {
     }
     if (!address) {
         return (
-            <Screen safeArea={["bottom","top"]}>
+            <Screen safeArea={["bottom", "top"]}>
                 <ScreenHeader title="Order Summary" />
                 <View style={styles.emptyState}>
                     <Text style={styles.emptyText}>Please select a delivery address to continue.</Text>
@@ -53,7 +84,7 @@ export default function OrderSummaryScreen() {
     }
 
     return (
-        <Screen safeArea={["bottom","top"]}>
+        <Screen safeArea={["bottom", "top"]}>
             <ScreenHeader title="Order Summary" />
 
             <ScrollView
@@ -107,10 +138,38 @@ export default function OrderSummaryScreen() {
                 <View style={styles.spacer} />
             </ScrollView>
 
-
-
             {/* Footer */}
             <View style={styles.footer}>
+                {/* Payment method trigger */}
+                <Pressable
+                    style={styles.paymentSelector}
+                    onPress={() => sheetRef.current?.snapToIndex(0)}
+                >
+                    <View style={styles.paymentSelectorLeft}>
+                        <View style={styles.paymentSelectorIconWrap}>
+                            <Ionicons
+                                name={selectedPaymentIcon}
+                                size={18}
+                                color={theme.colors.primary[500]}
+                            />
+                        </View>
+                        <View style={styles.paymentSelectorTexts}>
+                            <Text style={styles.paymentSelectorSub}>PAY USING</Text>
+                            <Text style={styles.paymentSelectorTitle} numberOfLines={1}>
+                                {selectedPaymentLabel}
+                            </Text>
+                        </View>
+                    </View>
+                    <View style={styles.paymentSelectorRight}>
+                        <Text style={styles.changeText}>Change</Text>
+                        <Ionicons
+                            name="chevron-up"
+                            size={18}
+                            color={theme.colors.primary[500]}
+                        />
+                    </View>
+                </Pressable>
+
                 <View style={styles.footerRow}>
                     <Text style={styles.footerLabel}>
                         {totalItems} item{totalItems > 1 ? "s" : ""}
@@ -118,11 +177,21 @@ export default function OrderSummaryScreen() {
                     <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
                 </View>
                 <Button
-                    title="Place Order"
+                    title={isSubmitting ? "Placing Order..." : "Place Order"}
                     size="lg"
-                    onPress={() => router.push("/payment/payment-method")}
+                    loading={isSubmitting}
+                    disabled={isSubmitting}
+                    onPress={handlePlaceOrder}
                 />
             </View>
+
+            {/* Standalone Payment Method Bottom Sheet */}
+            <PaymentMethodBottomSheet
+                ref={sheetRef}
+                selectedMethod={method}
+                onSelectMethod={setMethod}
+                cardTrailingText={cardTrailingText}
+            />
         </Screen>
     );
 }
@@ -176,6 +245,58 @@ const styles = StyleSheet.create({
         borderTopColor: theme.colors.border.light,
         backgroundColor: theme.colors.surface.primary,
     },
+    paymentSelector: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: theme.colors.background.secondary ?? theme.colors.surface.secondary,
+        paddingVertical: theme.spacing[3],
+        paddingHorizontal: theme.spacing[4],
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        borderColor: theme.colors.border.light,
+        marginBottom: theme.spacing[4],
+    },
+    paymentSelectorLeft: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.spacing[3],
+        flex: 1,
+    },
+    paymentSelectorIconWrap: {
+        width: 36,
+        height: 36,
+        borderRadius: theme.radius.full,
+        backgroundColor: theme.colors.primary[50],
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    paymentSelectorTexts: {
+        flex: 1,
+    },
+    paymentSelectorSub: {
+        fontFamily: theme.typography.family.semiBold,
+        fontSize: 10,
+        color: theme.colors.text.tertiary,
+        letterSpacing: 0.5,
+        textTransform: "uppercase",
+    },
+    paymentSelectorTitle: {
+        fontFamily: theme.typography.family.semiBold,
+        fontSize: theme.typography.size.sm,
+        color: theme.colors.text.primary,
+        marginTop: 1,
+    },
+    paymentSelectorRight: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.spacing[1],
+    },
+    changeText: {
+        fontFamily: theme.typography.family.semiBold,
+        fontSize: theme.typography.size.xs,
+        color: theme.colors.primary[500],
+    },
     footerRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -205,4 +326,4 @@ const styles = StyleSheet.create({
         fontSize: theme.typography.size.lg,
         color: theme.colors.primary[500],
     },
-});
+});

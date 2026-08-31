@@ -80,13 +80,6 @@ export function usePayment() {
   const [card, setCard] = useState<CardDetails>(EMPTY_CARD);
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
   const [stage, setStage] = useState<Stage>("idle");
-  const [orderPlaced] = useState(false);
-
-  // Mirrors `orderPlaced` but is readable synchronously (state updates are
-  // async). We need this so the cart/address guard effect below doesn't
-  // fire on the render that happens between clearCart() and the
-  // setOrderPlaced(true) state update finishing.
-  // const orderPlacedRef = useRef(false);
 
   const subtotal = useMemo(
     () => items.reduce((sum, i) => sum + i.price * i.quantity, 0),
@@ -101,28 +94,13 @@ export function usePayment() {
 
   useEffect(() => {
     let isMounted = true;
-    if (method === "Card" && isMounted) {
+    if (method === "Card" && isMounted && !card.number) {
       router.push("/payment/add-card");
     }
     return () => {
       isMounted = false;
     };
-  }, [method, router]);
-
-
-  // Guard: cannot pay without items or a delivery address.
-  // useEffect(() => {
-  //   let isMounted = true;
-  //   if (!orderPlaced && (items.length === 0 || !address)) {
-  //     Alert.alert(`${orderPlaced} ${items.length} ${address}`)
-  //     router.replace("/cart");
-  //   }
-  //   return () => {
-  //     isMounted = false;
-  //   };
-  // }, [items.length, address, router,]);
-
-
+  }, [method, card.number, router]);
 
   const updateCard = useCallback((field: keyof CardDetails, value: string) => {
     setCard((prev) => ({ ...prev, [field]: value }));
@@ -171,27 +149,28 @@ export function usePayment() {
     return Object.keys(next).length === 0;
   }, [card]);
 
-
   /**
    * Validates profile/address completeness and maps store state into the
    * shape the API expects. Returns null (and surfaces an alert) if the
    * order cannot be built yet.
    */
   const buildOrderPayload = useCallback((): CreateOrderRequest | null => {
-    if (!profile) return null;
-    if (!profile?.id || !profile.name || !profile.phone) {
-      Alert.alert(
-        "Profile incomplete , This is Testing Purpose i'm let you order",
-        "Please add your name and phone number before placing an order.",
-      );
-      // router.push("/profile/edit");
-      // return null;
+    if (!address) {
+      Alert.alert("Address Required", "Please select a delivery address to continue.");
+      return null;
     }
 
-    if (!address) return null;
+    if (items.length === 0) {
+      Alert.alert("Cart Empty", "Please add items to your cart before placing an order.");
+      return null;
+    }
+
+    const userId = profile?.id || "anonymous_user";
+    const customerName = profile?.name || "Customer";
+    const customerPhone = profile?.phone || "9876543210";
 
     const orderItems: OrderItem[] = items.map((item) => ({
-      id: Number(item.id),
+      id: Number(item.id) || 0,
       name: item.name,
       price: item.price,
       quantity: item.quantity,
@@ -199,9 +178,9 @@ export function usePayment() {
 
     return {
       id: "",
-      userId: profile.id,
-      customerName: profile.name,
-      customerPhone: profile.phone ?? "7896541236",
+      userId,
+      customerName,
+      customerPhone,
       customerLocation: {
         lat: address?.lat ?? 0,
         lng: address?.lng ?? 0,
@@ -222,35 +201,21 @@ export function usePayment() {
 
   const submitOrder = useCallback(
     (payload: CreateOrderRequest) => {
-
-      // Check Inside the Inside Subbmit order because it's a 
-      // Guard: cannot pay without items or a delivery address.
-      if (!orderPlaced && (items.length === 0 || !address)) {
-        Alert.alert(`${orderPlaced} ${items.length} ${address}`)
-        router.replace("/cart");
-      }
-
       setStage("placing_order");
-      //   fix later
-      //   payment
 
-      // OrderConfirmed
       createOrder(payload, {
-        onSuccess: (response) => {
-          console.log("STEP 1");
+        onSuccess: (response: any) => {
+          setStage("idle");
+          const confirmedOrder = response?.order ?? response?.data ?? response;
 
           router.replace({
             pathname: "/orderConfirmed",
             params: {
-              order: JSON.stringify(response.order),
+              order: JSON.stringify(confirmedOrder),
             },
           });
 
-          console.log("STEP 2");
-
           clearCart();
-
-          console.log("STEP 3");
         },
         onError: (error) => {
           setStage("idle");
@@ -261,7 +226,7 @@ export function usePayment() {
         },
       });
     },
-    [createOrder, clearCart, router, orderPlaced, items.length, address],
+    [createOrder, clearCart, router],
   );
 
   /**
@@ -271,6 +236,8 @@ export function usePayment() {
    *   step, and only places the order once payment succeeds.
    */
   const handlePlaceOrder = useCallback(async () => {
+    if (stage !== "idle" || creatingOrder) return;
+
     if (method === "Card" && !validateCard()) return;
 
     const payload = buildOrderPayload();
@@ -282,19 +249,24 @@ export function usePayment() {
     }
 
     setStage("processing_payment");
-    const result = await processGatewayPayment(method, card);
+    try {
+      const result = await processGatewayPayment(method, card);
 
-    if (!result.success) {
+      if (!result.success) {
+        setStage("idle");
+        Alert.alert(
+          "Payment failed",
+          result.reason || "We couldn't process your payment. Please try again.",
+        );
+        return;
+      }
+
+      submitOrder(payload);
+    } catch (e: any) {
       setStage("idle");
-      Alert.alert(
-        "Payment failed",
-        result.reason || "We couldn't process your payment. Please try again.",
-      );
-      return;
+      Alert.alert("Payment failed", e?.message || "An unexpected error occurred.");
     }
-
-    submitOrder(payload);
-  }, [method, card, validateCard, buildOrderPayload, submitOrder]);
+  }, [stage, creatingOrder, method, card, validateCard, buildOrderPayload, submitOrder]);
 
   return {
     // data needed by the screen
