@@ -56,7 +56,7 @@ export default function Card({
       <Pressable
         disabled={disabled}
         onPress={onPress}
-        android_ripple={null}
+        // android_ripple={null}
         style={({ pressed }) => [
           outerStyle,
           style,
