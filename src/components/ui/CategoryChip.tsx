@@ -1,11 +1,11 @@
-import React, { memo, useCallback } from "react";
-import { StyleSheet, Text, TouchableOpacity, Vibration } from "react-native";
+import React, { memo } from "react";
+import { StyleSheet, Text, TouchableOpacity } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { theme } from "@/themes";
 
 type CategoryChipProps = {
   name: string;
-  image: string; // always required now — falls back to a default url upstream
+  image: string;
   selected?: boolean;
   onPress?: () => void;
 };
@@ -16,29 +16,27 @@ function CategoryChip({
   selected = false,
   onPress,
 }: CategoryChipProps) {
-  const handlePressAction = useCallback(() => {
-    Vibration.vibrate(40);
-    if (onPress) onPress();
-  }, [onPress]);
-
   return (
     <TouchableOpacity
-      activeOpacity={0.75}
-      onPress={handlePressAction}
+      activeOpacity={0.65}
+      onPress={onPress}
       style={styles.container}
-      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+      hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
       delayPressIn={0}
+      delayPressOut={0}
     >
       <ExpoImage
         source={{ uri: image }}
         style={[styles.image, selected && styles.imageSelected]}
         contentFit="cover"
-        transition={150}
+        transition={0}
+        pointerEvents="none"
       />
 
       <Text
         style={[styles.name, selected && styles.selectedText]}
         numberOfLines={1}
+        pointerEvents="none"
       >
         {name}
       </Text>

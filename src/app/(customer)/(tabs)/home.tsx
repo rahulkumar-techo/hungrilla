@@ -169,6 +169,10 @@ export default function Home() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
 
+  const handleCategorySelect = useCallback((id: string) => {
+    setSelectedCategory(id);
+  }, []);
+
   const filteredMenus = useMemo(() => {
     if (selectedCategory === "all") return menus;
     return menus.filter((menu) => menu.category === selectedCategory);
@@ -335,7 +339,7 @@ export default function Home() {
         <CategorySlider
           data={normalizedCategories}
           selectedId={selectedCategory}
-          onSelect={setSelectedCategory}
+          onSelect={handleCategorySelect}
           loading={isCategoriesLoading}
         />
       </View>
