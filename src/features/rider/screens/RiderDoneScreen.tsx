@@ -19,6 +19,7 @@ const TAB_BAR_HEIGHT = 64;
 
 export default function RiderDoneScreen() {
   const user = useUserStore((state) => state.user);
+  const riderId = user?.id || (user as any)?._id;
   const { bottom: safeBottom } = useSafeAreaInsets();
   const bottomPadding = Math.max(safeBottom, 16) + TAB_BAR_HEIGHT + 24;
 
@@ -34,10 +35,11 @@ export default function RiderDoneScreen() {
     error: ordersError,
     refetch: refetchOrders,
   } = useDeliveredItems({
-    riderId: user?.id,
+    riderId,
     status: "delivered",
     page: 1,
     limit: 20,
+    enabled: Boolean(riderId),
   });
 
   // Fetch earnings summary metrics for the current rider
@@ -65,6 +67,8 @@ export default function RiderDoneScreen() {
   const orders: DeliveredOrder[] = deliveredData?.orders ?? [];
   const totalDeliveries = deliveredData?.total ?? orders.length;
 
+
+
   const todayEarnings = earnedData?.todayEarnings ?? 0;
   const completedToday = earnedData?.completedToday ?? 0;
   const weekEarnings = earnedData?.weekEarnings ?? 0;
@@ -74,7 +78,7 @@ export default function RiderDoneScreen() {
 
   return (
     <Screen safeArea={["top"]}>
-      <RiderHeader title="Completed Deliveries" showMenuIcon />
+      <RiderHeader title="Completed Deliveries"  />
 
       <ScrollView
         contentContainerStyle={[

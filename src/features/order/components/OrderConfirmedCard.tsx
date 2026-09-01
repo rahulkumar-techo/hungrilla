@@ -66,7 +66,21 @@ export default function OrderConfirmedCard({
 }: OrderConfirmedCardProps) {
     const router = useRouter();
 
-    const handleTrackOrder = onTrackOrder ?? (() => router.push("/profile/orders"));
+    const handleTrackOrder =
+        onTrackOrder ??
+        (() => {
+            if (order) {
+                router.push({
+                    pathname: "/orders/trackOrder" as any,
+                    params: {
+                        orderId: order.id,
+                        orderData: JSON.stringify(order),
+                    },
+                });
+            } else {
+                router.push("/profile/orders");
+            }
+        });
     const handleBackHome = onBackHome ?? (() => router.replace("/home"));
 
     // No order to render a bill from yet.

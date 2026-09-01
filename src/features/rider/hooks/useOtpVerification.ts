@@ -20,7 +20,6 @@ export const useOrderOtpRequest = () => {
     onSuccess: (_data, variables) => {
       const orderId = typeof variables === "string" ? variables : variables.orderId;
       queryClient.invalidateQueries({ queryKey: ["activeOrderDetails", orderId] });
-      queryClient.invalidateQueries({ queryKey: deliveryOrdersKeys.all });
     },
   });
 };

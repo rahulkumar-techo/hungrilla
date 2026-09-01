@@ -105,7 +105,7 @@ export const driverApi = {
         riderId,
         params,
     }: DeliveredItemsParams): Promise<DeliveredItemsResponse> {
-        console.log(riderId)
+
         const response = await api.get<DeliveredItemsResponse>(
             `/orders/partner/${riderId}`,
             {
@@ -232,8 +232,10 @@ export const driverApi = {
     async requestOtp(
         orderId: string,
     ): Promise<OrderResponseRequestOtp> {
+        console.log("[driverApi.requestOtp] Request:\n" + JSON.stringify({ orderId }, null, 2));
         const response = await api.post<OrderResponseRequestOtp>(
             `orders/${orderId}/delivery-verification/request`);
+        console.log("[driverApi.requestOtp] Response:\n" + JSON.stringify(response.data, null, 2));
         return response.data;
     },
     /**
@@ -244,20 +246,38 @@ export const driverApi = {
         orderId: string,
         otp: string
     ): Promise<{ id: string, deliveryOtpVerified: boolean }> {
+        console.log("[driverApi.orderOtpVerification] Request:\n" + JSON.stringify({ orderId, otp }, null, 2));
         const response = await api.post<{ id: string, deliveryOtpVerified: boolean }>(
             `orders/${orderId}/delivery-verification/verify-only`, { code: otp });
+        console.log("[driverApi.orderOtpVerification] Response:\n" + JSON.stringify(response.data, null, 2));
         return response.data;
     },
     /**
-     * @route   POST /orders/:id/delivery-verification/confirm
+     * @route   POST /orders/:orderId/delivery-verification/confirm
      * @desc   Validates customer OTP, sets orderStatus to delivered, marks payment if COD, and completes the order.
      */
     async orderOtpConfirm(
         orderId: string,
         otp: string
     ): Promise<{ id: string, orderStatus: string, deliveryVerifiedAt: string }> {
+        console.log("[driverApi.orderOtpConfirm] Request:\n" + JSON.stringify({ orderId, otp }, null, 2));
         const response = await api.post<{ id: string, orderStatus: string, deliveryVerifiedAt: string }>(
             `orders/${orderId}/delivery-verification/confirm`, { code: otp });
+        console.log("[driverApi.orderOtpConfirm] Response:\n" + JSON.stringify(response.data, null, 2));
+        return response.data;
+    },
+
+    /**
+     * @route   POST /orders/:orderId/accept-broadcast
+     * @desc    Accepts a live broadcast delivery offer (Rider).
+     * @access  Private (Rider)
+     */
+    async acceptBroadcast(
+        orderId: string
+    ): Promise<{ success: boolean; order?: DeliveredOrder }> {
+        const response = await api.post<{ success: boolean; order?: DeliveredOrder }>(
+            `/orders/${orderId}/accept-broadcast`
+        );
         return response.data;
     },
 };

@@ -1,21 +1,26 @@
 import { io, Socket } from "socket.io-client";
 
-// Resolve WebSocket server URL from environment variables or fallback
-const SOCKET_URL =
+// Resolve WebSocket server URL (strip any trailing /api or trailing slash as per docs)
+const RAW_URL =
   process.env.EXPO_PUBLIC_SOCKET_URL ||
   process.env.EXPO_SOCKET_URL ||
   process.env.EXPO_PUBLIC_API_URL ||
   "https://bnservice.online";
+
+const SOCKET_URL = RAW_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
 
 // Singleton socket instance
 let socket: Socket | null = null;
 
 /**
  * Initializes and connects to Socket.IO server with JWT auth token.
- * If socket is already connected, returns existing socket instance.
+ * Passes auth token in handshake as { auth: { token: "Bearer <token>" } }.
+ * If socket already exists, updates auth token and reconnects if disconnected.
  */
 export const connectSocket = (token: string): Socket => {
-  // 1. Return active instance if already connected
+  const formattedToken = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
+
+  // 1. Return active instance if already connected with same token
   if (socket?.connected) {
     return socket;
   }
@@ -23,13 +28,14 @@ export const connectSocket = (token: string): Socket => {
   // 2. Create new socket instance if not created yet
   if (!socket) {
     socket = io(SOCKET_URL, {
+      path: "/socket.io",
       auth: {
-        token: `Bearer ${token}`,
+        token: formattedToken,
       },
-      transports: ["websocket"],
+      transports: ["websocket", "polling"],
       reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1500,
       autoConnect: false,
     });
 
@@ -43,15 +49,17 @@ export const connectSocket = (token: string): Socket => {
     });
 
     socket.on("connect_error", (error) => {
-      console.log("[Socket] Connection error:", error.message);
+      console.warn("[Socket] Connection error:", error.message);
     });
   } else {
     // Update auth token on existing instance
-    socket.auth = { token: `Bearer ${token}` };
+    socket.auth = { token: formattedToken };
   }
 
   // 3. Initiate connection
-  socket.connect();
+  if (!socket.connected) {
+    socket.connect();
+  }
 
   return socket;
 };
@@ -69,4 +77,4 @@ export const disconnectSocket = (): void => {
     socket.disconnect();
     socket = null;
   }
-};
+};

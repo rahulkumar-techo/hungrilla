@@ -160,7 +160,7 @@ export default function RiderLayout() {
         <Stack.Screen
           name="activeOrderDetails"
           options={{
-            animation: "slide_from_bottom",
+            animation: "slide_from_right",
             presentation: "card",
             gestureEnabled: true,
             gestureDirection: "vertical",

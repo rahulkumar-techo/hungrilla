@@ -31,17 +31,27 @@ import ActiveOrderTimelineCard, {
   TimelineStep,
 } from "../components/activeOrder/ActiveOrderTimelineCard";
 import { formatTime } from "../rider.utils";
+import { useRiderSocket } from "../hooks/useRiderSocket";
 
 /**
  * ActiveOrderDetailsScreen
  * 
- * Main screen displaying full active delivery order details:
- * - Top hero banner with order ID and trip earnings
- * - Restaurant pickup and customer delivery contact cards
- * - Detailed food items list with veg/non-veg indicator and bill total
- * - Multi-step timeline progress tracker
- * - Action footer handling 'Mark Out for Delivery' & OTP Handover verification
- * - Floating toast notifications for OTP dispatch events
+ * Main screen for active delivery operations, enforcing a strict sequential workflow:
+ * 
+ * ┌─────────────────────────────────────────────────────────────────────────────┐
+ * │ 1. STEP 1: Mark Out for Delivery (PATCH /orders/:id/status)                │
+ * │    - Transition status from accepted/ready -> out_for_delivery              │
+ * │                                                                             │
+ * │ 2. STEP 2: Request / Resend Customer OTP (POST .../request)                │
+ * │    - Rider requests OTP code; includes 30s cooldown to prevent 429 errors   │
+ * │                                                                             │
+ * │ 3. STEP 3: Verify Customer OTP (POST .../verify-only)                       │
+ * │    - Customer provides 4-6 digit OTP; rider verifies correctness            │
+ * │                                                                             │
+ * │ 4. STEP 4: COD Payment & Delivery Handover (POST .../confirm)               │
+ * │    - For COD orders: Cash collection is LOCKED until OTP is verified.       │
+ * │    - Once verified & collected, rider completes the delivery.               │
+ * └─────────────────────────────────────────────────────────────────────────────┘
  */
 export default function ActiveOrderDetailsScreen() {
   const { top: safeTop, bottom: safeBottom } = useSafeAreaInsets();
@@ -111,19 +121,25 @@ export default function ActiveOrderDetailsScreen() {
     queryFn: () => driverApi.getOrderDetails(orderId),
     enabled: !!orderId,
     initialData: initialOrder ? { order: initialOrder } : undefined,
+    staleTime: 30 * 1000,
   });
 
   const order: DeliveredOrder | null = queryData?.order || initialOrder || null;
 
+  // Effective payment status combining server query with payment method
+  const effectivePaymentStatus =
+    order?.paymentStatus ||
+    (order?.paymentMethod?.toLowerCase() === "cod" ? "pending" : "paid");
+
   // Effective order combining server query with local optimistic state
   const effectiveOrder: DeliveredOrder | null = useMemo(() => {
     if (!order) return null;
-    if (!optimisticStatus) return order;
     return {
       ...order,
-      orderStatus: optimisticStatus as any,
+      ...(optimisticStatus ? { orderStatus: optimisticStatus as any } : {}),
+      paymentStatus: effectivePaymentStatus,
     };
-  }, [order, optimisticStatus]);
+  }, [order, optimisticStatus, effectivePaymentStatus]);
 
   // Mutations
   const updateLocationMutation = useUpdateActiveOrderLocation();
@@ -138,6 +154,8 @@ export default function ActiveOrderDetailsScreen() {
     router.replace("/(rider)/(tabs)/done");
   }, []);
 
+  const { emitLocation } = useRiderSocket({ activeOrderId: orderId });
+
   // Handle direct phone call to customer
   const handleCall = useCallback((phoneNumber: string) => {
     if (!phoneNumber) return;
@@ -151,19 +169,25 @@ export default function ActiveOrderDetailsScreen() {
     if (!effectiveOrder) return;
     const lat = effectiveOrder.customerLocation?.lat ?? 23.35533;
     const lng = effectiveOrder.customerLocation?.lng ?? 85.35984;
+    const partnerLat = effectiveOrder.partnerCurrentLocation?.lat ?? 23.44244;
+    const partnerLng = effectiveOrder.partnerCurrentLocation?.lng ?? 85.426369;
 
+    // 1. Emit live location via Socket.IO (instant delivery:location event as per SOCKET.md)
+    emitLocation(effectiveOrder.id, partnerLat, partnerLng);
+
+    // 2. REST fallback
     updateLocationMutation.mutate({
       orderId: effectiveOrder.id,
       payload: {
-        lat: effectiveOrder.partnerCurrentLocation?.lat ?? 23.44244,
-        lng: effectiveOrder.partnerCurrentLocation?.lng ?? 85.426369,
+        lat: partnerLat,
+        lng: partnerLng,
         updatedAt: new Date().toISOString(),
       },
     });
 
     const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
     Linking.openURL(url).catch((err) => console.log("Error opening maps:", err));
-  }, [effectiveOrder, updateLocationMutation]);
+  }, [effectiveOrder, emitLocation, updateLocationMutation]);
 
   // Status value to drive step index
   const effectiveStatus =
@@ -220,7 +244,7 @@ export default function ActiveOrderDetailsScreen() {
    * Mark order status as out_for_delivery and automatically initiate OTP dispatch
    */
   const handleMarkOutForDelivery = useCallback(async () => {
-    if (!order) return;
+    if (!order || updateStatusMutation.isPending) return;
 
     // 1. Immediately switch UI state to "out_for_delivery" (Instant zero-lag UI transition)
     setOptimisticStatus("out_for_delivery");
@@ -237,30 +261,27 @@ export default function ActiveOrderDetailsScreen() {
     }));
 
     // 3. Show immediate optimistic feedback toast to rider
-    showToast("OTP has been generated and sent to the customer!");
+    showToast("Order marked as Out for Delivery! OTP sent to customer.");
 
     try {
-      // 4. Fire status update and OTP request concurrently
-      const [, otpRes] = await Promise.all([
-        updateStatusMutation.mutateAsync({
-          orderId: order.id,
-          status: "out_for_delivery",
-        }),
-        driverApi.requestOtp(order.id).catch((otpErr) => {
-          console.log("Initial OTP request notification:", otpErr);
-          return null;
-        }),
-      ]);
-
-      // If backend OTP request response contains deliveryVerificationCode or success data
-      if (otpRes?.deliveryVerificationCode) {
-        showToast("OTP generated and sent to the customer!");
-      }
-    } catch (err) {
+      // 4. Update order status to out_for_delivery (backend automatically creates and dispatches OTP)
+      await updateStatusMutation.mutateAsync({
+        orderId: order.id,
+        status: "out_for_delivery",
+      });
+    } catch (err: any) {
       console.error("Error marking out for delivery:", err);
       // Rollback optimistic update on failure
       setOptimisticStatus(null);
-      showToast("Failed to update status. Please check your connection.");
+      if (err?.response?.status === 429) {
+        showToast("Too many requests. Please wait a moment before retrying.");
+      } else {
+        const errorMsg =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Failed to update status. Please check your connection.";
+        showToast(errorMsg);
+      }
     }
   }, [order, orderId, queryClient, updateStatusMutation, showToast]);
 
@@ -354,7 +375,7 @@ export default function ActiveOrderDetailsScreen() {
               <Ionicons name="paper-plane" size={18} color="#10B981" />
             </View>
             <View style={styles.toastContent}>
-              <Text style={styles.toastTitle}>OTP Sent</Text>
+              <Text style={styles.toastTitle}>Order Notification</Text>
               <Text style={styles.toastDesc} numberOfLines={2}>
                 {toastMessage}
               </Text>
@@ -416,6 +437,8 @@ export default function ActiveOrderDetailsScreen() {
         <ActiveOrderItemsCard
           items={effectiveOrder.items}
           totalAmount={effectiveOrder.totalAmount}
+          paymentMethod={effectiveOrder.paymentMethod}
+          paymentStatus={effectiveOrder.paymentStatus}
         />
 
         {/* 4. Delivery Progress Timeline Stepper */}

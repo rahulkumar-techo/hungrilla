@@ -1,13 +1,6 @@
-import { Text } from 'react-native'
-import React from 'react'
-import Screen from '@/components/layout/Screen'
+import React from "react";
+import CustomerOrderTrackingScreen from "@/features/order/screen/CustomerOrderTrackingScreen";
 
-const TrackOrder = () => {
-  return (
-    <Screen>
-      <Text>TrackOrder</Text>
-    </Screen>
-  )
+export default function TrackOrderPage() {
+  return <CustomerOrderTrackingScreen />;
 }
-
-export default TrackOrder

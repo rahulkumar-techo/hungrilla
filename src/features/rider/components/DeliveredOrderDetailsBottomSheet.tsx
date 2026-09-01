@@ -108,11 +108,12 @@ const DeliveredOrderDetailsBottomSheet = forwardRef<DeliveredOrderDetailsBottomS
       []
     );
 
-    if (!order) return null;
-
-    const isCOD = order.paymentMethod?.toLowerCase() === "cod";
-    const riderEarning = order.riderFee ?? order.deliveryCharge ?? 0;
-    const deliveredAt = order.deliveryVerificationVerifiedAt || order.updatedAt || order.createdAt;
+    const isCOD = order?.paymentMethod?.toLowerCase() === "cod";
+    const riderEarning = order?.riderFee ?? order?.deliveryCharge ?? 0;
+    const deliveredAt =
+      order?.deliveryVerificationVerifiedAt ||
+      order?.updatedAt ||
+      order?.createdAt;
 
     return (
       <BottomSheetModal
@@ -125,10 +126,11 @@ const DeliveredOrderDetailsBottomSheet = forwardRef<DeliveredOrderDetailsBottomS
         handleIndicatorStyle={styles.dragIndicator}
         enablePanDownToClose
       >
-        <BottomSheetScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
+        {order ? (
+          <BottomSheetScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
           {/* ========================================================================= */}
           {/* 1. HEADER: Order ID, Status, and Close Button                              */}
           {/* ========================================================================= */}
@@ -337,9 +339,10 @@ const DeliveredOrderDetailsBottomSheet = forwardRef<DeliveredOrderDetailsBottomS
             ) : null}
           </View>
         </BottomSheetScrollView>
-      </BottomSheetModal>
-    );
-  }
+      ) : null}
+    </BottomSheetModal>
+  );
+}
 );
 
 export default DeliveredOrderDetailsBottomSheet;

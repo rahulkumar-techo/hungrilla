@@ -93,16 +93,19 @@ export default function RiderActiveScreen() {
   const [selectedFilter, setSelectedFilter] = useState<FilterStatus>("out_for_delivery");
   const [refreshing, setRefreshing] = useState(false);
 
+  const riderId = user?.id || (user as any)?._id;
+
   // Fetch orders assigned to this rider based on the active filter chip
   const {
     data: ordersData,
     isLoading,
     refetch,
   } = useDeliveredItems({
-    riderId: user?.id,
+    riderId,
     status: selectedFilter,
     page: 1,
     limit: 20,
+    enabled: Boolean(riderId),
   });
 
   // Filter orders with clean status matching

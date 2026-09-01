@@ -72,6 +72,14 @@ export const useOrderHistory = (userId: string) => {
   });
 };
 
+export const useOrderDetail = (orderId: string) => {
+  return useQuery<ApiResponse<OrderResponse>, Error>({
+    queryKey: orderKeys.detail(orderId),
+    queryFn: () => orderApi.getOrder<OrderResponse>(orderId),
+    enabled: !!orderId,
+  });
+};
+
 // =========================
 // Mutations
 // =========================

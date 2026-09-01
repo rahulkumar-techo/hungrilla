@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUserStore } from "@/store/user.store";
 import {
   DeliveredItemsResponse,
   DeliveredOrder,
@@ -29,21 +30,41 @@ export const useRiderEarnings = () => {
   return useQuery<RiderEarningsResponse, Error>({
     queryKey: earningsKeys.detail(),
     queryFn: () => driverApi.getEarnings(),
+    staleTime: 60 * 1000,
+    retry: (failureCount, error: any) => {
+      const status = error?.response?.status;
+      if (status === 429 || status === 401 || status === 403 || status === 404) {
+        return false;
+      }
+      return failureCount < 1;
+    },
   });
 };
 
 // Toggle rider online/offline status
 export const useRiderStatus = () => {
   const queryClient = useQueryClient();
+  const setOnlineStatus = useUserStore((state) => state.setOnlineStatus);
+
   return useMutation<
     { success: boolean; isOnline: boolean },
     Error,
     { riderId: string; isOnline: boolean }
   >({
     mutationFn: ({ riderId, isOnline }) => driverApi.riderStatus(riderId, isOnline),
-    onSuccess: () => {
-      // invalidate earnings or a dedicated rider-status query if you add one later
+    onMutate: async ({ isOnline }) => {
+      // Optimistically update global Zustand user store immediately
+      setOnlineStatus(isOnline);
+    },
+    onSuccess: (data) => {
+      if (typeof data?.isOnline === "boolean") {
+        setOnlineStatus(data.isOnline);
+      }
       queryClient.invalidateQueries({ queryKey: earningsKeys.all });
+    },
+    onError: (_error, { isOnline }) => {
+      // Revert if API failed
+      setOnlineStatus(!isOnline);
     },
   });
 };
@@ -126,6 +147,14 @@ export const useDeliveredItems = (
       });
     },
     enabled: Boolean(riderId) && enabled,
+    staleTime: 60 * 1000,
+    retry: (failureCount, error: any) => {
+      const status = error?.response?.status;
+      if (status === 429 || status === 401 || status === 403 || status === 404) {
+        return false;
+      }
+      return failureCount < 1;
+    },
   });
 };
 
@@ -141,8 +170,10 @@ export const useUpdateActiveOrderLocation = () => {
   >({
     mutationFn: ({ orderId, payload }) =>
       driverApi.updateOrderLocation(orderId, payload),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: deliveryOrdersKeys.all });
+    onSuccess: (data, variables) => {
+      if (data?.order) {
+        queryClient.setQueryData(["activeOrderDetails", variables.orderId], data);
+      }
     },
   });
 };

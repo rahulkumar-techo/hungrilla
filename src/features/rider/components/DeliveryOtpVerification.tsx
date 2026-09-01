@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -23,18 +23,42 @@ interface DeliveryOtpVerificationProps {
   onDeliverySuccess: () => void;
 }
 
+/**
+ * DeliveryOtpVerification Component
+ *
+ * Implements a strict, sequential Step-by-Step handover and payment flow:
+ *
+ * ┌─────────────────────────────────────────────────────────────────────────┐
+ * │ STEP 1: Request / Resend OTP (with 30s Cooldown to prevent 429 errors) │
+ * │                                  ▼                                      │
+ * │ STEP 2: Enter & Verify Customer OTP (POST .../verify-only)              │
+ * │                                  ▼                                      │
+ * │ STEP 3: If COD: Cash Payment Collection (Gated by verified OTP)        │
+ * │                                  ▼                                      │
+ * │ STEP 4: Confirm & Complete Delivery (POST .../confirm)                  │
+ * └─────────────────────────────────────────────────────────────────────────┘
+ */
 export default function DeliveryOtpVerification({
   order,
   onDeliverySuccess,
 }: DeliveryOtpVerificationProps) {
+  // ---------------------------------------------------------------------------
+  // State Management
+  // ---------------------------------------------------------------------------
   const [otp, setOtp] = useState("");
   const [isOtpVerified, setIsOtpVerified] = useState(false);
-  const [isPaymentCollected, setIsPaymentCollected] = useState(
-    order.paymentStatus?.toLowerCase() === "paid"
-  );
+  const [localPaymentCollected, setLocalPaymentCollected] = useState(false);
+  const isPaymentCollected =
+    order.paymentStatus?.toLowerCase() === "paid" || localPaymentCollected;
+  const setIsPaymentCollected = setLocalPaymentCollected;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [otpSentMessage, setOtpSentMessage] = useState<string | null>(null);
 
+  // Cooldown timer (in seconds) to prevent spamming OTP requests and hitting 429 rate limit
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Mutations
   const requestOtpMutation = useOrderOtpRequest();
   const verifyOtpMutation = useOrderOtpVerification();
   const confirmOtpMutation = useOrderOtpConfirm();
@@ -42,92 +66,156 @@ export default function DeliveryOtpVerification({
 
   const isCOD = order.paymentMethod?.toLowerCase() === "cod";
 
-  // Handle Mark Payment as Paid
-  const handleMarkPaymentPaid = useCallback(async () => {
+  // ---------------------------------------------------------------------------
+  // 30-Second Cooldown Countdown Timer
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (resendCooldown > 0) {
+      timerRef.current = setTimeout(() => {
+        setResendCooldown((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, [resendCooldown]);
+
+  // ---------------------------------------------------------------------------
+  // STEP 1: Request / Resend OTP to Customer
+  // ---------------------------------------------------------------------------
+  const handleRequestOtp = useCallback(async () => {
+    // Prevent request if cooldown is active or network request is in-flight
+    if (resendCooldown > 0 || requestOtpMutation.isPending) return;
+
+    setErrorMessage(null);
+    setOtpSentMessage(null);
+
     try {
-      await updatePaymentMutation.mutateAsync({
+      await requestOtpMutation.mutateAsync({ orderId: order.id });
+      // Start 30s local cooldown to prevent 429 Too Many Requests
+      setResendCooldown(30);
+      setOtpSentMessage("OTP code has been sent to the customer's device!");
+    } catch (err: any) {
+      const isRateLimited = err?.response?.status === 429;
+      const msg = isRateLimited
+        ? "Too many OTP requests. Please wait a moment before trying again."
+        : err?.response?.data?.message ||
+          err?.message ||
+          "Failed to send OTP to customer";
+      setErrorMessage(msg);
+      if (isRateLimited) {
+        // Enforce 30s cooldown on rate-limit response
+        setResendCooldown(30);
+      }
+    }
+  }, [order.id, resendCooldown, requestOtpMutation]);
+
+  // ---------------------------------------------------------------------------
+  // STEP 2: Verify OTP Code Only (Pre-delivery verification)
+  // ---------------------------------------------------------------------------
+  const handleVerifyOtp = useCallback(async () => {
+    Keyboard.dismiss();
+    const trimmedOtp = otp.trim();
+    if (!trimmedOtp || trimmedOtp.length < 4) {
+      setErrorMessage("Please enter the complete 4-6 digit OTP");
+      return;
+    }
+
+    setErrorMessage(null);
+    console.log("[DeliveryOtpVerification] Verifying OTP:\n" + JSON.stringify({ orderId: order.id, otp: trimmedOtp }, null, 2));
+    try {
+      const res = await verifyOtpMutation.mutateAsync({
+        orderId: order.id,
+        otp: trimmedOtp,
+      });
+      console.log("[DeliveryOtpVerification] Verify OTP Success:\n" + JSON.stringify(res, null, 2));
+
+      if (res?.deliveryOtpVerified !== false) {
+        setIsOtpVerified(true);
+        setErrorMessage(null);
+      }
+    } catch (err: any) {
+      console.log("[DeliveryOtpVerification] Verify OTP Error:\n" + JSON.stringify(err?.response?.data || err?.message || err, null, 2));
+      const isRateLimited = err?.response?.status === 429;
+      const msg = isRateLimited
+        ? "Too many verification attempts. Please wait a moment."
+        : err?.response?.data?.message ||
+          err?.message ||
+          "Invalid OTP code. Please re-check with customer.";
+      setErrorMessage(msg);
+      setIsOtpVerified(false);
+    }
+  }, [otp, order.id, verifyOtpMutation]);
+
+  // ---------------------------------------------------------------------------
+  // STEP 3: Collect Cash Payment (Only allowed after OTP verification for COD)
+  // ---------------------------------------------------------------------------
+  const handleMarkPaymentPaid = useCallback(async () => {
+    // Gate: Without OTP verification, rider cannot mark COD as paid
+    if (!isOtpVerified) {
+      setErrorMessage("Please verify customer OTP first before marking payment as collected.");
+      return;
+    }
+
+    setErrorMessage(null);
+    console.log("[DeliveryOtpVerification] Marking payment as paid:\n" + JSON.stringify({ orderId: order.id }, null, 2));
+    try {
+      const res = await updatePaymentMutation.mutateAsync({
         orderId: order.id,
         status: "paid",
       });
+      console.log("[DeliveryOtpVerification] Mark Paid Success:\n" + JSON.stringify(res, null, 2));
       setIsPaymentCollected(true);
     } catch (err: any) {
+      console.log("[DeliveryOtpVerification] Mark Paid Error:\n" + JSON.stringify(err?.response?.data || err?.message || err, null, 2));
       const msg =
         err?.response?.data?.message ||
         err?.message ||
         "Failed to update payment status";
       setErrorMessage(msg);
     }
-  }, [order.id, updatePaymentMutation]);
+  }, [isOtpVerified, order.id, updatePaymentMutation, setIsPaymentCollected]);
 
-  // 1. Step 1: Request / Resend OTP to customer
-  const handleRequestOtp = useCallback(async () => {
-    setErrorMessage(null);
-    setOtpSentMessage(null);
-    try {
-      await requestOtpMutation.mutateAsync({ orderId: order.id });
-      setOtpSentMessage("OTP has been sent to the customer's phone / app!");
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Failed to send OTP to customer";
-      setErrorMessage(msg);
-    }
-  }, [order.id, requestOtpMutation]);
-
-  // 2. Step 2: Verify OTP code (Verify-Only validation)
-  const handleVerifyOtp = useCallback(async () => {
-    Keyboard.dismiss();
-    const trimmedOtp = otp.trim();
-    if (!trimmedOtp) {
-      setErrorMessage("Please enter the 4-6 digit OTP");
-      return;
-    }
-
-    setErrorMessage(null);
-    try {
-      const res = await verifyOtpMutation.mutateAsync({
-        orderId: order.id,
-        otp: trimmedOtp,
-      });
-
-      if (res?.deliveryOtpVerified !== false) {
-        setIsOtpVerified(true);
-      }
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Invalid OTP code. Please check with customer.";
-      setErrorMessage(msg);
-      setIsOtpVerified(false);
-    }
-  }, [otp, order.id, verifyOtpMutation]);
-
-  // 3. Step 3: Confirm OTP & Finalize Delivery (marks delivered, processes COD)
+  // ---------------------------------------------------------------------------
+  // STEP 4: Confirm Handover & Finalize Delivery (Complete order)
+  // ---------------------------------------------------------------------------
   const handleConfirmDelivery = useCallback(async () => {
     Keyboard.dismiss();
     const trimmedOtp = otp.trim();
-    if (!trimmedOtp) {
+
+    if (!trimmedOtp || trimmedOtp.length < 4) {
       setErrorMessage("Please enter the OTP provided by the customer");
       return;
     }
 
     setErrorMessage(null);
+    console.log("[DeliveryOtpVerification] Confirming delivery:\n" + JSON.stringify({ orderId: order.id, otp: trimmedOtp }, null, 2));
     try {
-      await confirmOtpMutation.mutateAsync({
+      const res = await confirmOtpMutation.mutateAsync({
         orderId: order.id,
         otp: trimmedOtp,
       });
+      console.log("[DeliveryOtpVerification] Confirm Delivery Success:\n" + JSON.stringify(res, null, 2));
+      // Trigger success navigation
       onDeliverySuccess();
     } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Failed to confirm delivery. Please verify OTP.";
+      console.log("[DeliveryOtpVerification] Confirm Delivery Error:\n" + JSON.stringify(err?.response?.data || err?.message || err, null, 2));
+      const isRateLimited = err?.response?.status === 429;
+      const msg = isRateLimited
+        ? "Too many requests. Please wait a moment."
+        : err?.response?.data?.message ||
+          err?.message ||
+          "Failed to confirm delivery. Please verify OTP.";
       setErrorMessage(msg);
     }
-  }, [otp, order.id, confirmOtpMutation, onDeliverySuccess]);
+  }, [
+    otp,
+    order.id,
+    confirmOtpMutation,
+    onDeliverySuccess,
+  ]);
 
   const isPending =
     requestOtpMutation.isPending ||
@@ -137,7 +225,9 @@ export default function DeliveryOtpVerification({
 
   return (
     <View style={styles.card}>
-      {/* Header Row */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {/* 1. Header: Delivery Handover Title & Verification Status Badge       */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
       <View style={styles.headerRow}>
         <View style={[styles.iconCircle, isOtpVerified && styles.iconCircleVerified]}>
           <Ionicons
@@ -152,75 +242,43 @@ export default function DeliveryOtpVerification({
             {isOtpVerified && (
               <View style={styles.verifiedBadge}>
                 <Ionicons name="checkmark-circle" size={12} color="#059669" />
-                <Text style={styles.verifiedBadgeText}>VERIFIED</Text>
+                <Text style={styles.verifiedBadgeText}>OTP VERIFIED</Text>
               </View>
             )}
           </View>
           <Text style={styles.subtitle}>
             {isOtpVerified
-              ? "OTP verified! Hand over the package and confirm delivery."
-              : "Ask the customer for the verification OTP code"}
+              ? isCOD && !isPaymentCollected
+                ? "OTP verified! Collect cash from customer & complete delivery."
+                : "OTP verified! Hand over the package and complete delivery."
+              : "Ask the customer for their delivery verification OTP code."}
           </Text>
         </View>
       </View>
 
-      {/* COD Payment Reminder Notice with Collect Action */}
-      {isCOD && (
-        <View style={[styles.codNotice, isPaymentCollected && styles.codNoticePaid]}>
-          <Ionicons
-            name={isPaymentCollected ? "checkmark-circle" : "cash-outline"}
-            size={20}
-            color={isPaymentCollected ? "#059669" : "#D97706"}
-          />
-          <View style={styles.codNoticeContent}>
-            <Text
-              style={[
-                styles.codNoticeTitle,
-                isPaymentCollected && styles.codNoticeTitlePaid,
-              ]}
-            >
-              {isPaymentCollected ? "Cash Collected (Paid)" : "Cash On Delivery (COD)"}
-            </Text>
-            <Text
-              style={[
-                styles.codNoticeAmount,
-                isPaymentCollected && styles.codNoticeAmountPaid,
-              ]}
-            >
-              {isPaymentCollected
-                ? `₹${order.totalAmount} collected successfully`
-                : `Collect ₹${order.totalAmount} cash before handing over package`}
-            </Text>
-          </View>
-
-          {!isPaymentCollected && (
-            <TouchableOpacity
-              style={styles.collectPaidBtn}
-              onPress={handleMarkPaymentPaid}
-              disabled={updatePaymentMutation.isPending}
-              activeOpacity={0.8}
-            >
-              {updatePaymentMutation.isPending ? (
-                <ActivityIndicator size="small" color="#92400E" />
-              ) : (
-                <Text style={styles.collectPaidBtnText}>Mark Paid</Text>
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-
-      {/* OTP Input Field */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {/* 2. OTP Input Field & Request / Resend Trigger with Cooldown         */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
       <View style={styles.inputSection}>
         <View style={styles.inputHeaderRow}>
           <Text style={styles.inputLabel}>Customer Verification OTP</Text>
           <TouchableOpacity
             onPress={handleRequestOtp}
-            disabled={requestOtpMutation.isPending}
+            disabled={resendCooldown > 0 || requestOtpMutation.isPending}
             activeOpacity={0.7}
           >
-            <Text style={styles.requestOtpLink}>
-              {requestOtpMutation.isPending ? "Sending OTP..." : "Send OTP to Customer"}
+            <Text
+              style={[
+                styles.requestOtpLink,
+                (resendCooldown > 0 || requestOtpMutation.isPending) &&
+                  styles.requestOtpLinkDisabled,
+              ]}
+            >
+              {requestOtpMutation.isPending
+                ? "Sending..."
+                : resendCooldown > 0
+                ? `Resend in ${resendCooldown}s`
+                : "Send / Resend OTP"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -247,9 +305,8 @@ export default function DeliveryOtpVerification({
               setIsOtpVerified(false);
               if (errorMessage) setErrorMessage(null);
             }}
-            onSubmitEditing={handleConfirmDelivery}
+            onSubmitEditing={isOtpVerified ? handleConfirmDelivery : handleVerifyOtp}
             editable={!isPending}
-            autoFocus={false}
           />
           {otp.length > 0 && !isPending && (
             <TouchableOpacity
@@ -265,7 +322,84 @@ export default function DeliveryOtpVerification({
         </View>
       </View>
 
-      {/* Error Message Display */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {/* 3. COD Payment Collection Box (Gated by OTP verification)           */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {isCOD && (
+        <View
+          style={[
+            styles.codNotice,
+            isPaymentCollected
+              ? styles.codNoticePaid
+              : !isOtpVerified
+              ? styles.codNoticeLocked
+              : styles.codNoticePending,
+          ]}
+        >
+          <Ionicons
+            name={
+              isPaymentCollected
+                ? "checkmark-circle"
+                : !isOtpVerified
+                ? "lock-closed-outline"
+                : "cash-outline"
+            }
+            size={20}
+            color={
+              isPaymentCollected
+                ? "#059669"
+                : !isOtpVerified
+                ? "#6B7280"
+                : "#D97706"
+            }
+          />
+          <View style={styles.codNoticeContent}>
+            <Text
+              style={[
+                styles.codNoticeTitle,
+                isPaymentCollected && styles.codNoticeTitlePaid,
+                !isOtpVerified && !isPaymentCollected && styles.codNoticeTitleLocked,
+              ]}
+            >
+              {isPaymentCollected
+                ? "Cash Collected (Paid)"
+                : !isOtpVerified
+                ? "Cash Collection Locked"
+                : "Cash On Delivery (COD)"}
+            </Text>
+            <Text
+              style={[
+                styles.codNoticeAmount,
+                isPaymentCollected && styles.codNoticeAmountPaid,
+                !isOtpVerified && !isPaymentCollected && styles.codNoticeAmountLocked,
+              ]}
+            >
+              {isPaymentCollected
+                ? `₹${order.totalAmount} recorded as received`
+                : !isOtpVerified
+                ? `Verify OTP above before collecting ₹${order.totalAmount} cash`
+                : `Collect ₹${order.totalAmount} cash before handing over order`}
+            </Text>
+          </View>
+
+          {isOtpVerified && !isPaymentCollected && (
+            <TouchableOpacity
+              style={styles.collectPaidBtn}
+              onPress={handleMarkPaymentPaid}
+              disabled={updatePaymentMutation.isPending}
+              activeOpacity={0.8}
+            >
+              {updatePaymentMutation.isPending ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.collectPaidBtnText}>Mark Paid</Text>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* Error Message Notice */}
       {errorMessage && (
         <View style={styles.errorBox}>
           <Ionicons name="alert-circle" size={16} color="#DC2626" />
@@ -273,7 +407,7 @@ export default function DeliveryOtpVerification({
         </View>
       )}
 
-      {/* OTP Sent Feedback Notice */}
+      {/* OTP Sent Success Notice */}
       {otpSentMessage && !errorMessage && (
         <View style={styles.successBox}>
           <Ionicons name="checkmark-circle" size={16} color="#059669" />
@@ -281,8 +415,11 @@ export default function DeliveryOtpVerification({
         </View>
       )}
 
-      {/* Action Buttons: Verify Only vs Confirm & Deliver */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {/* 4. Sequential Action Buttons                                       */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
       <View style={styles.buttonRow}>
+        {/* Step 2: Verify OTP Button */}
         {!isOtpVerified && (
           <TouchableOpacity
             style={[
@@ -304,6 +441,7 @@ export default function DeliveryOtpVerification({
           </TouchableOpacity>
         )}
 
+        {/* Step 4: Confirm & Complete Delivery Button */}
         <TouchableOpacity
           style={[
             styles.confirmBtn,
@@ -319,7 +457,7 @@ export default function DeliveryOtpVerification({
             <>
               <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
               <Text style={styles.confirmBtnText}>
-                {isOtpVerified ? "Complete Delivery" : "Verify & Complete Delivery"}
+                {isOtpVerified ? "Complete Delivery" : "Verify & Complete"}
               </Text>
             </>
           )}
@@ -345,38 +483,42 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#ECFDF5",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(16, 185, 129, 0.12)",
     justifyContent: "center",
     alignItems: "center",
     marginTop: 2,
   },
   iconCircleVerified: {
-    backgroundColor: "#D1FAE5",
+    backgroundColor: "#DCFCE7",
   },
   headerInfo: {
     flex: 1,
+    gap: 2,
   },
   headerTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 6,
+    flexWrap: "wrap",
   },
   title: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: theme.typography.family.bold,
     color: theme.colors.text.primary,
   },
   verifiedBadge: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 3,
     backgroundColor: "#DCFCE7",
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
-    gap: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
   },
   verifiedBadgeText: {
     fontSize: 10,
@@ -388,57 +530,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: theme.typography.family.regular,
     color: theme.colors.text.secondary,
-    marginTop: 2,
     lineHeight: 16,
   },
-  codNotice: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FEF3C7",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#FDE68A",
-    gap: 10,
-  },
-  codNoticePaid: {
-    backgroundColor: "#ECFDF5",
-    borderColor: "#A7F3D0",
-  },
-  codNoticeContent: {
-    flex: 1,
-  },
-  codNoticeTitle: {
-    fontSize: 12,
-    fontFamily: theme.typography.family.bold,
-    color: "#92400E",
-  },
-  codNoticeTitlePaid: {
-    color: "#065F46",
-  },
-  codNoticeAmount: {
-    fontSize: 12,
-    fontFamily: theme.typography.family.medium,
-    color: "#B45309",
-    marginTop: 1,
-  },
-  codNoticeAmountPaid: {
-    color: "#047857",
-  },
-  collectPaidBtn: {
-    backgroundColor: "#FDE68A",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#FCD34D",
-  },
-  collectPaidBtnText: {
-    fontSize: 11,
-    fontFamily: theme.typography.family.bold,
-    color: "#92400E",
-  },
+
+  // Input Field
   inputSection: {
     gap: 6,
   },
@@ -451,13 +546,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: theme.typography.family.semiBold,
     color: theme.colors.text.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
   },
   requestOtpLink: {
     fontSize: 12,
     fontFamily: theme.typography.family.bold,
     color: theme.colors.primary[500],
+  },
+  requestOtpLinkDisabled: {
+    color: theme.colors.text.disabled,
   },
   inputContainer: {
     flexDirection: "row",
@@ -468,13 +564,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 48,
+    gap: 8,
   },
   inputContainerVerified: {
     borderColor: "#10B981",
     backgroundColor: "#F0FDF4",
   },
   inputIcon: {
-    marginRight: 8,
+    marginRight: 2,
   },
   textInput: {
     flex: 1,
@@ -482,73 +579,148 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.bold,
     color: theme.colors.text.primary,
     letterSpacing: 4,
-    height: "100%",
   },
+
+  // COD Section
+  codNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 10,
+  },
+  codNoticePending: {
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+  },
+  codNoticeLocked: {
+    backgroundColor: "#F3F4F6",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  codNoticePaid: {
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+  },
+  codNoticeContent: {
+    flex: 1,
+    gap: 2,
+  },
+  codNoticeTitle: {
+    fontSize: 12,
+    fontFamily: theme.typography.family.bold,
+    color: "#92400E",
+  },
+  codNoticeTitleLocked: {
+    color: "#4B5563",
+  },
+  codNoticeTitlePaid: {
+    color: "#065F46",
+  },
+  codNoticeAmount: {
+    fontSize: 11,
+    fontFamily: theme.typography.family.regular,
+    color: "#B45309",
+  },
+  codNoticeAmountLocked: {
+    color: "#6B7280",
+  },
+  codNoticeAmountPaid: {
+    color: "#047857",
+  },
+  collectPaidBtn: {
+    backgroundColor: "#D97706",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  collectPaidBtnLocked: {
+    backgroundColor: "#E5E7EB",
+  },
+  collectPaidBtnText: {
+    fontSize: 11,
+    fontFamily: theme.typography.family.bold,
+    color: "#FFFFFF",
+  },
+  collectPaidBtnTextLocked: {
+    color: "#9CA3AF",
+  },
+
+  // Notices
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEE2E2",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: 6,
+    backgroundColor: "#FEF2F2",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 8,
-    gap: 8,
+    borderWidth: 1,
+    borderColor: "#FCA5A5",
   },
   errorText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: theme.typography.family.medium,
-    color: "#B91C1C",
+    color: "#DC2626",
   },
   successBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#ECFDF5",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: 6,
+    backgroundColor: "#F0FDF4",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 8,
-    gap: 8,
+    borderWidth: 1,
+    borderColor: "#86EFAC",
   },
   successText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: theme.typography.family.medium,
-    color: "#047857",
+    color: "#059669",
   },
+
+  // Action Buttons
   buttonRow: {
     flexDirection: "row",
-    alignItems: "center",
     gap: 10,
+    marginTop: 2,
   },
   verifyBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    height: 48,
+    borderRadius: 12,
     backgroundColor: "#F3F4F6",
     borderWidth: 1,
     borderColor: "#D1D5DB",
-    height: 46,
-    borderRadius: 12,
     gap: 6,
   },
   verifyBtnText: {
-    fontSize: 13,
-    fontFamily: theme.typography.family.semiBold,
-    color: "#1F2937",
+    fontSize: 14,
+    fontFamily: theme.typography.family.bold,
+    color: "#111827",
   },
   confirmBtn: {
-    flex: 2,
+    flex: 1.3,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.primary[500],
-    height: 46,
+    height: 48,
     borderRadius: 12,
+    backgroundColor: "#10B981",
     gap: 6,
     ...theme.shadow.sm,
   },
   confirmBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: theme.typography.family.bold,
     color: "#FFFFFF",
   },

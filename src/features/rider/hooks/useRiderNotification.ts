@@ -23,6 +23,7 @@ export const useRiderNotification = (page: number = 1, limit: number = 100) => {
   const query = useQuery<RiderNotificationsResponse, Error>({
     queryKey: riderNotificationKeys.list(page, limit),
     queryFn: () => driverApi.getNotifications({ page, limit }),
+    staleTime: 30 * 1000,
   });
 
   // Mutation to mark a single notification as read

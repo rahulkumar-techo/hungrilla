@@ -48,6 +48,16 @@ export const orderApi = {
   },
 
   /**
+   * @route   GET /api/orders/:orderId
+   * @desc    Retrieve details of a specific order
+   * @access  Private
+   */
+  async getOrder<T = unknown>(orderId: string): Promise<ApiResponse<T>> {
+    const { data: response } = await api.get<ApiResponse<T>>(`/orders/${orderId}`);
+    return response;
+  },
+
+  /**
    * @route   GET /api/orders/partner/:partnerId
    * @desc    Retrieve all orders assigned to a delivery partner
    * @access  Private (Delivery Partner - Self/Admin)

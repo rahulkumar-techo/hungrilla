@@ -168,10 +168,8 @@ const ActiveOrderDetailsBottomSheet = forwardRef<ActiveOrderDetailsBottomSheetRe
       []
     );
 
-    if (!order) return null;
-
-    const isCOD = order.paymentMethod?.toLowerCase() === "cod";
-    const riderEarning = order.riderFee ?? order.deliveryCharge ?? 80;
+    const isCOD = order?.paymentMethod?.toLowerCase() === "cod";
+    const riderEarning = order?.riderFee ?? order?.deliveryCharge ?? 80;
 
     return (
       <BottomSheetModal
@@ -186,10 +184,12 @@ const ActiveOrderDetailsBottomSheet = forwardRef<ActiveOrderDetailsBottomSheetRe
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={styles.sheetIndicator}
       >
-        <BottomSheetScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
+        {order ? (
+          <BottomSheetScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
           {/* ========================================================================= */}
           {/* 1. TOP HERO CARD                                                          */}
           {/* ========================================================================= */}
@@ -409,9 +409,10 @@ const ActiveOrderDetailsBottomSheet = forwardRef<ActiveOrderDetailsBottomSheetRe
             />
           </View>
         </BottomSheetScrollView>
-      </BottomSheetModal>
-    );
-  }
+      ) : null}
+    </BottomSheetModal>
+  );
+}
 );
 
 export default ActiveOrderDetailsBottomSheet;

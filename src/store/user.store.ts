@@ -56,6 +56,7 @@ interface AuthActions {
   hydrateSession: () => Promise<void>;
   updateTokens: (tokens: AuthTokens) => Promise<void>;
   setUser: (user: User) => void;
+  setOnlineStatus: (isOnline: boolean) => void;
   completeOnboarding: () => Promise<void>;
   setLocationPermission: (granted: boolean) => void;
 
@@ -168,6 +169,12 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
 
   setUser: (user: User) => {
     set({ user });
+  },
+
+  setOnlineStatus: (isOnline: boolean) => {
+    set((state) => ({
+      user: state.user ? { ...state.user, isOnline } : null,
+    }));
   },
 
   /**
