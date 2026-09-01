@@ -98,6 +98,7 @@ export default function Home() {
 
   const menus = useMemo(() => apiMenus ?? [], [apiMenus]);
 
+
   // ── Pull-to-refresh ─────────────────────────────────────────────────
   const [refreshing, setRefreshing] = useState(false);
 
@@ -388,6 +389,8 @@ const styles = StyleSheet.create({
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
     marginHorizontal: -theme.layout.screenPadding,
+    zIndex: 100,
+    elevation: 4,
   },
   section: {
     marginBottom: theme.spacing[5],
