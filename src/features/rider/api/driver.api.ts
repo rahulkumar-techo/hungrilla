@@ -232,10 +232,8 @@ export const driverApi = {
     async requestOtp(
         orderId: string,
     ): Promise<OrderResponseRequestOtp> {
-        console.log("[driverApi.requestOtp] Request:\n" + JSON.stringify({ orderId }, null, 2));
         const response = await api.post<OrderResponseRequestOtp>(
             `orders/${orderId}/delivery-verification/request`);
-        console.log("[driverApi.requestOtp] Response:\n" + JSON.stringify(response.data, null, 2));
         return response.data;
     },
     /**
@@ -246,10 +244,8 @@ export const driverApi = {
         orderId: string,
         otp: string
     ): Promise<{ id: string, deliveryOtpVerified: boolean }> {
-        console.log("[driverApi.orderOtpVerification] Request:\n" + JSON.stringify({ orderId, otp }, null, 2));
         const response = await api.post<{ id: string, deliveryOtpVerified: boolean }>(
             `orders/${orderId}/delivery-verification/verify-only`, { code: otp });
-        console.log("[driverApi.orderOtpVerification] Response:\n" + JSON.stringify(response.data, null, 2));
         return response.data;
     },
     /**
@@ -260,10 +256,8 @@ export const driverApi = {
         orderId: string,
         otp: string
     ): Promise<{ id: string, orderStatus: string, deliveryVerifiedAt: string }> {
-        console.log("[driverApi.orderOtpConfirm] Request:\n" + JSON.stringify({ orderId, otp }, null, 2));
         const response = await api.post<{ id: string, orderStatus: string, deliveryVerifiedAt: string }>(
             `orders/${orderId}/delivery-verification/confirm`, { code: otp });
-        console.log("[driverApi.orderOtpConfirm] Response:\n" + JSON.stringify(response.data, null, 2));
         return response.data;
     },
 
