@@ -20,33 +20,11 @@ import soundService from "@/services/sound.service";
 import { usePushNotifications } from '@/features/notification/hooks/usePushNotifications';
 import { useNotificationListener } from '@/features/notification/hooks/useNotificationListener';
 import { useNotificationNavigation } from '@/features/notification/hooks/useNotificationNavigation';
-import * as Sentry from "@sentry/react-native";
-
-
-// =============================================================================
-// Sentry Crash Reporting & Error Monitoring Configuration
-// =============================================================================
-Sentry.init({
-    // Pulls your secret keys dynamically from your environment
-    dsn: process.env.EXPO_PUBLIC_SENTRY_DSN || "https://sentry.io",
-    sendDefaultPii: true,
-
-    // 🛡️ Completely silences native hooks in local dev, enables them automatically for EAS Builds
-    enableNative: !__DEV__,
-    enableNativeCrashHandling: !__DEV__,
-    autoInitializeNativeSdk: !__DEV__,
-
-    // Only profiles 20% of sessions in production to stay safely within the Free Tier limits
-    tracesSampleRate: __DEV__ ? 1.0 : 0.2,
-    enabled: process.env.NODE_ENV !== "test",
-    debug: false,
-});
-
 
 // Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
 
-function RootLayout() {
+export default function RootLayout() {
     const [customAnimDone, setCustomAnimDone] = useState<boolean>(false);
     const [loaded, error] = useFonts({
         "Inter-Regular": require("@/assets/fonts/Inter-Regular.ttf"),
@@ -153,5 +131,3 @@ function RootLayout() {
         </KeyboardProvider>
     );
 }
-
-export default Sentry.wrap(RootLayout);

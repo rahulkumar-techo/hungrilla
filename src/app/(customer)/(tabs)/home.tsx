@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background.primary,
     marginHorizontal: -theme.layout.screenPadding,
     zIndex: 100,
-    elevation: 4,
+    // elevation: 4,
   },
   section: {
     marginBottom: theme.spacing[5],

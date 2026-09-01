@@ -80,15 +80,7 @@
       ],
       "expo-web-browser",
       "expo-asset",
-      "expo-audio",
-      [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "project": "react-native",
-          "organization": "mrrhl02s-organization"
-        }
-      ]
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,
