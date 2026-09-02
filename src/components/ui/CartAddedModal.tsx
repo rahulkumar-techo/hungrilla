@@ -39,7 +39,7 @@ export default function CartAddedModal({
 
   const handleContinue = () => {
     onClose();
-    router.push("/(customer)/(tabs)/cart");
+    router.push("/(tabs)/cart" as any);
   };
 
   return (

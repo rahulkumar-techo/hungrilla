@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 
@@ -28,7 +28,7 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   'On the Way': '#3B82F6',
 };
 
-const OrderCard = ({
+const OrderCard = memo(function OrderCard({
   orderNumber,
   restaurantName,
   orderDate,
@@ -37,7 +37,7 @@ const OrderCard = ({
   status,
   expanded = false,
   onPress,
-}: OrderCardProps) => {
+}: OrderCardProps) {
   return (
     <Pressable
       style={styles.container}
@@ -108,7 +108,7 @@ const OrderCard = ({
       </View>
     </Pressable>
   );
-};
+});
 
 export default OrderCard;
 

@@ -42,6 +42,47 @@ const GAP = theme.layout.cardGap;
  * Includes header with title & "See All" action, loading skeletons,
  * and FlashList recycling optimizations (`estimatedItemSize`, `getItemType`, memoized callbacks).
  */
+const MOBILE_SKELETONS = [1];
+const TABLET_SKELETONS = [1, 2, 3];
+
+interface MenuItemRowProps {
+  item: Menu;
+  isTablet: boolean;
+  restaurantId?: string;
+  restaurantName?: string;
+  onMenuPress?: (menu: Menu) => void;
+}
+
+const MenuItemRow = memo(function MenuItemRow({
+  item,
+  isTablet,
+  restaurantId,
+  restaurantName,
+  onMenuPress,
+}: MenuItemRowProps) {
+  const handlePress = useCallback(() => {
+    onMenuPress?.(item);
+  }, [item, onMenuPress]);
+
+  return (
+    <View
+      style={[
+        styles.itemWrapper,
+        isTablet && {
+          marginHorizontal: GAP / 2,
+        },
+      ]}
+    >
+      <MenuCard
+        menu={item}
+        restaurantId={restaurantId}
+        restaurantName={restaurantName}
+        onPress={handlePress}
+      />
+    </View>
+  );
+});
+
 function MenuSection({
   title,
   menus,
@@ -57,19 +98,16 @@ function MenuSection({
   // Grid layout configuration: 3 columns on tablets, 1 column on mobile
   const numColumns = isTablet ? 3 : 1;
 
-  // Number of skeleton placeholders to show while loading
-  const skeletonCount = isTablet ? 3 : 1;
-
   // Data source: dummy array during loading, actual menu list otherwise
   const listData = loading
-    ? (Array.from({ length: skeletonCount }) as any[])
+    ? (isTablet ? TABLET_SKELETONS : MOBILE_SKELETONS)
     : menus;
 
   /**
    * Memoized render function for menu items & skeleton loaders.
    */
   const renderItem: ListRenderItem<Menu | any> = useCallback(
-    ({ item, index }) => {
+    ({ item }) => {
       if (loading) {
         return (
           <View
@@ -86,21 +124,13 @@ function MenuSection({
       }
 
       return (
-        <View
-          style={[
-            styles.itemWrapper,
-            isTablet && {
-              marginHorizontal: GAP / 2,
-            },
-          ]}
-        >
-          <MenuCard
-            menu={item as Menu}
-            restaurantId={restaurantId}
-            restaurantName={restaurantName}
-            onPress={() => onMenuPress?.(item as Menu)}
-          />
-        </View>
+        <MenuItemRow
+          item={item as Menu}
+          isTablet={isTablet}
+          restaurantId={restaurantId}
+          restaurantName={restaurantName}
+          onMenuPress={onMenuPress}
+        />
       );
     },
     [loading, isTablet, restaurantId, restaurantName, onMenuPress]

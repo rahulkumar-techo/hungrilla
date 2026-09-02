@@ -1,8 +1,7 @@
-// src/features/profile/constants/profile-menu.ts
-
 import type { ComponentProps } from "react";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import type { Href } from "expo-router";
+import { ROUTES } from "@/constant/routes";
 
 export type IoniconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -23,23 +22,17 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
     {
         title: "Personal",
         data: [
-            // {
-            //     id: "profile",
-            //     title: "My Profile",
-            //     icon: "person-outline",
-            //     route: "/profile/edit",
-            // },
             {
                 id: "address",
                 title: "Manage Address",
                 icon: "location-outline",
-                route: "/addresses",
+                route: ROUTES.ADDRESSES.LIST,
             },
             {
                 id: "payment",
                 title: "Payment Methods",
                 icon: "card-outline",
-                route: "/profile/payment-methods",
+                route: ROUTES.PAYMENT.METHOD,
             },
         ],
     },
@@ -50,48 +43,30 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
                 id: "orders",
                 title: "My Orders",
                 icon: "receipt-outline",
-                route: "/profile/orders",
+                route: ROUTES.PROFILE.ORDERS,
             },
             {
-                id: " history",
+                id: "history",
                 title: "Orders History",
                 icon: "time-outline",
-                route: "/profile/order-history",
+                route: ROUTES.PROFILE.ORDER_HISTORY,
             },
-            // {
-            //     id: "bookings",
-            //     title: "My Bookings",
-            //     icon: "calendar-outline",
-            //     route: "/profile/bookings",
-            // },
             {
                 id: "coupons",
                 title: "My Offers or Coupons",
                 icon: "ticket-outline",
-                route: "/offers",
+                route: ROUTES.OFFERS,
             },
-            // {
-            //     id: "favorites",
-            //     title: "Favorites",
-            //     icon: "heart-outline",
-            //     route: "/profile/favorites",
-            // },
         ],
     },
     {
         title: "Preferences",
         data: [
-            // {
-            //     id: "notifications",
-            //     title: "Notifications",
-            //     icon: "notifications-outline",
-            //     route: "/profile/notifications",
-            // },
             {
                 id: "settings",
                 title: "Settings",
                 icon: "settings-outline",
-                route: "/profile/settings",
+                route: ROUTES.PROFILE.SETTINGS,
             },
         ],
     },
@@ -102,13 +77,13 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
                 id: "help",
                 title: "Help & Support",
                 icon: "help-circle-outline",
-                route: "/profile/help",
+                route: ROUTES.PROFILE.HELP,
             },
             {
                 id: "about",
                 title: "About",
                 icon: "information-circle-outline",
-                route: "/profile/about",
+                route: ROUTES.PROFILE.ABOUT,
             },
         ],
     },

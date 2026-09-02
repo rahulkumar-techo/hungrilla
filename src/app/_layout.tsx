@@ -1,5 +1,4 @@
 import { Stack } from "expo-router";
-import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useState } from "react";
@@ -26,13 +25,6 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
     const [customAnimDone, setCustomAnimDone] = useState<boolean>(false);
-    const [loaded, error] = useFonts({
-        "Inter-Regular": require("@/assets/fonts/Inter-Regular.ttf"),
-        "Inter-Medium": require("@/assets/fonts/Inter-Medium.ttf"),
-        "Inter-SemiBold": require("@/assets/fonts/Inter-SemiBold.ttf"),
-        "Inter-ExtraBold": require("@/assets/fonts/Inter-ExtraBold.ttf"),
-    });
-
     const isHydrated = useUserStore((state) => state.isHydrated);
 
     useEffect(() => {
@@ -45,29 +37,17 @@ export default function RootLayout() {
     }, []);
 
     useEffect(() => {
-        // Bootstrap is "done" once both fonts and session hydration have resolved —
-        // whichever finishes last is what actually gates first paint.
-        if ((loaded || !!error) && isHydrated) {
+        if (isHydrated) {
             console.timeEnd("App Bootstrap");
         }
-    }, [loaded, error, isHydrated]);
+    }, [isHydrated]);
 
     useEffect(() => {
-        // Kick off sound preloading in parallel with fonts/session hydration
-        // (this effect runs on first mount regardless of `appReady`, since it's
-        // above the early `return null` below). By the time the splash animation
-        // finishes, sounds are already loaded — so the first tap doesn't lag.
+        // Kick off sound preloading in parallel with session hydration
         soundService.load().catch((e) => console.warn("SoundService load failed:", e));
     }, []);
 
-
-
-
-    const fontsReady = loaded || !!error;
-    // This now doubles as the signal the splash's exit animation waits on —
-    // it no longer guesses with a fixed timer.
-    const appReady = fontsReady && isHydrated;
-
+    const appReady = isHydrated;
 
     const dismissNativeSplash = useCallback(async () => {
         try {
@@ -81,18 +61,11 @@ export default function RootLayout() {
     // and sends it to the backend after the user is authenticated.
     usePushNotifications();
 
-    // // Listens for incoming notifications while the app is running
-    // // (foreground/background handling, sounds, etc.).
+    // Listens for incoming notifications while the app is running
     useNotificationListener();
 
-    // // Handles notification tap events and deep-links users
-    // // to the appropriate screen.
+    // Handles notification tap events and deep-links users to the appropriate screen.
     useNotificationNavigation();
-
-    // Wait for fonts to load before mounting the app and HungrillaSplash overlay
-    if (!fontsReady) {
-        return null;
-    }
 
     return (
         <KeyboardProvider>

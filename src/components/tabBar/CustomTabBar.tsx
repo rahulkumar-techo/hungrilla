@@ -21,12 +21,7 @@ export interface CustomTabBarProps extends TabBarProps {
  * Extracted from `_layout.tsx` per Single Responsibility Principle (SRP).
  * Wraps tab navigation buttons inside a fixed bounding box with UI-thread translation & opacity animations.
  *
- * NOTE: This component applies TWO animation layers:
- * 1. Outer Animated.View in _layout.tsx → driven by TabBarVisibilityContext (React Native Animated)
- * 2. Inner Animated.View below → driven by tabBarProgress (Reanimated makeMutable via useAnimatedTabVisibility)
- *
- * The inner animation is the one that can get "stuck" hidden after logout/login because
- * tabBarProgress is a global mutable. It is reset in TabBarVisibilityProvider on mount.
+ * Single Source of Truth: Driven by Reanimated `tabBarProgress` (0..1) shared value on the UI thread.
  */
 export function CustomTabBar(props: CustomTabBarProps) {
   const { state, descriptors, navigation, fullTabHeight, bottom } = props;

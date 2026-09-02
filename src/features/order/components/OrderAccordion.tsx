@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo, useCallback, useMemo } from 'react';
 import {
   LayoutAnimation,
   StyleSheet,
@@ -65,28 +65,35 @@ export interface OrderAccordionProps {
   activeAction?: 'download' | 'share' | 'print' | null; 
 }
 
-const OrderAccordion = ({
+const OrderAccordion = memo(function OrderAccordion({
   order,
   onReorder,
   onDownloadInvoice,
   onShareInvoice,
   activeAction = null,
-  displayActionBtn = true
-}: OrderAccordionProps) => {
+  displayActionBtn = true,
+}: OrderAccordionProps) {
   const [expanded, setExpanded] = useState(false);
 
   // Layout presentation accordion transition trigger
-  const toggleAccordion = () => {
+  const toggleAccordion = useCallback(() => {
     LayoutAnimation.configureNext(
       LayoutAnimation.Presets.easeInEaseOut,
     );
     setExpanded(prev => !prev);
-  };
+  }, []);
 
-  const title = getOrderTitle(order.items);
-  const status: OrderStatus =
-    STATUS_LABELS[order.orderStatus?.toLowerCase()] ?? 'Preparing';
-  const itemCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
+  const title = useMemo(() => getOrderTitle(order.items), [order.items]);
+  const status: OrderStatus = useMemo(
+    () => STATUS_LABELS[order.orderStatus?.toLowerCase()] ?? 'Preparing',
+    [order.orderStatus]
+  );
+  const itemCount = useMemo(
+    () => order.items.reduce((sum, i) => sum + i.quantity, 0),
+    [order.items]
+  );
+  const orderDate = useMemo(() => formatOrderDate(order.createdAt), [order.createdAt]);
+  const invoice = useMemo(() => buildInvoice(order), [order]);
 
   return (
     <View style={styles.container}>
@@ -94,7 +101,7 @@ const OrderAccordion = ({
         expanded={expanded}
         orderNumber={order.id}
         restaurantName={title}
-        orderDate={formatOrderDate(order.createdAt)}
+        orderDate={orderDate}
         status={status}
         total={order.totalAmount}
         itemCount={itemCount}
@@ -105,7 +112,7 @@ const OrderAccordion = ({
         <View style={styles.content}>
           <View style={styles.section}>
             <Invoice
-              invoice={buildInvoice(order)}
+              invoice={invoice}
             />
           </View>
 
@@ -122,7 +129,7 @@ const OrderAccordion = ({
       ) : null}
     </View>
   );
-};
+});
 
 export default OrderAccordion;
 

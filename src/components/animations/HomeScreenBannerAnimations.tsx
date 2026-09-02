@@ -7,7 +7,7 @@
  * dynamically reflects the active food deal.
  */
 
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState, useRef, memo, useCallback } from 'react'
 import {
   LayoutChangeEvent,
   Pressable,
@@ -28,6 +28,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
+
 
 const BANNER_HEIGHT = 155
 
@@ -254,10 +255,10 @@ const Sparkle: React.FC<{ style?: object; color?: string }> = ({ style, color = 
 // Main Animated Banner Component
 // ---------------------------------------------------------------------------
 export interface HomeScreenBannerAnimationsProps {
-  children?: React.ReactNode
-  onBannerPress?: () => void
-  style?: StyleProp<ViewStyle>
-  onLayout?: (event: LayoutChangeEvent) => void
+  children?: React.ReactNode;
+  onBannerPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
 const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
@@ -266,19 +267,36 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
   style,
   onLayout,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const isTransitioning = useRef(false)
+  const [activeIndex, setActiveIndex] = useState(0);
+  const isTransitioning = useRef(false);
 
   // Transition animation values
-  const contentScale = useSharedValue(1)
-  const contentOpacity = useSharedValue(1)
-  const iconScale = useSharedValue(1)
-  const iconRotate = useSharedValue(0)
-  const iconBob = useSharedValue(0)
-  const badgeScale = useSharedValue(1)
+  const contentScale = useSharedValue(1);
+  const contentOpacity = useSharedValue(1);
+  const iconScale = useSharedValue(1);
+  const iconRotate = useSharedValue(0);
+  const iconBob = useSharedValue(0);
+  const badgeScale = useSharedValue(1);
 
-  // Continuous idle levitation for active food icon
-  const startIdleBob = () => {
+  // Animate in entrance for the new deal
+  const animateIn = useCallback(() => {
+    contentScale.value = withSpring(1, SPRING_CONFIG);
+    contentOpacity.value = withTiming(1, { duration: 250 });
+
+    iconScale.value = withSequence(
+      withTiming(0.2, { duration: 0 }),
+      withSpring(1, { damping: 9, stiffness: 120, mass: 0.75 })
+    );
+    iconRotate.value = withSequence(
+      withTiming(-18, { duration: 0 }),
+      withSpring(0, { damping: 10, stiffness: 100 })
+    );
+
+    badgeScale.value = withSequence(
+      withTiming(0.1, { duration: 0 }),
+      withSpring(1, { damping: 10, stiffness: 140 })
+    );
+
     iconBob.value = withRepeat(
       withSequence(
         withTiming(-5, { duration: 1100, easing: Easing.inOut(Easing.sin) }),
@@ -287,68 +305,46 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
       ),
       -1,
       false
-    )
-  }
-
-  // Animate in entrance for the new deal
-  const animateIn = () => {
-    contentScale.value = withSpring(1, SPRING_CONFIG)
-    contentOpacity.value = withTiming(1, { duration: 250 })
-
-    iconScale.value = withSequence(
-      withTiming(0.2, { duration: 0 }),
-      withSpring(1, { damping: 9, stiffness: 120, mass: 0.75 })
-    )
-    iconRotate.value = withSequence(
-      withTiming(-18, { duration: 0 }),
-      withSpring(0, { damping: 10, stiffness: 100 })
-    )
-
-    badgeScale.value = withSequence(
-      withTiming(0.1, { duration: 0 }),
-      withSpring(1, { damping: 10, stiffness: 140 })
-    )
-
-    startIdleBob()
-  }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Run initial animation on mount
   useEffect(() => {
-    animateIn()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    animateIn();
+  }, [animateIn]);
 
   // Auto-slide loop every 3.2 seconds
   useEffect(() => {
     const timer = setInterval(() => {
-      if (isTransitioning.current) return
-      isTransitioning.current = true
+      if (isTransitioning.current) return;
+      isTransitioning.current = true;
 
       // Scale & fade out
-      contentScale.value = withTiming(0.88, { duration: 200, easing: Easing.in(Easing.quad) })
-      contentOpacity.value = withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) })
-      iconScale.value = withTiming(0.4, { duration: 200, easing: Easing.in(Easing.quad) })
-      badgeScale.value = withTiming(0.2, { duration: 180 })
+      contentScale.value = withTiming(0.88, { duration: 200, easing: Easing.in(Easing.quad) });
+      contentOpacity.value = withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) });
+      iconScale.value = withTiming(0.4, { duration: 200, easing: Easing.in(Easing.quad) });
+      badgeScale.value = withTiming(0.2, { duration: 180 });
 
       setTimeout(() => {
-        setActiveIndex((prev) => (prev + 1) % DEALS.length)
-        isTransitioning.current = false
-        animateIn()
-      }, 220)
-    }, 3200)
+        setActiveIndex((prev) => (prev + 1) % DEALS.length);
+        isTransitioning.current = false;
+        animateIn();
+      }, 220);
+    }, 3200);
 
-    return () => clearInterval(timer)
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [animateIn]);
 
-  const currentDeal = DEALS[activeIndex]
-  const Icon = currentDeal.IconComponent
+  const currentDeal = DEALS[activeIndex];
+  const Icon = currentDeal.IconComponent;
 
   // Animated styles
   const animContentStyle = useAnimatedStyle(() => ({
     opacity: contentOpacity.value,
     transform: [{ scale: contentScale.value }],
-  }))
+  }));
 
   const animIconStyle = useAnimatedStyle(() => ({
     transform: [
@@ -356,29 +352,38 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
       { scale: iconScale.value },
       { rotate: `${iconRotate.value}deg` },
     ],
-  }))
+  }));
 
   const animBadgeStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],
-  }))
+  }));
+
+  
+
+
 
   return (
     <LinearGradient
-      colors={currentDeal.bgGradient}
+      colors={[
+        'rgba(255, 255, 255, 0.35)',
+        currentDeal.bgGradient[0],
+        currentDeal.bgGradient[1] || currentDeal.bgGradient[0],
+        'rgba(255, 255, 255, 0)',
+      ]}
+      locations={[0, 0.12, 0.84, 1]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={[styles.wrapper, style]}
       onLayout={onLayout}
+      
     >
-      {/* Top children: Header, SearchBar, Filters sharing this common background */}
+      {/* Top children: Header, SearchBar, Filters covered by the ambient gradient */}
       {children}
 
       {/* Rotating Animated Promo Banner */}
       <Pressable
         onPress={onBannerPress}
-        style={({ pressed }) => [
-          styles.promoContainer
-        ]}
+        style={styles.promoContainer}
       >
         <View style={styles.promoContent}>
           {/* Left Section: Copywriting & CTA */}
@@ -387,7 +392,7 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
             <View
               style={[
                 styles.tagPill,
-                { backgroundColor: 'rgba(255, 255, 255, 0.65)' },
+                { backgroundColor: 'rgba(255, 255, 255, 0.75)' },
               ]}
             >
               <Text style={[styles.tagText, { color: currentDeal.accentColor }]}>
@@ -465,17 +470,15 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
         </View>
       </Pressable>
     </LinearGradient>
-  )
-}
+  );
+};
 
-export default HomeScreenBannerAnimations
+export default memo(HomeScreenBannerAnimations);
 
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    paddingBottom: 10,
+    paddingBottom: 6,
   },
   promoContainer: {
     width: '100%',

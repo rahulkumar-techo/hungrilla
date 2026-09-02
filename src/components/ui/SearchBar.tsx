@@ -1,3 +1,4 @@
+import React, { memo } from "react";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { theme } from "@/themes";
@@ -10,17 +11,18 @@ type SearchBarProps = {
   onVoicePress?: () => void;
   onPress?: () => void;
   filterModal?: React.ReactNode;
-
+  showFilterButton?: boolean;
 };
 
-export default function SearchBar({
+function SearchBar({
   value,
   onChangeText,
   placeholder = "Search food, restaurants...",
   onFilterPress,
   onVoicePress,
   onPress,
-  filterModal
+  filterModal,
+  showFilterButton = false,
 }: SearchBarProps) {
   const SearchInput = (
     <View style={styles.search}>
@@ -32,15 +34,24 @@ export default function SearchBar({
 
       <TextInput
         value={value ?? ""}
-        onChangeText={onChangeText ?? (() => { })}
+        onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.text.tertiary}
         style={styles.input}
         returnKeyType="search"
-        editable={!!onChangeText}
+        editable={!onPress && !!onChangeText}
+        pointerEvents={onPress ? "none" : "auto"}
       />
 
-      {onVoicePress && (
+      {value && onChangeText ? (
+        <Pressable onPress={() => onChangeText("")} hitSlop={8}>
+          <Ionicons
+            name="close-circle"
+            size={18}
+            color={theme.colors.text.tertiary}
+          />
+        </Pressable>
+      ) : onVoicePress ? (
         <Pressable onPress={onVoicePress} hitSlop={8}>
           <Ionicons
             name="mic-outline"
@@ -48,7 +59,7 @@ export default function SearchBar({
             color={theme.colors.primary[500]}
           />
         </Pressable>
-      )}
+      ) : null}
     </View>
   );
 
@@ -62,34 +73,36 @@ export default function SearchBar({
         SearchInput
       )}
 
-      <Pressable
-        style={styles.filter}
-        onPress={onFilterPress}
-      >
-        <Ionicons
-          name="options-outline"
-          size={22}
-          color={theme.colors.white}
-        />
-      </Pressable>
+      {showFilterButton && onFilterPress && (
+        <Pressable style={styles.filter} onPress={onFilterPress}>
+          <Ionicons
+            name="options-outline"
+            size={22}
+            color={theme.colors.white}
+          />
+        </Pressable>
+      )}
       {filterModal}
     </View>
   );
 }
+
+export default memo(SearchBar);
 
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[3],
-    marginVertical: theme.spacing[4],
+    marginVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
   },
 
   search: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    height: 56,
+    height: 50,
     paddingHorizontal: theme.spacing[4],
     backgroundColor: theme.colors.surface.primary,
     borderRadius: theme.radius.full,
@@ -108,8 +121,8 @@ const styles = StyleSheet.create({
   },
 
   filter: {
-    width: 56,
-    height: 56,
+    width: 50,
+    height: 50,
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.primary[500],
     alignItems: "center",

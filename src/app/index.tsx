@@ -4,6 +4,7 @@ import NotificationPermissionCard from "@/features/notification/components/Notif
 import { useNotificationPermission } from "@/features/notification/hooks/useNotificationPermission";
 import { useNotificationStore } from "@/features/notification/store/notification.store";
 import { useUserStore } from "@/store/user.store";
+import { ROUTES } from "@/constant/routes";
 import { theme } from "@/themes";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import React, { useCallback } from "react";
@@ -15,10 +16,7 @@ const BACKGROUND_COLOR: string = theme?.colors?.background?.primary ?? "#ffffff"
 export default function Index(): React.JSX.Element {
   const isHydrated = useUserStore((state) => state.isHydrated);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
-  const user = useUserStore((state) => state.user);
-
-  const isRider = user?.role === "delivery";
-  const targetHomeRoute = isRider ? "/(rider)/(tabs)/home" : "/(customer)/(tabs)/home";
+  const targetHomeRoute = ROUTES.TABS.HOME;
 
   const notificationPromptDismissed = useNotificationStore(
     (state) => state.notificationPromptDismissed,
@@ -60,7 +58,7 @@ export default function Index(): React.JSX.Element {
 
   // GATE 2: Auth
   if (!isAuthenticated) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href={ROUTES.AUTH.LOGIN} />;
   }
 
   // GATE 3: Location permission
@@ -76,7 +74,7 @@ export default function Index(): React.JSX.Element {
             // component re-renders through the remaining gates naturally.
             await checkPermission();
           }}
-          onPress={() => router.replace("/")}
+          onPress={() => router.replace(ROUTES.ROOT)}
         />
       </View>
     );

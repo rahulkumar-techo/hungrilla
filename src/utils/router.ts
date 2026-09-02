@@ -1,14 +1,11 @@
-import { Href } from "expo-router";
+import { ROUTES } from "@/constant/routes";
+
+export { ROUTES };
 
 export const app_router = {
-
-    main_screen:{
-        customer_route:'/' as Href,
-        // rider_route:
-    },
-
-
-
-
-
+  main_screen: {
+    customer_route: ROUTES.ROOT,
+  },
+  tabs: ROUTES.TABS,
+  auth: ROUTES.AUTH,
 };

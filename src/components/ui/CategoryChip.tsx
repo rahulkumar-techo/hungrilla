@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { theme } from "@/themes";
 
@@ -17,13 +17,10 @@ function CategoryChip({
   onPress,
 }: CategoryChipProps) {
   return (
-    <TouchableOpacity
-      activeOpacity={0.65}
+    <Pressable
       onPress={onPress}
       style={styles.container}
-      hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-      delayPressIn={0}
-      delayPressOut={0}
+      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
     >
       <ExpoImage
         source={{ uri: image }}
@@ -31,6 +28,7 @@ function CategoryChip({
         contentFit="cover"
         transition={0}
         pointerEvents="none"
+        recyclingKey={image}
       />
 
       <Text
@@ -40,7 +38,7 @@ function CategoryChip({
       >
         {name}
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

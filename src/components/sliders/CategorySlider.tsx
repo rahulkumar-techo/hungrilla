@@ -18,6 +18,29 @@ interface CategorySliderProps {
   loading?: boolean;
 }
 
+const CategoryItem = memo(function CategoryItem({
+  item,
+  isSelected,
+  onSelect,
+}: {
+  item: Category;
+  isSelected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const handlePress = React.useCallback(() => {
+    onSelect(item.id);
+  }, [item.id, onSelect]);
+
+  return (
+    <CategoryChip
+      name={item.name}
+      image={item.image}
+      selected={isSelected}
+      onPress={handlePress}
+    />
+  );
+});
+
 function CategorySlider({
   data,
   selectedId,
@@ -50,14 +73,14 @@ function CategorySlider({
       contentContainerStyle={styles.content}
       nestedScrollEnabled={true}
       keyboardShouldPersistTaps="handled"
+      decelerationRate="fast"
     >
       {data.map((item, index) => (
         <React.Fragment key={item.id}>
-          <CategoryChip
-            name={item.name}
-            image={item.image}
-            selected={selectedId === item.id}
-            onPress={() => onSelect(item.id)}
+          <CategoryItem
+            item={item}
+            isSelected={selectedId === item.id}
+            onSelect={onSelect}
           />
           {index < data.length - 1 && <View style={styles.separator} />}
         </React.Fragment>

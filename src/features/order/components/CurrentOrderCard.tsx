@@ -106,7 +106,10 @@ export interface CurrentOrderCardProps {
   onTrackOrder?: (orderId: string) => void;
 }
 
-const CurrentOrderCard = ({ order, onTrackOrder }: CurrentOrderCardProps) => {
+const CurrentOrderCard = React.memo(function CurrentOrderCard({
+  order,
+  onTrackOrder,
+}: CurrentOrderCardProps) {
   const cancelled = isCancelled(order.orderStatus);
   const currentStep = getStepIndex(order.orderStatus);
   const title = getOrderTitle(order.items);
@@ -384,7 +387,7 @@ const CurrentOrderCard = ({ order, onTrackOrder }: CurrentOrderCardProps) => {
       </View>
     </View>
   );
-};
+});
 
 export default CurrentOrderCard;
 

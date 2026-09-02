@@ -1,11 +1,11 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 
 import AddToCartButton from "@/components/buttons/AddToCartButton";
 
-import { useFavorites } from "@/store/favorites.store";
+import { useFavorites, type FavoritesState } from "@/store/favorites.store";
 import { theme } from "@/themes";
 import { Menu } from "@/features/menus";
 
@@ -48,10 +48,13 @@ const FavoriteButton = memo(
     isFavorite?: boolean;
     onPress?: () => void;
   }) => {
-    const favorites = useFavorites();
+    const isStoreFavorite = useFavorites(
+      useCallback((s: FavoritesState) => s.itemIds.includes(id), [id])
+    );
+    const toggleFavorite = useFavorites((s) => s.toggleFavorite);
 
-    const favorite = isFavorite ?? favorites.isFavorite(id);
-    const handlePress = onPress ?? (() => favorites.toggleFavorite(id));
+    const favorite = isFavorite ?? isStoreFavorite;
+    const handlePress = onPress ?? (() => toggleFavorite(id));
 
     return (
       <Pressable

@@ -1,12 +1,11 @@
-import { ReactNode, useCallback } from "react";
+import { ReactNode, useCallback, useMemo, useRef } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControlProps, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "@/themes";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useTabBarVisibility } from "@/context/TabBarVisibilityContext";
 import { useFocusEffect } from "expo-router";
-import { setTabBarHidden } from "@/store/tabBarVisibility";
+import { setTabBarHidden, showTabBarImmediately } from "@/store/tabBarVisibility";
 
 type ScreenProps = {
   children: ReactNode;
@@ -28,14 +27,9 @@ type ScreenProps = {
    *  - needs an unclipped, non-padded, non-transformed ancestor to measure/position against
    *  - manages its own keyboard avoidance (keyboardBehavior prop) and shouldn't be
    *    nested inside RN's <KeyboardAvoidingView>, which would fight it.
-   *
-   * If you're using <BottomSheetModal> instead, this isn't required (it portals via
-   * BottomSheetModalProvider), but it's still a safe place to put it.
    */
   overlay?: ReactNode;
-    // 2. Add structural support type definition for passing a Native RefreshControl element
   refreshControl?: React.ReactElement<RefreshControlProps>; 
-
 };
 
 export default function Screen({
@@ -53,50 +47,15 @@ export default function Screen({
   overlay,
   refreshControl
 }: ScreenProps) {
-  const tabBarCtx = useTabBarVisibility();
+  const lastOffset = useRef(0);
+  const isHidden = useRef(false);
 
-  /**
-   * BUG: Tab bar stayed hidden after navigating back to a tab screen
-   * (e.g. Restaurant Detail -> back -> Home, or About -> back -> Profile).
-   *
-   * ROOT CAUSE:
-   * The tab bar's visibility was controlled by TWO independent animation
-   * systems that were never kept in sync:
-   *
-   *   1. TabBarVisibilityContext's `translateY` (React Native Animated.Value)
-   *      - driven by Screen's onScroll handler
-   *      - animates the OUTER wrapper in _layout.tsx (AnimatedTabBar)
-   *
-   *   2. `tabBarProgress` (Reanimated global shared value, module-level mutable)
-   *      - driven by useAnimatedTabVisibility / useHideOnScroll
-   *      - animates the INNER wrapper inside CustomTabBar.tsx
-   *
-   * When a screen was scrolled down, BOTH systems were set to "hidden".
-   * But when navigating back to a tab screen, only `translateY` was reset
-   * back to visible (via ctx.show() on focus) — `tabBarProgress` is a
-   * module-level global that persists across navigation/unmounts, and
-   * nothing was resetting it. So the outer wrapper said "visible" while
-   * the inner wrapper (the one actually rendering position) still said
-   * "hidden" — net result: tab bar stayed invisible.
-   *
-   * FIX:
-   * On every screen focus, reset BOTH systems, not just one:
-   *   tabBarCtx?.show?.();     // resets translateY (System 1)
-   *   setTabBarHidden(false);  // resets tabBarProgress (System 2)
-   *
-   * LONGER TERM:
-   * Having two parallel visibility systems for the same UI element is a
-   * recurring footgun — any future "hide tab bar" logic that only wires
-   * up one system will reintroduce this bug. Should be consolidated into
-   * a single Reanimated-driven system (tabBarProgress), with
-   * TabBarVisibilityContext reduced to just exposing onScroll.
-   */
-
+  // Instantly reveal tab bar on screen focus
   useFocusEffect(
     useCallback(() => {
-      tabBarCtx?.show?.();       // System 1: translateY (outer wrapper)
-      setTabBarHidden(false);    // System 2: tabBarProgress (inner wrapper)
-    }, [tabBarCtx])
+      showTabBarImmediately();
+      isHidden.current = false;
+    }, [])
   );
 
   // Dynamic wrapper choice
@@ -115,32 +74,59 @@ export default function Screen({
         : theme.layout.screenPadding;
 
   // Unify default layout styles based on wrapper type
-  const containerStyle: StyleProp<ViewStyle> = [
-    { paddingHorizontal: padding },
-    scroll ? { flexGrow: 1 } : { flex: 1 },
-    contentContainerStyle,
-  ];
+  const containerStyle = useMemo<StyleProp<ViewStyle>>(
+    () => [
+      { paddingHorizontal: padding },
+      scroll ? { flexGrow: 1 } : { flex: 1 },
+      contentContainerStyle,
+    ],
+    [padding, scroll, contentContainerStyle]
+  );
 
-  // Compose tab-bar scroll tracking with any user-provided onScroll
-  const handleScroll: ScrollViewProps["onScroll"] = (event) => {
-    if (trackTabBarOnScroll) {
-      tabBarCtx?.onScroll(event);
-    }
-    scrollProps?.onScroll?.(event);
-  };
+  const userOnScroll = scrollProps?.onScroll;
+
+  // Scroll tracking driven by Reanimated single source of truth
+  const handleScroll = useCallback<NonNullable<ScrollViewProps["onScroll"]>>(
+    (event) => {
+      if (trackTabBarOnScroll) {
+        const currentOffset = event.nativeEvent.contentOffset.y;
+        const diff = currentOffset - lastOffset.current;
+
+        if (currentOffset <= 0) {
+          showTabBarImmediately();
+          isHidden.current = false;
+        } else if (Math.abs(diff) >= 10) {
+          if (diff > 0 && !isHidden.current) {
+            setTabBarHidden(true);
+            isHidden.current = true;
+          } else if (diff < 0 && isHidden.current) {
+            setTabBarHidden(false);
+            isHidden.current = false;
+          }
+        }
+        lastOffset.current = currentOffset;
+      }
+      userOnScroll?.(event);
+    },
+    [trackTabBarOnScroll, userOnScroll]
+  );
 
   // Fallback props only injected if scrolling
-  const scrollSpecificProps = scroll
-    ? {
-      keyboardShouldPersistTaps: "handled" as const,
-      showsVerticalScrollIndicator: false,
-      stickyHeaderIndices,
-      scrollEventThrottle: 16,
-      refreshControl, // 4. Inject the control instance straight into the scrolling properties dictionary object
-      ...scrollProps,
-      onScroll: handleScroll,
-    }
-    : {};
+  const scrollSpecificProps = useMemo(
+    () =>
+      scroll
+        ? {
+            keyboardShouldPersistTaps: "handled" as const,
+            showsVerticalScrollIndicator: false,
+            stickyHeaderIndices,
+            scrollEventThrottle: 16,
+            refreshControl,
+            ...scrollProps,
+            onScroll: handleScroll,
+          }
+        : {},
+    [scroll, stickyHeaderIndices, refreshControl, scrollProps, handleScroll]
+  );
 
   const content = (
     <Container

@@ -69,7 +69,7 @@ export default function MenuDetailsScreen() {
     <Screen safeArea={["bottom"]} style={{ marginTop: 0 }} horizontalPadding={false}>
       <CartAnimation
         count={totalQty}
-        onPress={() => router.push("/(customer)/(tabs)/cart")}
+        onPress={() => router.push("/(tabs)/cart" as any)}
       />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} 
       >

@@ -1,3 +1,4 @@
+import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '@/themes';
@@ -72,7 +73,7 @@ const StatusBadge = ({ status = 'Paid' }: { status?: string }) => {
     );
 };
 
-const Invoice = ({ invoice }: InvoiceProps) => {
+const Invoice = memo(function Invoice({ invoice }: InvoiceProps) {
     return (
         <View style={styles.container}>
             {/* Header */}
@@ -151,7 +152,7 @@ const Invoice = ({ invoice }: InvoiceProps) => {
             <Text style={styles.poweredBy}>Powered by Hungrilla</Text>
         </View>
     );
-};
+});
 
 export default Invoice;
 

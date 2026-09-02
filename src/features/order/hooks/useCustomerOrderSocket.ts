@@ -94,7 +94,6 @@ export function useCustomerOrderSocket(options: UseCustomerOrderSocketOptions = 
 
       // Invalidate notifications query cache so unread badge count updates
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["riderNotifications"] });
 
       onNotification?.(payload);
     },

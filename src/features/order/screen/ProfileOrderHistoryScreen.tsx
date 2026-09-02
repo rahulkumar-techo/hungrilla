@@ -13,6 +13,7 @@ import { buildInvoice } from "@/utils/buildInvoice";
 import { useCart } from "@/store/cart.store";
 import { useUserStore } from "@/store/user.store";
 import { useOrderHistory } from "../hooks";
+import type { UserOrderQueryOrder } from "../order.types";
 
 type StatusFilter = "all" | "delivered" | "cancelled";
 
@@ -21,6 +22,39 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
     { key: "delivered", label: "Delivered" },
     { key: "cancelled", label: "Cancelled" },
 ];
+
+interface OrderHistoryItemProps {
+    item: UserOrderQueryOrder;
+    isProcessing: boolean;
+    activeAction: "download" | "share" | "print" | null;
+    onReorder: (id: string) => void;
+    onDownloadInvoice: (id: string) => void;
+    onShareInvoice: (id: string) => void;
+}
+
+const OrderHistoryItem = React.memo(function OrderHistoryItem({
+    item,
+    isProcessing,
+    activeAction,
+    onReorder,
+    onDownloadInvoice,
+    onShareInvoice,
+}: OrderHistoryItemProps) {
+    const handleReorder = useCallback(() => onReorder(item.id), [onReorder, item.id]);
+    const handleDownload = useCallback(() => onDownloadInvoice(item.id), [onDownloadInvoice, item.id]);
+    const handleShare = useCallback(() => onShareInvoice(item.id), [onShareInvoice, item.id]);
+
+    return (
+        <OrderAccordion
+            order={item}
+            displayActionBtn={item.orderStatus?.toLowerCase() !== "cancelled"}
+            onReorder={handleReorder}
+            onDownloadInvoice={handleDownload}
+            onShareInvoice={handleShare}
+            activeAction={isProcessing ? activeAction : null}
+        />
+    );
+});
 
 const ProfileOrderHistoryScreen = () => {
     const router = useRouter();
@@ -33,8 +67,7 @@ const ProfileOrderHistoryScreen = () => {
 
     const { data, isLoading, isError, refetch } = useOrderHistory(profile?.id ?? "");
 
-    // Fix 1: Track which specific row item is currently executing an operation 
-    // to prevent all list rows from displaying loaders concurrently
+    // Track which specific row item is currently executing an operation 
     const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
 
     useFocusEffect(
@@ -76,7 +109,7 @@ const ProfileOrderHistoryScreen = () => {
                 }
             });
 
-            router.push("/(customer)/(tabs)/cart");
+            router.push("/(tabs)/cart" as any);
         },
         [addItem, clearCart, orders, router],
     );
@@ -86,7 +119,6 @@ const ProfileOrderHistoryScreen = () => {
             const order = orders.find((o) => o.id === orderId);
             if (!order) return;
 
-            // Fix 2: Secure the operational target identity flag before starting file streams
             setProcessingOrderId(orderId);
             try {
                 const result = await download(buildInvoice(order));
@@ -101,7 +133,6 @@ const ProfileOrderHistoryScreen = () => {
                 console.error(e);
                 Alert.alert("Error", "Failed to download invoice");
             } finally {
-                // Clear state markers inside the hook finally structure wrapper
                 setProcessingOrderId(null);
             }
         },
@@ -113,7 +144,6 @@ const ProfileOrderHistoryScreen = () => {
             const order = orders.find((o) => o.id === orderId);
             if (!order) return;
 
-            // Fix 3: Set tracking registration identity string token values 
             setProcessingOrderId(orderId);
             try {
                 await share(buildInvoice(order));
@@ -121,11 +151,26 @@ const ProfileOrderHistoryScreen = () => {
                 console.error(e);
                 Alert.alert("Error", "Failed to share invoice");
             } finally {
-                // Safely scrub targets cleanly 
                 setProcessingOrderId(null);
             }
         },
         [share, orders],
+    );
+
+    const keyExtractor = useCallback((item: UserOrderQueryOrder) => item.id, []);
+
+    const renderItem = useCallback(
+        ({ item }: { item: UserOrderQueryOrder }) => (
+            <OrderHistoryItem
+                item={item}
+                isProcessing={processingOrderId === item.id}
+                activeAction={activeAction}
+                onReorder={handleReorder}
+                onDownloadInvoice={handleDownloadInvoice}
+                onShareInvoice={handleShareInvoice}
+            />
+        ),
+        [processingOrderId, activeAction, handleReorder, handleDownloadInvoice, handleShareInvoice]
     );
 
     return (
@@ -175,27 +220,10 @@ const ProfileOrderHistoryScreen = () => {
             ) : (
                 <FlashList
                     data={filteredOrders}
-                    // estimatedItemSize={170}
+                    extraData={processingOrderId}
                     contentContainerStyle={styles.content}
-                    keyExtractor={(item) => item.id}
-                    renderItem={({ item }) => {
-                        // Fix 4: Determine if this specific item row instance matches the runner ID
-                        const isCurrentRowProcessing = processingOrderId === item.id;
-                        
-                        return (
-                            <OrderAccordion
-                                order={item}
-                                displayActionBtn={item.orderStatus?.toLowerCase() !== "cancelled"}
-                                onReorder={() => handleReorder(item.id)}
-                                onDownloadInvoice={() => handleDownloadInvoice(item.id)}
-                                onShareInvoice={() => handleShareInvoice(item.id)}
-                                
-                                // Fix 5: Pass the isolated processing hook state to the component.
-                                // If the row matches, forward the action type ('share' | 'download'); otherwise, pass null.
-                                activeAction={isCurrentRowProcessing ? activeAction : null}
-                            />
-                        );
-                    }}
+                    keyExtractor={keyExtractor}
+                    renderItem={renderItem}
                     ListEmptyComponent={
                         <View style={styles.emptyState}>
                             <Text style={styles.emptyStateText}>
@@ -206,7 +234,6 @@ const ProfileOrderHistoryScreen = () => {
                             </Text>
                         </View>
                     }
-
                     showsVerticalScrollIndicator={false}
                 />
             )}

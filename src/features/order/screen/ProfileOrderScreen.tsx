@@ -17,7 +17,7 @@ import { theme } from "@/themes";
 import { useUserOrders } from "../hooks";
 import { useUserStore } from "@/store/user.store";
 import { UserOrderQueryOrder } from "../order.types";
-import { useTabBarVisibility } from "@/context/TabBarVisibilityContext";
+import { showTabBarImmediately } from "@/store/tabBarVisibility";
 
 const EmptyOrders = () => (
   <View style={styles.center}>
@@ -55,15 +55,13 @@ const LoadingView = () => (
 
 const ProfileOrderScreen = () => {
   const profile = useUserStore((s) => s.user);
-  const tabBarCtx = useTabBarVisibility();
 
   const { data, isLoading, isError, refetch } = useUserOrders(profile?.id ?? "");
-
-  console.log(JSON.stringify(data,null,2))
 
   useFocusEffect(
     useCallback(() => {
       refetch();
+      showTabBarImmediately();
     }, [refetch])
   );
 
@@ -76,7 +74,7 @@ const ProfileOrderScreen = () => {
   }, [data?.orders]);
 
   const handleTrackOrder = useCallback((id: string) => {
-    console.log(id);
+    // Navigation to track order screen
   }, []);
 
   const keyExtractor = useCallback((item: UserOrderQueryOrder) => item.id, []);
@@ -115,8 +113,6 @@ const ProfileOrderScreen = () => {
         keyExtractor={keyExtractor}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
-        onScroll={tabBarCtx?.onScroll}
-        scrollEventThrottle={16}
         contentContainerStyle={styles.content}
         ListEmptyComponent={EmptyOrders}
       />

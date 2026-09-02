@@ -66,7 +66,7 @@ export default function OrderSummaryScreen() {
                 <ScreenHeader title="Order Summary" />
                 <View style={styles.emptyState}>
                     <Text style={styles.emptyText}>Your cart is empty.</Text>
-                    <Button title="Go to Cart" onPress={() => router.push("/(customer)/(tabs)/cart")} />
+                    <Button title="Go to Cart" onPress={() => router.push("/(tabs)/cart" as any)} />
                 </View>
             </Screen>
         );

@@ -25,12 +25,6 @@ export interface User {
   phone: string;
   currentLocation?: CurrentLocation;
 
-  // Extra parameters for delivery/riders
-  isOnline?: boolean;
-  kycStatus?: string;
-  kycNotes?: null;
-  vehicleType?: null;
-  vehicleNumber?: null;
 }
 
 export interface AuthTokens {
@@ -119,11 +113,6 @@ const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   role: toUserRole(apiUser.role),
   currentLocation: apiUser.currentLocation,
 
-  isOnline: apiUser.isOnline ?? false,
-  kycStatus: apiUser.kycStatus ?? "",
-  kycNotes: apiUser.kycNotes ?? null,
-  vehicleType: apiUser.vehicleType ?? null,
-  vehicleNumber: apiUser.vehicleNumber ?? null,
 });
 
 /** Returns true only for connectivity/timeout failures — not for server-returned error responses. */

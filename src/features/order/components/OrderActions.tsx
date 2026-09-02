@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import Ionicons from '@react-native-vector-icons/ionicons';
@@ -79,7 +79,7 @@ const ActionButton = ({
   </>
 );
 
-const OrderActions = ({
+const OrderActions = memo(function OrderActions({
   onReorder,
   onDownloadInvoice,
   onShareInvoice,
@@ -87,8 +87,8 @@ const OrderActions = ({
   reorderDisabled = false,
   downloadDisabled = false,
   shareDisabled = false,
-  activeAction = null // Default parameter value to prevent empty configuration breaks
-}: OrderActionsProps) => {
+  activeAction = null,
+}: OrderActionsProps) {
   // Fix 3: Calculate if ANY background action is executing globally on this item row.
   // If true, we block input across all alternative buttons to avoid concurrent multi-clicking bugs.
   const isAnyActionRunning = activeAction !== null;
@@ -158,7 +158,7 @@ const OrderActions = ({
       </Pressable>
     </View>
   );
-};
+});
 
 export default OrderActions;
 
