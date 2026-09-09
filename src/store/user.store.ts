@@ -8,14 +8,13 @@ import { queryClient } from "@/apis/query-client";
 import { connectSocket, disconnectSocket } from "@/apis/socket";
 import type { Socket } from "socket.io-client";
 
-export type UserRole = "customer" | "delivery" | "restaurant" | "admin";
+export type UserRole = "customer";
 
 export interface CurrentLocation {
   lat: number;
   lng: number;
   updatedAt: string; // ISO 8601 Date String
 }
-
 
 export interface User {
   id: string;
@@ -24,7 +23,6 @@ export interface User {
   role: UserRole;
   phone: string;
   currentLocation?: CurrentLocation;
-
 }
 
 export interface AuthTokens {
@@ -50,7 +48,6 @@ interface AuthActions {
   hydrateSession: () => Promise<void>;
   updateTokens: (tokens: AuthTokens) => Promise<void>;
   setUser: (user: User) => void;
-  setOnlineStatus: (isOnline: boolean) => void;
   completeOnboarding: () => Promise<void>;
   setLocationPermission: (granted: boolean) => void;
 
@@ -71,8 +68,7 @@ const initialState: AuthState = {
 
 /**
  * Raw shape returned by the API for a user profile.
- * Only the fields we actually consume are declared here — avoids `any`
- * without overcommitting to a full backend DTO type.
+ * Only customer fields consumed by the app are declared here.
  */
 interface ApiUserResponse {
   id: string;
@@ -81,25 +77,14 @@ interface ApiUserResponse {
   phone?: string;
   role?: string;
   currentLocation?: CurrentLocation;
-
-  isOnline?: boolean;
-  kycStatus?: string;
-  kycNotes?: null;
-  vehicleType?: null;
-  vehicleNumber?: null;
 }
 
-const VALID_ROLES: readonly UserRole[] = [
-  "customer",
-  "delivery",
-  "restaurant",
-  "admin",
-];
+const VALID_ROLES: readonly UserRole[] = ["customer"];
 
 /** Falls back to "customer" if the backend sends an unrecognized or missing role. */
 function toUserRole(role: string | undefined): UserRole {
-  if (role && (VALID_ROLES as readonly string[]).includes(role)) {
-    return role as UserRole;
+  if (role && (VALID_ROLES as readonly string[]).includes(role.toLowerCase())) {
+    return role.toLowerCase() as UserRole;
   }
   return "customer";
 }
@@ -112,7 +97,6 @@ const mapApiUserToStoreUser = (apiUser: ApiUserResponse): User => ({
   phone: apiUser.phone ?? "",
   role: toUserRole(apiUser.role),
   currentLocation: apiUser.currentLocation,
-
 });
 
 /** Returns true only for connectivity/timeout failures — not for server-returned error responses. */
@@ -160,12 +144,6 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
     set({ user });
   },
 
-  setOnlineStatus: (isOnline: boolean) => {
-    set((state) => ({
-      user: state.user ? { ...state.user, isOnline } : null,
-    }));
-  },
-
   /**
    * Restores the session on app launch from the stored token.
    *
@@ -173,9 +151,8 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
    * app renders the authenticated flow right away, even before — or without —
    * network access. The `/me` call below then refreshes the actual profile.
    *
-   * Only a real server rejection (invalid/expired token) clears the session.
-   * A network failure means we simply couldn't verify it, so we stay signed
-   * in on the token we already trusted.
+   * If `/me` returns a non-customer user (e.g. delivery / restaurant), the session
+   * is rejected and purged immediately.
    */
   hydrateSession: async () => {
     if (get().isHydrated || get().isLoading) return;
@@ -194,10 +171,23 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
       set({ accessToken: stored.accessToken, isAuthenticated: true });
 
       const { user } = await authApi.me();
+
+      // STRICT VALIDATION: Ensure user is a customer
+      if (!user || user.role?.toLowerCase() !== "customer") {
+        await secureStorage.removeTokens();
+        await authSession.clear();
+        queryClient.clear();
+        set({ ...initialState, isHydrated: true });
+        return;
+      }
+
       set({ user: mapApiUserToStoreUser(user), isAuthenticated: true });
     } catch (error) {
       if (!isNetworkFailure(error)) {
         // Real auth rejection — the token is actually invalid, log out.
+        await secureStorage.removeTokens();
+        await authSession.clear();
+        queryClient.clear();
         set({ ...initialState, isHydrated: true });
       }
       // Network failure — keep the optimistic session from above as-is.

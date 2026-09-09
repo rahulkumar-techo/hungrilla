@@ -10,14 +10,23 @@ export const useLogin = () => {
   const login = useUserStore((state) => state.login);
 
   return useMutation({
-    mutationFn: (values: LoginFormValues) => authApi.login(values),
+    mutationFn: async (values: LoginFormValues) => {
+      const data = await authApi.login(values);
+      const role = data.user.role?.toLowerCase();
+      if (role !== "customer") {
+        throw new Error(
+          "Access denied: This is a partner/delivery account. Please use the Hungrilla Delivery app."
+        );
+      }
+      return data;
+    },
     onSuccess: async (data) => {
       const profile = {
         id: data.user.id,
         username: data.user.username,
         name: data.user.name || "",
         phone: data.user.phone || "",
-        role: (data.user.role as UserRole) || "USER",
+        role: "customer" as UserRole,
       };
       await login(data.tokens, profile);
     },
@@ -30,14 +39,23 @@ export const useRegister = () => {
   const login = useUserStore((state) => state.login);
 
   return useMutation({
-    mutationFn: (values: RegisterFormValues) => authApi.register(values),
+    mutationFn: async (values: RegisterFormValues) => {
+      const data = await authApi.register(values);
+      const role = data.user.role?.toLowerCase();
+      if (role && role !== "customer") {
+        throw new Error(
+          "Access denied: Only customer accounts can be registered in this app."
+        );
+      }
+      return data;
+    },
     onSuccess: async (data) => {
       const profile = {
         id: data.user.id,
         username: data.user.username,
         name: data.user.name || "",
         phone: data.user.phone || "",
-        role: (data.user.role as UserRole) || "USER",
+        role: "customer" as UserRole,
       };
       await login(data.tokens, profile);
     },
