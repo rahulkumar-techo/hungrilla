@@ -1,12 +1,19 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import Animated, {
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,6 +45,7 @@ export default function MenuDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TabType>("menu");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Read the dynamic `id` route param (e.g. /menu/12)
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,23 +57,30 @@ export default function MenuDetailsScreen() {
   const restaurantId = menu?.restaurantId ?? "";
 
   const { data: rest_details } = useRestaurantDetails(restaurantId);
-  console.log('restDetaisl',rest_details)
   const { data: rest_menus, isLoading: isLoadingRestaurantMenus } =
     useRestaurantMenus(restaurantId);
   const { data: reviewData } = useRestaurantReviews(restaurantId, {
     enabled: !!restaurantId,
   });
 
-  // const isFavorite = useFavorites((s: FavoritesState) =>
-  //   s.itemIds.includes(Number(id))
-  // );
   const toggleFavorite = useFavorites((s) => s.toggleFavorite);
 
   const items = useCart((s) => s.items) ?? [];
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
 
   const menus = rest_menus?.items ? rest_menus.items : [];
-  const filterItems = menus.filter((item) => item.id.toString() !== id);
+  const filterItems = useMemo(() => {
+    let list = menus.filter((item) => item.id.toString() !== id);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (item) =>
+          item.name.toLowerCase().includes(q) ||
+          item.description?.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [menus, id, searchQuery]);
 
   const reviews = reviewData?.reviews ?? [];
   const totalReviews = reviews.length;
@@ -75,6 +90,39 @@ export default function MenuDetailsScreen() {
           reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews
         ).toFixed(1)
       : "0";
+
+  const headerHeight = Math.max(insets.top, 12) + 52;
+
+  // Reanimated scroll tracking for header visibility
+  const headerTranslateY = useSharedValue(0);
+  const lastScrollY = useSharedValue(0);
+
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const currentY = event.contentOffset.y;
+      const delta = currentY - lastScrollY.value;
+
+      // 1. Top of screen: always reveal header
+      if (currentY <= 15) {
+        headerTranslateY.value = withTiming(0, { duration: 180 });
+      }
+      // 2. Scrolling down past threshold: hide header
+      else if (delta > 6 && currentY > 50) {
+        headerTranslateY.value = withTiming(-headerHeight, { duration: 200 });
+      }
+      // 3. Scrolling up: reveal header
+      else if (delta < -6) {
+        headerTranslateY.value = withTiming(0, { duration: 180 });
+      }
+
+      lastScrollY.value = currentY;
+    },
+  });
+
+  const animatedHeaderStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: headerTranslateY.value }],
+    opacity: interpolate(headerTranslateY.value, [-headerHeight, 0], [0, 1]),
+  }));
 
   if (isLoading || !menu) {
     return (
@@ -93,20 +141,24 @@ export default function MenuDetailsScreen() {
 
   return (
     <Screen
-      safeArea={[]}
+      safeArea={["bottom"]}
       style={{ marginTop: 0 }}
       horizontalPadding={false}
     >
-      {/* Floating Top Header Bar */}
-      <View
+      {/* Top Header Bar matching Status Bar Background */}
+      <Animated.View
         style={[
-          styles.floatingHeader,
-          { top: insets.top ? insets.top + 8 : 16 },
+          styles.headerContainer,
+          {
+            paddingTop: Math.max(insets.top, 8),
+            height: headerHeight,
+          },
+          animatedHeaderStyle,
         ]}
       >
-        {/* Back Button (Top Left) */}
+        {/* Back Button (Left) */}
         <Pressable
-          style={styles.floatingCircleBtn}
+          style={styles.headerIconBtn}
           onPress={router.back}
           hitSlop={8}
         >
@@ -117,40 +169,55 @@ export default function MenuDetailsScreen() {
           />
         </Pressable>
 
-        {/* Action Buttons (Top Right: Favorite & Options) */}
-        <View style={styles.floatingRightRow}>
-         {/* <Pressable
-            style={styles.floatingCircleBtn}
-            onPress={() => toggleFavorite(Number(id))}
-            hitSlop={8}
-          >
-            <Ionicons
-              name={isFavorite ? "heart" : "heart-outline"}
-              size={20}
-              color={
-                isFavorite ? theme.colors.favorite : theme.colors.text.primary
-              }
-            />
-          </Pressable>  */}
-
-          <Pressable style={styles.floatingCircleBtn} hitSlop={8}>
-            <Ionicons
-              name="ellipsis-vertical"
-              size={20}
-              color={theme.colors.text.primary}
-            />
-          </Pressable>
+        {/* Enhanced Search Input Box (Center) */}
+        <View style={styles.searchBarContainer}>
+          <Ionicons
+            name="search-outline"
+            size={18}
+            color={theme.colors.text.tertiary}
+          />
+          <TextInput
+            style={styles.searchInput}
+            placeholder={`Search in ${rest_details?.restaurant?.name || "menu"}...`}
+            placeholderTextColor={theme.colors.text.tertiary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+              <Ionicons
+                name="close-circle"
+                size={16}
+                color={theme.colors.text.tertiary}
+              />
+            </Pressable>
+          )}
         </View>
-      </View>
+
+        {/* Action Button (Right: Three Dots) */}
+        <Pressable style={styles.headerIconBtn} hitSlop={8}>
+          <Ionicons
+            name="ellipsis-vertical"
+            size={20}
+            color={theme.colors.text.primary}
+          />
+        </Pressable>
+      </Animated.View>
 
       <CartAnimation
         count={totalQty}
         onPress={() => router.push("/(tabs)/cart" as any)}
       />
 
-      <ScrollView
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: headerHeight },
+        ]}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
       >
         {/* 1. Full Hero Image */}
         <View style={styles.heroContainer}>
@@ -326,7 +393,7 @@ export default function MenuDetailsScreen() {
         <MenuDetailsFooter
           restaurantName={rest_details?.restaurant?.name || "Paradise Biryani"}
         />
-      </ScrollView>
+      </Animated.ScrollView>
     </Screen>
   );
 }
@@ -345,32 +412,65 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  floatingHeader: {
+  headerContainer: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: theme.colors.background.primary,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    paddingHorizontal: theme.spacing[4],
+    paddingBottom: 8,
+    gap: 10,
     zIndex: 50,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border.light,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 3,
   },
-  floatingCircleBtn: {
+  headerIconBtn: {
     width: 38,
     height: 38,
     borderRadius: theme.radius.full,
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
+    backgroundColor: theme.colors.surface.primary,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 2,
+    elevation: 1,
   },
-  floatingRightRow: {
+  searchBarContainer: {
+    flex: 1,
+    height: 38,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surface.primary,
     flexDirection: "row",
     alignItems: "center",
+    paddingHorizontal: 12,
     gap: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  searchInput: {
+    flex: 1,
+    height: "100%",
+    fontSize: theme.typography.size.sm,
+    fontFamily: theme.typography.family.medium,
+    color: theme.colors.text.primary,
+    paddingVertical: 0,
   },
   content: {
     paddingHorizontal: theme.spacing[4],
