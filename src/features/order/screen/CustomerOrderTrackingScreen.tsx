@@ -15,8 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Screen from "@/components/layout/Screen";
 import { colors, theme } from "@/themes";
-import { useOrderDetail } from "../hooks";
-import { useCustomerOrderSocket } from "../hooks/useCustomerOrderSocket";
+import { useLiveStatusUpdate, useOrderDetail } from "../hooks";
 import { SocketOrderPayload } from "@/utils/socketEvents";
 
 // Step definition for the customer order progress tracker
@@ -99,52 +98,26 @@ export default function CustomerOrderTrackingScreen() {
     orderData?: string;
   }>();
 
-  // Try parsing initial order if passed via navigation
-  const initialOrder: SocketOrderPayload | null = useMemo(() => {
-    if (params.orderData) {
-      try {
-        return JSON.parse(params.orderData) as SocketOrderPayload;
-      } catch (e) {
-        console.warn("Failed to parse orderData param", e);
-      }
-    }
-    return null;
-  }, [params.orderData]);
-
-  const orderId = params.orderId || initialOrder?.id || "";
-
-  // Floating toast notification state for socket updates
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // ---------------------------------------------------------------------------
-  // 1. Live Socket Integration
-  // ---------------------------------------------------------------------------
-  const { liveOrder, isConnected, otpCode } = useCustomerOrderSocket({
-    orderId,
-    onStatusChanged: (newStatus) => {
-      setToastMessage(`Order status updated: ${newStatus.replace(/_/g, " ").toUpperCase()}`);
-    },
-    onOtpReceived: (code) => {
-      setToastMessage(`Doorstep OTP Code: ${code}`);
-    },
-    onNotification: (notif) => {
-      setToastMessage(notif.title || notif.message);
-    },
-  });
-
-  // REST Query fallback
-  const { data: queryRes, isLoading: isQueryLoading, refetch } = useOrderDetail(orderId);
+  // 1. REST Query fallback
+  const rawOrderId = params.orderId || "";
+  const { data: queryRes, isLoading: isQueryLoading, refetch } = useOrderDetail(rawOrderId);
   const serverOrder = queryRes?.data as any;
 
-  // Merged order data: live socket data takes precedence over REST query
-  const order: SocketOrderPayload | null = useMemo(() => {
-    return (liveOrder as any) || serverOrder || initialOrder || null;
-  }, [liveOrder, serverOrder, initialOrder]);
-
-  const currentStep = getStatusStepIndex(order?.orderStatus);
-  const isCancelled =
-    order?.orderStatus?.toLowerCase() === "cancelled" ||
-    order?.orderStatus?.toLowerCase() === "rejected";
+  // 2. Live Socket Integration via useLiveStatusUpdate
+  const {
+    order,
+    orderId,
+    currentStep,
+    isCancelled,
+    effectiveOtp,
+    isConnected,
+    toastMessage,
+    clearToast,
+  } = useLiveStatusUpdate<SocketOrderPayload>({
+    orderId: rawOrderId || serverOrder?.id,
+    initialOrder: serverOrder,
+    orderDataString: params.orderData,
+  });
 
   const handleCall = useCallback((phone?: string) => {
     if (!phone) return;
@@ -203,7 +176,6 @@ export default function CustomerOrderTrackingScreen() {
     );
   }
 
-  const effectiveOtp = otpCode || order.deliveryVerificationCode;
   const formattedOrderId = `#${order.id.slice(-6).toUpperCase()}`;
 
   return (
@@ -217,7 +189,7 @@ export default function CustomerOrderTrackingScreen() {
               {toastMessage}
             </Text>
             <TouchableOpacity
-              onPress={() => setToastMessage(null)}
+              onPress={clearToast}
               style={styles.toastCloseBtn}
             >
               <Ionicons name="close" size={16} color="#9CA3AF" />

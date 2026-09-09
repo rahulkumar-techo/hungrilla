@@ -207,6 +207,7 @@ export interface UserOrderQueryOrder {
 
   deliveryPartnerId: string | null;
   deliveryPartnerName: string | null;
+  deliveryPartnerPhone?: string | null;
   partnerCurrentLocation: OrderLocation | null;
 
   deliveryVerificationCode: string | null;
