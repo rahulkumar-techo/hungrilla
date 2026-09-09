@@ -29,6 +29,44 @@ import { ROUTES } from "@/constant/routes";
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList);
 const TAB_BAR_HEIGHT = 64;
 
+interface ProfileMenuItemRowProps {
+    item: ProfileMenuItem;
+    onPress: (item: ProfileMenuItem) => void;
+}
+
+const ProfileMenuItemRow = React.memo(function ProfileMenuItemRow({
+    item,
+    onPress,
+}: ProfileMenuItemRowProps) {
+    const handlePress = useCallback(() => {
+        onPress(item);
+    }, [item, onPress]);
+
+    return (
+        <Pressable
+            onPress={handlePress}
+            unstable_pressDelay={0}
+            android_ripple={{ color: "#E4E4E7" }}
+            style={({ pressed }) => [
+                styles.rowContainer,
+                pressed && styles.pressedRow,
+            ]}
+        >
+            <View style={styles.rowLeft}>
+                <View style={styles.iconCircle}>
+                    <Ionicons
+                        name={(item.icon as any) || "person-outline"}
+                        size={20}
+                        color={theme.colors.text.primary}
+                    />
+                </View>
+                <Text style={styles.rowTitle}>{item.title}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#A1A1AA" />
+        </Pressable>
+    );
+});
+
 export default function Profile() {
     const profile = useUserStore((state) => state.user);
     const loggedoutMutation = useLogout();
@@ -44,33 +82,24 @@ export default function Profile() {
         }
     }, [loggedoutMutation]);
 
+    const handleItemPress = useCallback((item: ProfileMenuItem) => {
+        if (item.onPress) {
+            item.onPress();
+        } else if (item.route) {
+            router.push(item.route as any);
+        }
+    }, []);
+
     const renderItemSeparator = useCallback(() => (
         <View style={styles.inlineDivider} />
     ), []);
 
-    const renderItem = useCallback(({ item }: { item: ProfileMenuItem }) => {
-        return (
-            <Pressable
-                onPress={() => {
-                    // Vibration.vibrate(40);
-                    if (item.onPress) {
-                        item.onPress();
-                    } else {
-                        router.push(item.route as any);
-                    }
-                }}
-                style={({ pressed }) => [styles.rowContainer, pressed && styles.pressedRow]}
-            >
-                <View style={styles.rowLeft}>
-                    <View style={styles.iconCircle}>
-                        <Ionicons name={(item.icon as any) || "person-outline"} size={20} color={theme.colors.text.primary} />
-                    </View>
-                    <Text style={styles.rowTitle}>{item.title}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#A1A1AA" />
-            </Pressable>
-        );
-    }, []);
+    const renderItem = useCallback(
+        ({ item }: { item: ProfileMenuItem }) => (
+            <ProfileMenuItemRow item={item} onPress={handleItemPress} />
+        ),
+        [handleItemPress]
+    );
 
     const renderSectionHeader = useCallback(
         ({ section }: { section: ProfileMenuSection }) => {
@@ -85,11 +114,20 @@ export default function Profile() {
             <Text style={styles.sectionTitle}>Account Actions</Text>
             <Pressable
                 onPress={handleLoggedOut}
-                style={({ pressed }) => [styles.rowContainer, pressed && styles.pressedRow]}
+                unstable_pressDelay={0}
+                android_ripple={{ color: "#FEE2E2" }}
+                style={({ pressed }) => [
+                    styles.rowContainer,
+                    pressed && styles.pressedRow,
+                ]}
             >
                 <View style={styles.rowLeft}>
                     <View style={[styles.iconCircle, styles.logoutIconCircle]}>
-                        <Ionicons name="log-out-outline" size={20} color={theme.colors.danger[500] || "#EF4444"} />
+                        <Ionicons
+                            name="log-out-outline"
+                            size={20}
+                            color={theme.colors.danger[500] || "#EF4444"}
+                        />
                     </View>
                     <Text style={[styles.rowTitle, styles.logoutText]}>Log Out</Text>
                 </View>
@@ -99,9 +137,18 @@ export default function Profile() {
     ), [handleLoggedOut]);
 
     const bottomPadding = useMemo(() => {
-        // FIXED: Adjusted dynamic padding parameters to utilize exact configuration index maps cleanly
         return Math.max(safeBottom, 8) + TAB_BAR_HEIGHT + (theme.spacing[4] || 16);
     }, [safeBottom]);
+
+    const listHeader = useMemo(
+        () => (
+            <UserProfile
+                name={profile?.name ?? "Jennifer Aaker"}
+                username={profile?.username ?? ""}
+            />
+        ),
+        [profile?.name, profile?.username]
+    );
 
     return (
         <Screen style={styles.screen}>
@@ -109,12 +156,11 @@ export default function Profile() {
                 sections={PROFILE_MENU as any[]}
                 onScroll={onHideOnScroll}
                 scrollEventThrottle={16}
-                ListHeaderComponent={
-                    <UserProfile
-                        name={profile?.name ?? "Jennifer Aaker"}
-                        username={profile?.username ?? ""}
-                    />
-                }
+                {...({
+                    delaysContentTouches: false,
+                    keyboardShouldPersistTaps: "handled",
+                } as any)}
+                ListHeaderComponent={listHeader}
                 ListFooterComponent={renderListFooter}
                 ItemSeparatorComponent={renderItemSeparator}
                 contentContainerStyle={{ paddingBottom: bottomPadding }}
@@ -123,11 +169,6 @@ export default function Profile() {
                 renderSectionHeader={renderSectionHeader as any}
                 stickySectionHeadersEnabled={false}
                 showsVerticalScrollIndicator={false}
-                initialNumToRender={12}
-                maxToRenderPerBatch={12}
-                removeClippedSubviews
-                windowSize={5} // Restricts layout pool generation memory footprints drastically
-                updateCellsBatchingPeriod={50}
             />
         </Screen>
     );

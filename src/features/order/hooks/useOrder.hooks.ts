@@ -45,8 +45,8 @@ export const useUserOrders = (userId: string) => {
     queryKey: orderKeys.user(userId),
     queryFn: () => orderApi.getUserOrders<UserOrderQueryOrder[]>(userId),
     enabled: !!userId,
-     staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 1000 * 30,
+    refetchOnMount: true,
     refetchOnReconnect: true,
   });
 };
@@ -66,8 +66,8 @@ export const useOrderHistory = (userId: string) => {
     queryKey: orderKeys.user(userId),
     queryFn: () => orderApi.getUserOrders<UserOrderQueryOrder[]>(userId),
     enabled: !!userId,
-     staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 1000 * 30,
+    refetchOnMount: true,
     refetchOnReconnect: true,
   });
 };

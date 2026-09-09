@@ -53,7 +53,7 @@ const LoadingView = () => (
   </View>
 );
 
-const ProfileOrderScreen = () => {
+const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
   const profile = useUserStore((s) => s.user);
 
   const { data, isLoading, isError, refetch } = useUserOrders(profile?.id ?? "");
@@ -118,7 +118,7 @@ const ProfileOrderScreen = () => {
       />
     </Screen>
   );
-};
+});
 
 export default ProfileOrderScreen;
 
