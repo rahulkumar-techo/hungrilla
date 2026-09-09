@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/expo-icons/icon.png" width="50%" height="50%" alt="Hungrilla Logo" />
+  <img src="./assets/app-icons/icon.png" width="50%" height="50%" alt="Hungrilla Logo" />
   <h1>Hungrilla</h1>
   <p><b>High-performance, modern food discovery & delivery mobile application built with React Native and Expo.</b></p>
 

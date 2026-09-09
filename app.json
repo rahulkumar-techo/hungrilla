@@ -4,18 +4,18 @@
     "slug": "hungrilla",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/expo-icons/icon.png",
+    "icon": "./assets/app-icons/icon.png",
     "scheme": "hungrilla",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo-icons/icon.png"
+      "icon": "./assets/app-icons/icon.png"
     },
     "android": {
       "googleServicesFile": "./google-services.json",
       "package": "com.bnintelhub.hungrilla",
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
-        "foregroundImage": "./assets/expo-icons/adaptive-icon.png"
+        "foregroundImage": "./assets/app-icons/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -29,7 +29,7 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/expo-icons/favicon.png"
+      "favicon": "./assets/app-icons/favicon.png"
     },
     "plugins": [
       [
@@ -43,7 +43,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#ffffff",
-          "image": "./assets/expo-icons/splash.png",
+          "image": "./assets/app-icons/splash.png",
           "imageWidth": 642,
           "resizeMode": "contain"
         }
@@ -58,7 +58,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/expo-icons/notification-icon.png",
+          "icon": "./assets/app-icons/notification-icon.png",
           "defaultChannel": "default",
           "enableBackgroundRemoteNotifications": true
         }
