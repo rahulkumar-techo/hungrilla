@@ -5,6 +5,9 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import Screen from "@/components/layout/Screen";
 import OfferCard from "../components/OfferCard";
+import { useCoupons } from "../hooks";
+import { api } from "@/apis";
+import { useEffect } from "react";
 // import { useOffers } from "../hooks";
 
 type Offer = {
@@ -130,6 +133,21 @@ export default function OfferScreen() {
   // const { data: offers = dummyOffers, isLoading } = useOffers();
   const offers = dummyOffers;
 
+  const { data } = useCoupons({});
+
+  useEffect(() => {
+
+    async function main() {
+      const res = await api.get(`/api/coupons/available?restaurantId=rest-hungrilla-demo&subtotal=350`);
+      console.log(res.data)
+
+    }
+    main()
+
+  }, [])
+
+  console.log(data);
+
   return (
     <Screen safeArea={["bottom", "top"]}>
       <View style={styles.header}>
@@ -168,8 +186,8 @@ export default function OfferScreen() {
         decelerationRate="normal"          // Makes it snap or glide naturally
         disableIntervalMomentum={true}   // Prevents clunky snapping glitches
         overScrollMode="never"           // Disables the ugly Android stretch effect
-        bounces={true}       
-                    // Keeps the native fluid elasticity on iOS
+        bounces={true}
+        // Keeps the native fluid elasticity on iOS
         // --- Render Tuning ---
         initialNumToRender={7}           // Adjusted closer to average viewport capacity
         maxToRenderPerBatch={5}          // Smaller batches prevent main-thread processing spikes

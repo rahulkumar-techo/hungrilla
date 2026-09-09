@@ -1,4 +1,5 @@
 import { api } from "@/apis/client";
+import { CouponResponse } from "./coupon-types";
 
 /**
  * Represents a single active promotional offer/coupon.
@@ -59,6 +60,32 @@ export interface ValidateCouponResponse {
   message: string;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export interface couponPayload {
+  restaurantId?: string;
+  subtotal?: number
+}
+
+
+
 export const offerApi = {
   /**
    * @route   GET /api/offers/active
@@ -86,6 +113,21 @@ export const offerApi = {
       payload
     );
 
+    return data;
+  },
+
+
+  /**
+   * @route   POST /api/coupons/available?restaurantId=rest-abc123&subtotal=350
+   * @desc    available coupon, Applied coupons
+   * @access  public Access
+   * @param   payload restaurantId and subtotal
+   */
+  async getCoupons(payload: couponPayload): Promise<CouponResponse> {
+    const { data } = await api.post<CouponResponse>(
+      `/coupons/available?restaurantId=${payload.restaurantId}&subtotal=${payload.subtotal}`,
+      payload
+    );
     return data;
   },
 };

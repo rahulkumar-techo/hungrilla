@@ -11,6 +11,7 @@ export const ROUTES = {
   OFFERS: "/offers" as Href,
   NOTIFICATIONS: "/notifications" as Href,
   ORDER_CONFIRMED: "/orderConfirmed" as Href,
+  REVIEWS: (restaurantId: string | number) => `/reviews?restaurantId=${restaurantId}` as Href,
 
   // Main Bottom Tabs
   TABS: {

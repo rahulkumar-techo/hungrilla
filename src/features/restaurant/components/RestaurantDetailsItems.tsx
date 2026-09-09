@@ -3,244 +3,240 @@ import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 import { theme } from "@/themes";
-import { SmoothDropdown } from "@/components/wrapper/SmoothDropdown";
 import { RestaurantDetails } from "../restaurant.type";
 
 type Props = {
   restaurant: RestaurantDetails;
 };
 
+interface DetailItem {
+  icon: any;
+  title: string;
+  subtitle: string;
+  isStatus?: boolean;
+  isOpen?: boolean;
+}
+
 function RestaurantDetailsItemsComponent({ restaurant }: Props) {
   const isOpen = restaurant.isOpen;
 
-  const items = useMemo(
-    () => [
-      {
-        icon: "restaurant-outline",
-        title: restaurant.cuisineTypes?.join(", ") || "-",
-        subtitle: "Cuisine",
-      },
-      {
-        icon: "business-outline",
-        title: restaurant.address || "-",
-        subtitle: "Address",
-      },
-      {
+  const items = useMemo<DetailItem[]>(() => {
+    const list: DetailItem[] = [];
+
+    // 1. Operating status & timings
+    const timingSubtitle =
+      restaurant.openingTime && restaurant.closingTime
+        ? `${restaurant.openingTime} - ${restaurant.closingTime}`
+        : "Timings not available";
+
+    list.push({
+      icon: "time-outline",
+      title: isOpen ? "Open Now" : "Closed",
+      subtitle: timingSubtitle,
+      isStatus: true,
+      isOpen: isOpen,
+    });
+
+    // 2. Cuisines
+    const cuisines =
+      restaurant.cuisineTypes && restaurant.cuisineTypes.length > 0
+        ? restaurant.cuisineTypes.join(", ")
+        : "Multi-cuisine";
+
+    list.push({
+      icon: "restaurant-outline",
+      title: cuisines,
+      subtitle: "Cuisines",
+    });
+
+    // 3. Address & Pin Code
+    const fullAddress = [
+      restaurant.address,
+      restaurant.pinCode ? `PIN: ${restaurant.pinCode}` : null,
+    ]
+      .filter(Boolean)
+      .join(" - ");
+
+    list.push({
+      icon: "location-outline",
+      title: fullAddress || "Address not available",
+      subtitle: "Address",
+    });
+
+    // 4. Contact Phone
+    if (restaurant.phone) {
+      list.push({
         icon: "call-outline",
-        title: restaurant.phone || "-",
-        subtitle: "Phone",
-      },
-      {
-        icon: "ellipse",
-        title: isOpen ? "Open Now" : "Closed",
-        subtitle: "10:00 AM - 11:30 PM",
-        status: true,
-      },
-    ],
-    [restaurant, isOpen]
-  );
+        title: restaurant.phone,
+        subtitle: "Phone Number",
+      });
+    }
 
-  const summaryCuisine = useMemo(() => {
-    if (!restaurant.cuisineTypes?.length) return "Various";
+    // 5. Delivery & Min Order
+    const deliveryMeta = [
+      restaurant.avgDeliveryTime
+        ? `${restaurant.avgDeliveryTime} mins delivery`
+        : null,
+      restaurant.minOrderAmount != null
+        ? `Min. order ₹${restaurant.minOrderAmount}`
+        : null,
+    ].filter(Boolean);
 
-    return restaurant.cuisineTypes.length > 1
-      ? `${restaurant.cuisineTypes[0]} +${restaurant.cuisineTypes.length - 1}`
-      : restaurant.cuisineTypes[0];
-  }, [restaurant.cuisineTypes]);
+    if (deliveryMeta.length > 0) {
+      list.push({
+        icon: "bicycle-outline",
+        title: deliveryMeta.join(" • "),
+        subtitle: "Delivery & Order Details",
+      });
+    }
 
-  const address = useMemo(
-    () => restaurant.address?.split(",")[0] ?? "No address",
-    [restaurant.address]
-  );
+    return list;
+  }, [
+    restaurant.address,
+    restaurant.avgDeliveryTime,
+    restaurant.closingTime,
+    restaurant.cuisineTypes,
+    restaurant.minOrderAmount,
+    restaurant.openingTime,
+    restaurant.phone,
+    restaurant.pinCode,
+    isOpen,
+  ]);
 
   return (
-    <SmoothDropdown
-      header={
-        <View style={styles.summaryRow}>
-          <SummaryBadge
-            icon="restaurant-outline"
-            text={summaryCuisine}
-          />
-
-          <SummaryBadge
-            icon="business-outline"
-            text={address}
-          />
-
-          <StatusBadge open={isOpen} />
-        </View>
-      }
-    >
-      <View style={styles.card}>
-        {items.map((item, index) => (
-          <DetailRow
-            key={item.subtitle}
-            item={item}
-            last={index === items.length - 1}
-          />
-        ))}
-      </View>
-    </SmoothDropdown>
+    <View style={styles.card}>
+      {items.map((item, index) => (
+        <DetailRow
+          key={item.subtitle}
+          item={item}
+          last={index === items.length - 1}
+        />
+      ))}
+    </View>
   );
 }
 
 export default memo(RestaurantDetailsItemsComponent);
 
-const SummaryBadge = memo(
-  function SummaryBadge({ icon, text }: { icon: any; text: string }) {
-    return (
-      <View style={styles.badge}>
-        <Ionicons
-          name={icon}
-          size={14}
-          color={theme.colors.text.secondary}
-        />
-        <Text numberOfLines={1} style={styles.badgeText}>
-          {text}
-        </Text>
-      </View>
-    );
-  }
-);
-
-const StatusBadge = memo(function StatusBadge({ open }: { open: boolean }) {
+const DetailRow = memo(function DetailRow({
+  item,
+  last,
+}: {
+  item: DetailItem;
+  last: boolean;
+}) {
   return (
-    <View
-      style={[
-        styles.badge,
-        open && { backgroundColor: theme.colors.success[50] },
-      ]}
-    >
+    <View style={[styles.row, !last && styles.border]}>
       <View
         style={[
-          styles.dot,
-          {
-            backgroundColor: open
-              ? theme.colors.success[500]
-              : theme.colors.danger[500],
+          styles.iconBox,
+          item.isStatus && {
+            backgroundColor: item.isOpen
+              ? theme.colors.success[50]
+              : theme.colors.danger[50],
           },
         ]}
-      />
-      <Text
-        style={[
-          styles.badgeText,
-          open && { color: theme.colors.success[600] },
-        ]}
       >
-        {open ? "Open" : "Closed"}
-      </Text>
-    </View>
-  );
-});
+        <Ionicons
+          name={item.icon}
+          size={18}
+          color={
+            item.isStatus
+              ? item.isOpen
+                ? theme.colors.success[600]
+                : theme.colors.danger[600]
+              : theme.colors.text.secondary
+          }
+        />
+      </View>
 
-const DetailRow = memo(
-  function DetailRow({ item, last }: any) {
-    return (
-      <View
-        style={[
-          styles.row,
-          !last && styles.border,
-        ]}
-      >
-        <View style={styles.iconBox}>
-          <Ionicons
-            name={item.icon}
-            size={18}
-            color={
-              item.status
-                ? theme.colors.success[500]
-                : theme.colors.text.secondary
-            }
-          />
-        </View>
-
-        <View style={{ flex: 1 }}>
+      <View style={styles.contentBox}>
+        <View style={styles.titleRow}>
           <Text
             numberOfLines={2}
             style={[
               styles.title,
-              item.status && {
-                color: theme.colors.success[600],
+              item.isStatus && {
+                color: item.isOpen
+                  ? theme.colors.success[600]
+                  : theme.colors.danger[600],
               },
             ]}
           >
             {item.title}
           </Text>
 
-          <Text style={styles.subtitle}>
-            {item.subtitle}
-          </Text>
+          {item.isStatus && (
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: item.isOpen
+                    ? theme.colors.success[500]
+                    : theme.colors.danger[500],
+                },
+              ]}
+            />
+          )}
         </View>
+
+        <Text style={styles.subtitle}>{item.subtitle}</Text>
       </View>
-    );
-  }
-);
+    </View>
+  );
+});
 
 const styles = StyleSheet.create({
-  summaryRow: {
-    flexDirection: "row",
-    gap: theme.spacing[2],
-    flex: 1,
-    
-  },
-
-  badge: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[1],
-    backgroundColor: theme.colors.background.primary,
-    borderRadius: theme.radius.sm,
-    paddingHorizontal: theme.spacing[2],
-    paddingVertical: theme.spacing[1],
-  },
-
-  badgeText: {
-    flex: 1,
-    fontSize: theme.typography.size.xs,
-    fontFamily: theme.typography.family.medium,
-    color: theme.colors.text.primary,
-  },
-
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 99,
-  },
-
   card: {
-    borderRadius: theme.radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.border.light,
     overflow: "hidden",
-    backgroundColor: theme.colors.surface.primary,
   },
 
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    padding: theme.card.padding,
+    alignItems: "flex-start",
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
     gap: theme.spacing[3],
   },
 
   border: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: theme.colors.border.light,
   },
 
   iconBox: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: theme.radius.sm,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.background.primary,
+    backgroundColor: theme.colors.background.secondary,
+    marginTop: 2,
+  },
+
+  contentBox: {
+    flex: 1,
+    justifyContent: "center",
+  },
+
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
   },
 
   title: {
     fontSize: theme.typography.size.sm,
     fontFamily: theme.typography.family.medium,
     color: theme.colors.text.primary,
+    lineHeight: 20,
+    flexShrink: 1,
+  },
+
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: theme.radius.full,
   },
 
   subtitle: {

@@ -100,7 +100,7 @@ function flushQueue(error: unknown | null, token: string | null = null): void {
 
 export const api: AxiosInstance = create({
   baseURL: `${API_BASE}/api`,
- // withCredentials: true, // Enables cross-origin cookie storage compatibility if needed//not needed for bearer-token auth, and RN can't send credentials like a browser does
+  // withCredentials: true, // Enables cross-origin cookie storage compatibility if needed//not needed for bearer-token auth, and RN can't send credentials like a browser does
   timeout: 10000,        // Drops stalling tasks after 10s to conserve mobile data/battery
   headers: {
     "Content-Type": "application/json",
@@ -130,6 +130,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
+
+
+    console.log("API ERROR", {
+      message: error?.message,
+      code: error?.code,
+      status: error?.response?.status,
+      url: error?.config?.url,
+      method: error?.config?.method,
+    });
+
 
     const originalRequest = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })

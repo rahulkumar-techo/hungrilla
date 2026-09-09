@@ -1,1 +1,2 @@
-export * from "./useOffersQuery.hook";
+export * from "./useCoupon";
+
