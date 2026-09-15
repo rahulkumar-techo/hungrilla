@@ -4,7 +4,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 import Screen from "@/components/layout/Screen";
-import ScreenHeader from "@/components/ui/ScreenHeader";
+import ScreenHeader from "@/features/profile/components/ScreenHeader";
 import AddressCard from "@/components/cards/AddressCard";
 import { Button } from "@/components/buttons/Button";
 import { theme } from "@/themes";

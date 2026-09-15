@@ -1,8 +1,14 @@
+import type { SearchItemsQueryParams } from "./api/search.api";
+
 export const searchKeys = {
   all: ["search"] as const,
-  restaurants: (params?: { cityId: string; isOpen?: boolean }) =>
+  restaurants: (params?: SearchItemsQueryParams) =>
     [...searchKeys.all, "restaurants", params] as const,
-  menu: (branchId: string) => [...searchKeys.all, "menu", branchId] as const,
-  items: (query: string, branchId?: string) =>
-    [...searchKeys.all, "items", query, branchId] as const,
+  restaurantDetail: (restaurantId: string) =>
+    [...searchKeys.all, "restaurant", restaurantId] as const,
+  menus: () => [...searchKeys.all, "menus"] as const,
+  menuBranch: (branchId: string) =>
+    [...searchKeys.all, "menu-branch", branchId] as const,
+  searchAll: (query: string, params?: SearchItemsQueryParams) =>
+    [...searchKeys.all, "search-all", query, params] as const,
 };

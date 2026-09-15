@@ -23,7 +23,11 @@ function ScreenHeader({
 }: ScreenHeaderProps) {
   const router = useRouter();
 
-  const handleBack = onBack ?? (() => router.back());
+  const handleBack = onBack ?? (() => {
+    if (router.canGoBack()) {
+      router.back();
+    }
+  });
 
   return (
     <View style={styles.container}>

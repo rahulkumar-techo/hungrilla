@@ -1,97 +1,101 @@
-// src/features/payment/hooks/usePayment.ts
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 
 import { useAddressSelection } from "@/features/address";
-import { formatAddress } from "@/features/address/types";
 import { useCreateOrder } from "@/features/order/hooks";
 import { useCheckCouponValidation } from "@/features/offersAndCupons/hooks/useCheckCouponValidation";
-import type {
-  PaymentMethod as ApiPaymentMethod,
-  CreateOrderRequest,
-  OrderItem,
-} from "@/features/order/order.types";
+import type { CreateOrderRequest } from "@/features/order/order.types";
 import { getTotalItems, useCart } from "@/store/cart.store";
 import { DELIVERY_FEE, type PaymentMethod } from "@/store/order.store";
 import { useUserStore } from "@/store/user.store";
 
-export const PAYMENT_METHODS: { method: PaymentMethod; subtitle?: string }[] = [
-  { method: "UPI", subtitle: "Google Pay, PhonePe, Paytm" },
-  { method: "Card", subtitle: "Credit / Debit card" },
-  { method: "COD", subtitle: "Pay with cash on delivery" },
-];
+import { PAYMENT_METHODS, type PaymentStage } from "../types";
+import { processGatewayPayment } from "../services/gateway.service";
+import { useCardForm } from "./useCardForm";
+import { useOrderPayloadBuilder } from "./useOrderPayloadBuilder";
+import { useCalculateBillQuery, buildFallbackBill } from "./useCalculateBillQuery";
+import { usePaymentMethodsQuery } from "./usePaymentMethodsQuery";
 
-// UI-level payment method -> API payment method
-const PAYMENT_METHOD_MAP: Record<PaymentMethod, ApiPaymentMethod> = {
-  UPI: "online",
-  Card: "online",
-  COD: "cod",
-};
-
-interface CardDetails {
-  holderName: string;
-  number: string;
-  expiry: string;
-  cvv: string;
-}
-
-const EMPTY_CARD: CardDetails = { holderName: "", number: "", expiry: "", cvv: "" };
-
-// "idle" -> nothing happening
-// "processing_payment" -> running the (online) payment gateway step
-// "placing_order" -> gateway succeeded / COD, order is being created
-type Stage = "idle" | "processing_payment" | "placing_order";
-
-/**
- * Stand-in for a real payment gateway call (Razorpay/Stripe/etc).
- * Swap the implementation here once a gateway SDK is wired up — nothing
- * in the UI needs to change.
- */
-async function processGatewayPayment(
-  _method: PaymentMethod,
-  _card: CardDetails,
-): Promise<{ success: boolean; reason?: string }> {
-  await new Promise((resolve) => setTimeout(resolve, 1200));
-  return { success: true };
-}
+export { PAYMENT_METHODS } from "../types";
 
 export function usePayment() {
   const router = useRouter();
 
+  // Stores & Context
   const items = useCart((s) => s.items);
   const profile = useUserStore((s) => s.user);
   const totalItems = useCart((s) => getTotalItems(s));
   const { selectedAddress: address } = useAddressSelection();
   const clearCart = useCart((s) => s.clearCart);
 
+  // Sub-hooks
+  const { card, cardErrors, updateCard, validateCard } = useCardForm();
+  const { buildPayload, validateCartStock } = useOrderPayloadBuilder();
   const { mutate: createOrder, isPending: creatingOrder } = useCreateOrder();
-
-  // ---- Coupon state ----------------------------------------------------
   const {
-    discount,
+    discount: couponValidationDiscount,
     couponCode,
     isLoading: isValidatingCoupon,
     validateCoupon,
     removeCoupon,
   } = useCheckCouponValidation();
 
+  // Dynamic Payment Methods from Backend API
+  const { data: paymentMethodsData, isLoading: isLoadingPaymentMethods } = usePaymentMethodsQuery();
+
+  // Local State
   const [method, setMethod] = useState<PaymentMethod>("UPI");
-  const [card, setCard] = useState<CardDetails>(EMPTY_CARD);
-  const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
-  const [stage, setStage] = useState<Stage>("idle");
+  const [stage, setStage] = useState<PaymentStage>("idle");
 
-  const subtotal = useMemo(
-    () => items.reduce((sum, i) => sum + i.price * i.quantity, 0),
-    [items],
-  );
+  // Dynamic Backend Bill Calculation via /api/checkout/calculate-bill
+  const {
+    data: calculatedBill,
+    isLoading: isBillLoading,
+    isFetching: isBillFetching,
+    isError: isBillError,
+    refetch: recalculateBill,
+  } = useCalculateBillQuery({
+    items,
+    address,
+    couponCode,
+    tip: 0,
+    restaurantId: items[0]?.restaurantId || null,
+  });
 
-  // Total = subtotal + delivery fee - applied discount (defaults to 0 if no coupon)
-  const total = useMemo(
-    () => Math.max(0, subtotal + DELIVERY_FEE - discount),
-    [subtotal, discount],
-  );
+  // Effective Bill (uses backend API result, with robust fallback)
+  const effectiveBill = useMemo(() => {
+    if (calculatedBill) return calculatedBill;
+    return buildFallbackBill(items, couponValidationDiscount, 0);
+  }, [calculatedBill, items, couponValidationDiscount]);
 
+  const subtotal = effectiveBill.itemTotal;
+  const deliveryFee = effectiveBill.deliveryCharge;
+  const total = effectiveBill.grandTotal;
+  const discount = effectiveBill.couponDiscount || couponValidationDiscount;
+
+  // Auto-select first active payment method if currently selected is disabled on backend
+  useEffect(() => {
+    if (paymentMethodsData?.methods && paymentMethodsData.methods.length > 0) {
+      const currentOption = paymentMethodsData.methods.find(
+        (m) => m.id.toLowerCase() === method.toLowerCase()
+      );
+      if (currentOption && !currentOption.isEnabled) {
+        const firstEnabled = paymentMethodsData.methods.find((m) => m.isEnabled);
+        if (firstEnabled) {
+          const mappedMethod: PaymentMethod =
+            firstEnabled.id.toLowerCase() === "cod"
+              ? "COD"
+              : firstEnabled.id.toLowerCase() === "card"
+              ? "Card"
+              : "UPI";
+          setMethod(mappedMethod);
+        }
+      }
+    }
+  }, [paymentMethodsData, method]);
+
+  // Navigation effect for card entry
   useEffect(() => {
     let isMounted = true;
     if (method === "Card" && isMounted && !card.number) {
@@ -102,103 +106,17 @@ export function usePayment() {
     };
   }, [method, card.number, router]);
 
-  const updateCard = useCallback((field: keyof CardDetails, value: string) => {
-    setCard((prev) => ({ ...prev, [field]: value }));
-    setCardErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
-  }, []);
-
-  /**
-   * Apply a coupon code to the current cart.
-   * Validates against the backend and updates the discount state.
-   * Returns the discount amount (> 0) on success, 0 on failure.
-   */
+  // Coupon Handlers
   const applyCoupon = useCallback(
     async (code: string): Promise<number> => {
-      const cartTotal = subtotal + DELIVERY_FEE;
-      return validateCoupon(code, cartTotal);
+      const cartTotal = subtotal + deliveryFee;
+      const appliedDiscount = await validateCoupon(code, cartTotal);
+      return appliedDiscount;
     },
-    [subtotal, validateCoupon]
+    [subtotal, deliveryFee, validateCoupon]
   );
 
-  /**
-   * Remove the currently applied coupon and reset discount to default (0).
-   */
-  const handleRemoveCoupon = useCallback(() => {
-    removeCoupon();
-  }, [removeCoupon]);
-
-  const validateCard = useCallback(() => {
-    const next: Record<string, string> = {};
-
-    if (!card.holderName.trim()) next.holderName = "Cardholder name is required";
-
-    const digits = card.number.replace(/\s/g, "");
-
-    if (!digits) next.number = "Card number is required";
-    else if (!/^\d{16}$/.test(digits))
-      next.number = "Enter a valid 16-digit card number";
-
-    if (!card.expiry.trim()) next.expiry = "Expiry is required";
-    else if (!/^\d{2}\/\d{2}$/.test(card.expiry.trim()))
-      next.expiry = "Use MM/YY format";
-
-    if (!card.cvv.trim()) next.cvv = "CVV is required";
-    else if (!/^\d{3,4}$/.test(card.cvv.trim())) next.cvv = "Enter a valid CVV";
-
-    setCardErrors(next);
-    return Object.keys(next).length === 0;
-  }, [card]);
-
-  /**
-   * Validates profile/address completeness and maps store state into the
-   * shape the API expects. Returns null (and surfaces an alert) if the
-   * order cannot be built yet.
-   */
-  const buildOrderPayload = useCallback((): CreateOrderRequest | null => {
-    if (!address) {
-      Alert.alert("Address Required", "Please select a delivery address to continue.");
-      return null;
-    }
-
-    if (items.length === 0) {
-      Alert.alert("Cart Empty", "Please add items to your cart before placing an order.");
-      return null;
-    }
-
-    const userId = profile?.id || "anonymous_user";
-    const customerName = profile?.name || "Customer";
-    const customerPhone = profile?.phone || "9876543210";
-
-    const orderItems: OrderItem[] = items.map((item) => ({
-      id: Number(item.id) || 0,
-      name: item.name,
-      price: item.price,
-      quantity: item.quantity,
-    }));
-
-    return {
-      id: "",
-      userId,
-      customerName,
-      customerPhone,
-      customerLocation: {
-        lat: address?.lat ?? 0,
-        lng: address?.lng ?? 0,
-      },
-      items: orderItems,
-      subtotal,
-      deliveryCharge: DELIVERY_FEE,
-      totalAmount: total,
-      deliveryAddress: formatAddress(address),
-      pinCode: address.pinCode,
-      paymentMethod: PAYMENT_METHOD_MAP[method],
-      paymentStatus: "pending",
-      orderStatus: "placed",
-      couponCode: couponCode ?? undefined,
-      discountAmount: discount > 0 ? discount : undefined,
-    };
-  }, [profile, address, items, subtotal, total, method, couponCode, discount]);
-
+  // Order Submission
   const submitOrder = useCallback(
     (payload: CreateOrderRequest) => {
       setStage("placing_order");
@@ -221,28 +139,39 @@ export function usePayment() {
           setStage("idle");
           Alert.alert(
             "Order failed",
-            error.message || "Something went wrong. Please try again.",
+            error.message || "Something went wrong. Please try again."
           );
         },
       });
     },
-    [createOrder, clearCart, router],
+    [createOrder, clearCart, router]
   );
 
-  /**
-   * Entry point for the footer button.
-   * - COD: no payment step, order is placed right away.
-   * - UPI / Card: validates card fields when relevant, runs the payment
-   *   step, and only places the order once payment succeeds.
-   */
+  // Main Checkout Trigger
   const handlePlaceOrder = useCallback(async () => {
     if (stage !== "idle" || creatingOrder) return;
 
     if (method === "Card" && !validateCard()) return;
 
-    const payload = buildOrderPayload();
+    // 1. Verify real-time stock
+    const isStockValid = await validateCartStock(items);
+    if (!isStockValid) return;
+
+    // 2. Build full order payload with backend calculated bill
+    const payload = buildPayload({
+      profile,
+      address,
+      items,
+      subtotal,
+      total,
+      method,
+      couponCode,
+      discount,
+      bill: effectiveBill,
+    });
     if (!payload) return;
 
+    // 3. Process COD vs Online Gateway
     if (method === "COD") {
       submitOrder(payload);
       return;
@@ -256,7 +185,7 @@ export function usePayment() {
         setStage("idle");
         Alert.alert(
           "Payment failed",
-          result.reason || "We couldn't process your payment. Please try again.",
+          result.reason || "We couldn't process your payment. Please try again."
         );
         return;
       }
@@ -266,36 +195,61 @@ export function usePayment() {
       setStage("idle");
       Alert.alert("Payment failed", e?.message || "An unexpected error occurred.");
     }
-  }, [stage, creatingOrder, method, card, validateCard, buildOrderPayload, submitOrder]);
+  }, [
+    stage,
+    creatingOrder,
+    method,
+    card,
+    validateCard,
+    validateCartStock,
+    items,
+    buildPayload,
+    profile,
+    address,
+    subtotal,
+    total,
+    couponCode,
+    discount,
+    effectiveBill,
+    submitOrder,
+  ]);
 
   return {
-    // data needed by the screen
+    // Cart & Dynamic Pricing Data (from /api/checkout/calculate-bill)
     items,
     address,
     subtotal,
-    deliveryFee: DELIVERY_FEE,
+    deliveryFee,
     total,
     totalItems,
-    methods: PAYMENT_METHODS,
+    DELIVERY_FEE,
+    bill: effectiveBill,
+    isCalculatingBill: isBillLoading || isBillFetching,
+    isBillError,
+    recalculateBill,
 
-    // payment method selection
+    // Payment Selection & API Channels (from /api/payments/methods)
+    methods: PAYMENT_METHODS,
+    availablePaymentMethods: paymentMethodsData?.methods ?? [],
+    recommendedPaymentMethod: paymentMethodsData?.recommendedMethod,
+    codLimit: paymentMethodsData?.codLimit,
+    isLoadingPaymentMethods,
     method,
     setMethod,
-    DELIVERY_FEE,
 
-    // card form
+    // Card Form
     card,
     updateCard,
     cardErrors,
 
-    // coupon state
+    // Coupon State
     discount,
     couponCode,
     isValidatingCoupon,
     applyCoupon,
-    removeCoupon: handleRemoveCoupon,
+    removeCoupon,
 
-    // submission state + action
+    // Submission Status & Triggers
     isProcessingPayment: stage === "processing_payment",
     isPlacingOrder: stage === "placing_order" || creatingOrder,
     isSubmitting: stage !== "idle" || creatingOrder,

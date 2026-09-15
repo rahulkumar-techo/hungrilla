@@ -1,47 +1,22 @@
+/**
+ * Truthful, Workable Filters for Dishes & Restaurants in Hungrilla
+ * Mapped 1:1 with real model fields: rating, price, veg/non-veg status, and sort orders.
+ */
 export const FILTERS = [
   {
-    title: "Categories",
-    items: [
-      "Pizza",
-      "Burger",
-      "Biryani",
-      "Chinese",
-      "Desserts",
-      "Cafe",
-    ],
-  },
-  {
-    title: "Price",
-    items: ["₹", "₹₹", "₹₹₹", "₹₹₹₹"],
-  },
-  {
-    title: "Rating",
-    items: ["⭐ 4.5+", "⭐ 4+", "⭐ 3.5+"],
-  },
-  {
-    title: "Delivery Time",
-    items: ["10 min", "20 min", "30 min", "45 min"],
-  },
-  {
-    title: "Distance",
-    items: ["1 km", "3 km", "5 km", "10 km"],
-  },
-  {
-    title: "Offers",
-    items: ["Free Delivery", "50% Off", "Buy 1 Get 1"],
-  },
-  {
-    title: "Preferences",
-    items: ["Veg", "Non Veg", "Open Now"],
-  },
-  {
     title: "Sort By",
-    items: [
-      "Recommended",
-      "Nearest",
-      "Fastest",
-      "Highest Rated",
-      "Lowest Price",
-    ],
+    items: ["Top Rated", "Price: Low to High", "Price: High to Low"],
+  },
+  {
+    title: "Customer Rating",
+    items: ["⭐ 4.5+", "⭐ 4.0+", "⭐ 3.5+"],
+  },
+  {
+    title: "Price per Item",
+    items: ["Under ₹150", "₹150 - ₹300", "Above ₹300"],
+  },
+  {
+    title: "Dietary Preference",
+    items: ["Veg Only", "Non-Veg"],
   },
 ];

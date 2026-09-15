@@ -1,9 +1,11 @@
-import { useEffect } from "react";
-import { BackHandler, Text, Vibration } from "react-native"; // 1. Added Vibration import
+import { useEffect, useCallback } from "react";
+import { BackHandler, Text, Vibration } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import Screen from '@/components/layout/Screen';
 import OrderConfirmedCard from '@/features/order/components/OrderConfirmedCard';
 import soundService from "@/services/sound.service";
+
+import { ROUTES } from "@/constant/routes";
 
 const OrderConfirmedScreen = () => {
     const router = useRouter();
@@ -22,18 +24,21 @@ const OrderConfirmedScreen = () => {
         }
     }, []); // Empty array ensures execution runs exactly once on mount
 
+    const handleBackHome = useCallback(() => {
+        router.replace(ROUTES.TABS.HOME);
+    }, [router]);
+
     useEffect(() => {
         const backHandler = BackHandler.addEventListener(
             "hardwareBackPress",
             () => {
-                router.replace("/home");
+                handleBackHome();
                 return true;
             }
         );
-        
 
         return () => backHandler.remove();
-    }, [router]);
+    }, [handleBackHome]);
 
     if (!order) {
         return (
@@ -57,7 +62,7 @@ const OrderConfirmedScreen = () => {
 
     return (
         <Screen safeArea={["bottom", "top"]}>
-            <OrderConfirmedCard order={orderDetail} />
+            <OrderConfirmedCard order={orderDetail} onBackHome={handleBackHome} />
         </Screen>
     );
 };

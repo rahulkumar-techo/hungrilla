@@ -1,4 +1,7 @@
-import React, { useMemo, useState } from "react";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { Image } from "expo-image";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,17 +17,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Ionicons from "@react-native-vector-icons/ionicons";
 
 import AddMenuBtn from "@/components/buttons/AddMenuBtn";
+import MenuDetailsFooter from "@/components/footers/MenuDetailsFooter";
 import Screen from "@/components/layout/Screen";
 import MenuDetailsSkeleton from "@/components/skeleton/MenuDetailsSkeleton";
 import CartAnimation from "@/components/ui/CartAnimation";
-import MenuDetailsFooter from "@/components/footers/MenuDetailsFooter";
-import { useMenu } from "@/features/menus";
+import { MenuItemCustomizationModal, useMenu } from "@/features/menus";
 import RestaurantBanner from "@/features/restaurant/components/RestaurantBanner";
 import RestaurantDetailsItems from "@/features/restaurant/components/RestaurantDetailsItems";
 import RestaurantMenusSection from "@/features/restaurant/components/RestaurantMenusSection";
@@ -34,9 +34,13 @@ import {
 } from "@/features/restaurant/hook/useRestaurantQuery";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import { ReviewScoreBanner } from "@/features/review/components/ReviewScoreBanner";
-import { useRestaurantReviews } from "@/features/review/hooks/useReview.hook";
+import { WriteReviewModal } from "@/features/review/components/WriteReviewModal";
+import {
+  useCanReviewRestaurant,
+  useRestaurantReviews,
+} from "@/features/review/hooks/useReview.hook";
 import { useCart } from "@/store/cart.store";
-import { useFavorites, type FavoritesState } from "@/store/favorites.store";
+import { useFavorites } from "@/store/favorites.store";
 import { theme } from "@/themes";
 
 type TabType = "menu" | "reviews" | "photos" | "info";
@@ -46,20 +50,24 @@ export default function MenuDetailsScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TabType>("menu");
   const [searchQuery, setSearchQuery] = useState("");
+  const [customizationVisible, setCustomizationVisible] = useState(false);
+  const [writeReviewVisible, setWriteReviewVisible] = useState(false);
 
   // Read the dynamic `id` route param (e.g. /menu/12)
   const { id } = useLocalSearchParams<{ id: string }>();
 
   // Fetch the menu details for the given id
   const { data: menu, isLoading } = useMenu(Number(id));
-  const available = menu?.isAvailable && menu.stock > 0;
+  const available = Boolean(menu?.isAvailable && menu.stock > 0);
 
-  const restaurantId = menu?.restaurantId ?? "";
+  const restaurantId = menu?.restaurantId || "";
+
+  const { canReview, eligibleOrder } = useCanReviewRestaurant(restaurantId);
 
   const { data: rest_details } = useRestaurantDetails(restaurantId);
   const { data: rest_menus, isLoading: isLoadingRestaurantMenus } =
     useRestaurantMenus(restaurantId);
-  const { data: reviewData } = useRestaurantReviews(restaurantId, {
+  const { data: reviewData, isLoading: isLoadingReviews, refetch: refetchReviews } = useRestaurantReviews(restaurantId, {
     enabled: !!restaurantId,
   });
 
@@ -87,8 +95,8 @@ export default function MenuDetailsScreen() {
   const avgRating =
     totalReviews > 0
       ? (
-          reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews
-        ).toFixed(1)
+        reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews
+      ).toFixed(1)
       : "0";
 
   const headerHeight = Math.max(insets.top, 12) + 52;
@@ -136,6 +144,7 @@ export default function MenuDetailsScreen() {
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "menu", label: "Menu" },
+    { id: "reviews", label: `Reviews (${totalReviews})` },
     { id: "info", label: "Info" },
   ];
 
@@ -214,37 +223,22 @@ export default function MenuDetailsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: headerHeight },
+          { paddingTop: headerHeight + 6 },
         ]}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
       >
-        {/* 1. Full Hero Image */}
-        <View style={styles.heroContainer}>
-          <Image
-            source={{ uri: menu.image }}
-            alt={menu.name}
-            cachePolicy="memory-disk"
-            contentFit="cover"
-            style={styles.heroImage}
-            transition={150}
-          />
-        </View>
-
-        {/* 2. Overlapping Restaurant Details Banner */}
+        {/* Restaurant Details Banner */}
         <RestaurantBanner
-          name={rest_details?.restaurant?.name || `No Name found`}
-          logo={
-            rest_details?.restaurant?.logo ||
-            "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=300&auto=format&fit=crop"
-          }
+          name={rest_details?.restaurant?.name || `Restaurant`}
+          logo={rest_details?.restaurant?.logo || null}
           cuisines={
             rest_details?.restaurant?.cuisineTypes ||
             "Biryani, North Indian, Chinese"
           }
           deliveryTime={rest_details?.restaurant?.avgDeliveryTime || "0 mins"}
           // distance="2.5 km"
-          priceTier={`Minimum Order Ammount :${rest_details?.restaurant?.minOrderAmount}`||'0'}
+          priceTier={`Minimum Order Ammount :${rest_details?.restaurant?.minOrderAmount}` || '0'}
         />
 
         {/* Main Content Area */}
@@ -252,9 +246,7 @@ export default function MenuDetailsScreen() {
           {/* 3. Rating Score Breakdown Banner (Tappable to view all reviews) */}
           <Pressable
             style={styles.ratingCardPressable}
-            onPress={() =>
-              router.push(`/reviews?restaurantId=${restaurantId}` as any)
-            }
+            onPress={() => setActiveTab("reviews")}
           >
             <ReviewScoreBanner
               avgRating={avgRating}
@@ -279,13 +271,7 @@ export default function MenuDetailsScreen() {
                 <Pressable
                   key={tab.id}
                   style={[styles.tabItem, isActive && styles.tabItemActive]}
-                  onPress={() => {
-                    if (tab.id === "reviews") {
-                      router.push(`/reviews?restaurantId=${restaurantId}` as any);
-                    } else {
-                      setActiveTab(tab.id);
-                    }
-                  }}
+                  onPress={() => setActiveTab(tab.id)}
                 >
                   <Text
                     style={[styles.tabText, isActive && styles.tabTextActive]}
@@ -343,7 +329,13 @@ export default function MenuDetailsScreen() {
                   {/* Price & Add Button Row */}
                   <View style={styles.itemBottomRow}>
                     <Text style={styles.itemPrice}>₹{menu.price}</Text>
-                    <AddMenuBtn item={menu} available={available} layout="inline" />
+                    <AddMenuBtn
+                      item={menu}
+                      available={available}
+                      layout="inline"
+                      isCustomisable={true}
+                      onPressCustomize={() => setCustomizationVisible(true)}
+                    />
                   </View>
                 </View>
 
@@ -371,6 +363,18 @@ export default function MenuDetailsScreen() {
             </View>
           )}
 
+          {activeTab === "reviews" && (
+            <View style={styles.tabContent}>
+              <ReviewCard
+                restaurantId={restaurantId}
+                onWriteReview={canReview ? () => setWriteReviewVisible(true) : undefined}
+                onSeeAll={() =>
+                  router.push(`/reviews?restaurantId=${restaurantId}` as any)
+                }
+              />
+            </View>
+          )}
+
           {activeTab === "info" && (
             <View style={styles.tabContent}>
               <Text style={styles.sectionHeading}>About the Restaurant</Text>
@@ -394,6 +398,24 @@ export default function MenuDetailsScreen() {
           restaurantName={rest_details?.restaurant?.name || "Paradise Biryani"}
         />
       </Animated.ScrollView>
+
+      {/* Customizable items */}
+      {menu && (
+        <MenuItemCustomizationModal
+          visible={customizationVisible}
+          onClose={() => setCustomizationVisible(false)}
+          menu={menu}
+        />
+      )}
+
+      {/* Write a Review Modal */}
+      <WriteReviewModal
+        visible={writeReviewVisible}
+        onClose={() => setWriteReviewVisible(false)}
+        restaurantId={restaurantId}
+        orderId={eligibleOrder?.id}
+        restaurantName={rest_details?.restaurant?.name || menu?.name || "Restaurant"}
+      />
     </Screen>
   );
 }
@@ -401,16 +423,6 @@ export default function MenuDetailsScreen() {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: theme.spacing[8],
-  },
-  heroContainer: {
-    width: "100%",
-    height: 270,
-    backgroundColor: theme.colors.surface.disabled,
-    position: "relative",
-  },
-  heroImage: {
-    width: "100%",
-    height: "100%",
   },
   headerContainer: {
     position: "absolute",

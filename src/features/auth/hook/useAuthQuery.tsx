@@ -2,7 +2,11 @@ import { useAddressStore } from "@/store/address.store";
 import { useOrder } from "@/store/order.store";
 import { useUserStore, type UserRole } from "@/store/user.store";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { authApi } from "../api/authApi";
+import {
+  authApi,
+  PasswordResetPayload,
+  PasswordResetRequestPayload,
+} from "../api/authApi";
 import type { LoginFormValues } from "../validation/login.schema";
 import type { RegisterFormValues } from "../validation/register.schema";
 
@@ -30,8 +34,7 @@ export const useLogin = () => {
       };
       await login(data.tokens, profile);
     },
-    onError() {
-    },
+    onError() {},
   });
 };
 
@@ -86,23 +89,36 @@ export const useMe = () => {
   });
 };
 
-
 export const useLogout = () => {
-  // also reset all things , present in localStorage:
   const logout = useUserStore((state) => state.logout);
   const setSelectedAddress = useAddressStore((add) => add.setSelectedAddress);
   const clearOrders = useOrder((o) => o.clearOrders);
 
-
   return useMutation({
-    // Removed RegisterFormValues requirement since logout doesn't need payload values
     mutationFn: () => authApi.logout(),
-    //  Changed from onSuccess to onSettled so the client clears storage 
-    // even if the server-side token invalidation returns a bad response status
     onSettled: async () => {
       setSelectedAddress(null);
       clearOrders();
       await logout();
     },
+  });
+};
+
+/**
+ * Hook to request password reset OTP
+ */
+export const useRequestPasswordReset = () => {
+  return useMutation({
+    mutationFn: (payload: PasswordResetRequestPayload) =>
+      authApi.requestPasswordReset(payload),
+  });
+};
+
+/**
+ * Hook to verify OTP and reset password
+ */
+export const useResetPassword = () => {
+  return useMutation({
+    mutationFn: (payload: PasswordResetPayload) => authApi.resetPassword(payload),
   });
 };

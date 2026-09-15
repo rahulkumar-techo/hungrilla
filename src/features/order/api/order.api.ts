@@ -1,24 +1,25 @@
 // order.api.ts
 
-import { api } from "@/apis";
+import { api } from "@/apis/client";
 import type {
   ApiResponse,
   CreateOrderRequest,
+  CancelOrderRequest,
+  CancelOrderResponse,
+  ReorderResponse,
+  OrderInvoiceResponse,
+  DeliveryInstructionsRequest,
   UpdateOrderStatusRequest,
   UpdatePaymentStatusRequest,
   AssignOrderRequest,
   UnassignOrderRequest,
   UpdateOrderLocationRequest,
   ConfirmDeliveryRequest,
-  // UserOrderQueryResponse,
 } from "../order.types";
 
-// =========================
-// API
-// =========================
-// Each method is generic over its response `data` payload (defaulting to
-// `unknown`) so callers can specify the concrete shape they expect, e.g.
-// `orderApi.createOrder<OrderResponse>(payload)`.
+// ============================================================================
+// ORDER LIFECYCLE & TRACKING API CLIENT
+// ============================================================================
 
 export const orderApi = {
   /**
@@ -26,13 +27,8 @@ export const orderApi = {
    * @desc    Place a new order
    * @access  Private (Customer/Admin)
    */
-  async createOrder<T = unknown>(
-    data: CreateOrderRequest,
-  ): Promise<ApiResponse<T>> {
-    const { data: response } = await api.post<ApiResponse<T>>(
-      "/orders",
-      data,
-    );
+  async createOrder<T = unknown>(data: CreateOrderRequest): Promise<ApiResponse<T>> {
+    const { data: response } = await api.post<ApiResponse<T>>("/orders", data);
     return response;
   },
 
@@ -41,15 +37,15 @@ export const orderApi = {
    * @desc    Retrieve all orders for a specific customer
    * @access  Private (Customer - Self/Admin)
    */
-  async getUserOrders<T = unknown>(userId: string) {
-    if (!userId) throw new Error("UserId not provided")
-    const res = await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
-    return res.data;
+  async getUserOrders<T = unknown>(userId: string): Promise<ApiResponse<T>> {
+    if (!userId) throw new Error("UserId not provided");
+    const { data: response } = await api.get<ApiResponse<T>>(`/orders/user/${userId}`);
+    return response;
   },
 
   /**
-   * @route   GET /api/orders/:orderId
-   * @desc    Retrieve details of a specific order
+   * @route   GET /api/orders/:id
+   * @desc    Single order retrieval for real-time order tracking and deep links
    * @access  Private
    */
   async getOrder<T = unknown>(orderId: string): Promise<ApiResponse<T>> {
@@ -58,16 +54,68 @@ export const orderApi = {
   },
 
   /**
+   * @route   POST /api/orders/:id/cancel
+   * @desc    Customer order cancellation with reason, status check & automated refund trigger
+   * @access  Private (Customer - Self/Admin)
+   */
+  async cancelOrder(
+    orderId: string,
+    data: CancelOrderRequest
+  ): Promise<ApiResponse<CancelOrderResponse>> {
+    const { data: response } = await api.post<ApiResponse<CancelOrderResponse>>(
+      `/orders/${orderId}/cancel`,
+      data
+    );
+    return response;
+  },
+
+  /**
+   * @route   POST /api/orders/:id/reorder
+   * @desc    1-click re-order with real-time stock/menu availability verification
+   * @access  Private (Customer)
+   */
+  async reorder(orderId: string): Promise<ApiResponse<ReorderResponse>> {
+    const { data: response } = await api.post<ApiResponse<ReorderResponse>>(
+      `/orders/${orderId}/reorder`
+    );
+    return response;
+  },
+
+  /**
+   * @route   GET /api/orders/:id/invoice
+   * @desc    Tax-compliant customer invoice with restaurant details and GST breakdown
+   * @access  Private (Customer - Self/Admin)
+   */
+  async getOrderInvoice(orderId: string): Promise<ApiResponse<OrderInvoiceResponse>> {
+    const { data: response } = await api.get<ApiResponse<OrderInvoiceResponse>>(
+      `/orders/${orderId}/invoice`
+    );
+    return response;
+  },
+
+  /**
+   * @route   PATCH /api/orders/:id/instructions
+   * @desc    Update special delivery instructions / drop-off preferences
+   * @access  Private (Customer)
+   */
+  async updateDeliveryInstructions<T = unknown>(
+    orderId: string,
+    data: DeliveryInstructionsRequest
+  ): Promise<ApiResponse<T>> {
+    const { data: response } = await api.patch<ApiResponse<T>>(
+      `/orders/${orderId}/instructions`,
+      data
+    );
+    return response;
+  },
+
+  /**
    * @route   GET /api/orders/partner/:partnerId
    * @desc    Retrieve all orders assigned to a delivery partner
    * @access  Private (Delivery Partner - Self/Admin)
    */
-  async getPartnerOrders<T = unknown>(
-    partnerId: string,
-  ): Promise<ApiResponse<T>> {
-    const { data } = await api.get<ApiResponse<T>>(
-      `/orders/partner/${partnerId}`,
-    );
+  async getPartnerOrders<T = unknown>(partnerId: string): Promise<ApiResponse<T>> {
+    const { data } = await api.get<ApiResponse<T>>(`/orders/partner/${partnerId}`);
     return data;
   },
 
@@ -78,11 +126,11 @@ export const orderApi = {
    */
   async updateOrderStatus<T = unknown>(
     orderId: string,
-    data: UpdateOrderStatusRequest,
+    data: UpdateOrderStatusRequest
   ): Promise<ApiResponse<T>> {
     const { data: response } = await api.patch<ApiResponse<T>>(
       `/orders/${orderId}/status`,
-      data,
+      data
     );
     return response;
   },
@@ -94,11 +142,11 @@ export const orderApi = {
    */
   async updatePaymentStatus<T = unknown>(
     orderId: string,
-    data: UpdatePaymentStatusRequest,
+    data: UpdatePaymentStatusRequest
   ): Promise<ApiResponse<T>> {
     const { data: response } = await api.patch<ApiResponse<T>>(
       `/orders/${orderId}/payment`,
-      data,
+      data
     );
     return response;
   },
@@ -110,11 +158,11 @@ export const orderApi = {
    */
   async assignOrder<T = unknown>(
     orderId: string,
-    data: AssignOrderRequest,
+    data: AssignOrderRequest
   ): Promise<ApiResponse<T>> {
     const { data: response } = await api.patch<ApiResponse<T>>(
       `/orders/${orderId}/assign`,
-      data,
+      data
     );
     return response;
   },
@@ -126,11 +174,11 @@ export const orderApi = {
    */
   async unassignOrder<T = unknown>(
     orderId: string,
-    data: UnassignOrderRequest,
+    data: UnassignOrderRequest
   ): Promise<ApiResponse<T>> {
     const { data: response } = await api.patch<ApiResponse<T>>(
       `/orders/${orderId}/unassign`,
-      data,
+      data
     );
     return response;
   },
@@ -142,11 +190,11 @@ export const orderApi = {
    */
   async updateOrderLocation<T = unknown>(
     orderId: string,
-    data: UpdateOrderLocationRequest,
+    data: UpdateOrderLocationRequest
   ): Promise<ApiResponse<T>> {
     const { data: response } = await api.patch<ApiResponse<T>>(
       `/orders/${orderId}/location`,
-      data,
+      data
     );
     return response;
   },
@@ -156,11 +204,9 @@ export const orderApi = {
    * @desc    Generate a delivery verification OTP
    * @access  Private (Delivery Partner)
    */
-  async requestDeliveryVerification<T = unknown>(
-    orderId: string,
-  ): Promise<ApiResponse<T>> {
+  async requestDeliveryVerification<T = unknown>(orderId: string): Promise<ApiResponse<T>> {
     const { data } = await api.post<ApiResponse<T>>(
-      `/orders/${orderId}/delivery-verification/request`,
+      `/orders/${orderId}/delivery-verification/request`
     );
     return data;
   },
@@ -172,11 +218,11 @@ export const orderApi = {
    */
   async confirmDelivery<T = unknown>(
     orderId: string,
-    data: ConfirmDeliveryRequest,
+    data: ConfirmDeliveryRequest
   ): Promise<ApiResponse<T>> {
     const { data: response } = await api.post<ApiResponse<T>>(
       `/orders/${orderId}/delivery-verification/confirm`,
-      data,
+      data
     );
     return response;
   },

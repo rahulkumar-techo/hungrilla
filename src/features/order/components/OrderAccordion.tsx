@@ -37,10 +37,10 @@ const STATUS_LABELS: Record<string, OrderStatus> = {
 };
 
 // Generates structural screen string preview representations depending on card total contents
-const getOrderTitle = (items: UserOrderQueryOrder['items']): string => {
-  if (!items.length) return 'Food Order';
-  if (items.length === 1) return items[0].name;
-  return `${items[0].name} +${items.length - 1} more`;
+const getOrderTitle = (items?: UserOrderQueryOrder['items']): string => {
+  if (!items || !items.length) return 'Food Order';
+  if (items.length === 1) return items[0]?.name || 'Food Order';
+  return `${items[0]?.name || 'Item'} +${items.length - 1} more`;
 };
 
 // Sanitizes platform localized timestamp sequences properly
@@ -89,7 +89,7 @@ const OrderAccordion = memo(function OrderAccordion({
     [order.orderStatus]
   );
   const itemCount = useMemo(
-    () => order.items.reduce((sum, i) => sum + i.quantity, 0),
+    () => (order.items || []).reduce((sum, i) => sum + (Number(i.quantity) || 1), 0),
     [order.items]
   );
   const orderDate = useMemo(() => formatOrderDate(order.createdAt), [order.createdAt]);

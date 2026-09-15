@@ -1,18 +1,18 @@
-import { api } from "@/apis";
+import { api } from "@/apis/client";
 import type {
-  AdminReviewsResponse,
-  FilteredReviewsParams,
   ReportAbuseRequest,
   ReportAbuseResponse,
   ReviewsResponse,
   SubmitReviewRequest,
   SubmitReviewResponse,
-
 } from "../review-types";
 
 /**
- * Review API Service for Hungrilla
- * Implements all endpoints from reviews_api.md
+ * Review API Service for Hungrilla (Customer Facing)
+ * Implements endpoints from reviews_api.md:
+ * 1. POST /api/reviews - Submit a Review
+ * 2. GET /api/restaurants/:id/reviews - Public Restaurant Reviews
+ * 3. PATCH /api/reviews/:id/report - Report Abuse on Review
  */
 export const ReviewApi = {
   /**
@@ -40,21 +40,6 @@ export const ReviewApi = {
   },
 
   /**
-   * Get Filtered Reviews (Tabs: restaurant, food, delivery, report abuse)
-   * @route   GET /api/reviews?type=...&reported=...&restaurantId=...&search=...
-   * @desc    Admin/Staff panel ke sidebar tabs ke according filtered reviews fetch karna
-   * @access  Private (Admin / Staff JWT Required)
-   */
-  async getFilteredReviews(
-    params?: FilteredReviewsParams
-  ): Promise<AdminReviewsResponse> {
-    const response = await api.get<AdminReviewsResponse>("/reviews", {
-      params,
-    });
-    return response.data;
-  },
-
-  /**
    * Report Abuse on Review
    * @route   PATCH /api/reviews/:id/report
    * @desc    Kisi offensive / fake / inappropriate review ko report karna
@@ -70,5 +55,4 @@ export const ReviewApi = {
     );
     return response.data;
   },
-
 };

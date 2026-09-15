@@ -13,6 +13,7 @@ import { buildInvoice } from "@/utils/buildInvoice";
 import { useCart } from "@/store/cart.store";
 import { useUserStore } from "@/store/user.store";
 import { useOrderHistory } from "../hooks";
+import { useReorder } from "../hooks/useOrderLifecycle";
 import type { UserOrderQueryOrder } from "../order.types";
 
 type StatusFilter = "all" | "delivered" | "cancelled";
@@ -59,15 +60,14 @@ const OrderHistoryItem = React.memo(function OrderHistoryItem({
 const ProfileOrderHistoryScreen = () => {
     const router = useRouter();
     
-    // Destructure activeAction from custom helper hook infrastructure
     const { share, download, activeAction } = useInvoiceGenerator();
     const addItem = useCart((s) => s.addItem);
     const clearCart = useCart((s) => s.clearCart);
     const profile = useUserStore((s) => s.user);
 
     const { data, isLoading, isError, refetch } = useOrderHistory(profile?.id ?? "");
+    const { mutate: triggerReorder } = useReorder();
 
-    // Track which specific row item is currently executing an operation 
     const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
 
     useFocusEffect(
@@ -93,25 +93,55 @@ const ProfileOrderHistoryScreen = () => {
             const order = orders.find((o) => o.id === orderId);
             if (!order) return;
 
-            const restaurantId = order.restaurantId ?? order.id;
-            clearCart();
-            order.items.forEach((item) => {
-                const result = addItem({
-                    id: String(item.id),
-                    name: item.name,
-                    price: item.price,
-                    restaurantId,
-                    restaurantName: order.restaurantId ?? "Restaurant",
-                });
+            setProcessingOrderId(orderId);
 
-                if (result === "restaurant_mismatch") {
-                    return;
-                }
+            triggerReorder(orderId, {
+                onSuccess: (res) => {
+                    clearCart();
+                    const restaurantId = order.restaurantId ?? order.id;
+                    const items = res?.data?.availableItems || order.items || [];
+                    
+                    items.forEach((item: any) => {
+                        addItem({
+                            id: String(item.id || item.menuId),
+                            name: item.name,
+                            price: item.price,
+                            restaurantId,
+                            restaurantName: order.restaurantId ?? "Restaurant",
+                        });
+                    });
+
+                    Alert.alert(
+                        "Reorder Added",
+                        "Items from your previous order have been added to your cart.",
+                        [
+                            {
+                                text: "View Cart",
+                                onPress: () => router.push("/(tabs)/cart" as any),
+                            },
+                        ]
+                    );
+                },
+                onError: () => {
+                    clearCart();
+                    const restaurantId = order.restaurantId ?? order.id;
+                    (order.items || []).forEach((item) => {
+                        addItem({
+                            id: String(item.id),
+                            name: item.name,
+                            price: item.price,
+                            restaurantId,
+                            restaurantName: order.restaurantId ?? "Restaurant",
+                        });
+                    });
+                    router.push("/(tabs)/cart" as any);
+                },
+                onSettled: () => {
+                    setProcessingOrderId(null);
+                },
             });
-
-            router.push("/(tabs)/cart" as any);
         },
-        [addItem, clearCart, orders, router],
+        [addItem, clearCart, orders, router, triggerReorder],
     );
 
     const handleDownloadInvoice = useCallback(
@@ -229,9 +259,6 @@ const ProfileOrderHistoryScreen = () => {
                             <Text style={styles.emptyStateText}>
                                 {filter === "all" ? "No orders yet." : `No ${filter} orders.`}
                             </Text>
-                            <Text style={styles.emptyStateText}>
-                                DISPLAY ONLY DELIVERED/CANCELLED MENUS
-                            </Text>
                         </View>
                     }
                     showsVerticalScrollIndicator={false}
@@ -258,7 +285,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         gap: theme.spacing[2],
         paddingHorizontal: theme.spacing[4],
-        paddingBottom: theme.spacing[4], // Clean up trailing syntax boundary markers nicely
+        paddingBottom: theme.spacing[4],
     },
     filterChip: {
         paddingVertical: 6,

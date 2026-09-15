@@ -1,5 +1,5 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { memo, useCallback } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 
@@ -33,6 +33,8 @@ export interface MenuCardProps {
   onFavoritePress?: () => void;
 }
 
+const HIT_SLOP_FAV = { top: 8, bottom: 8, left: 8, right: 8 } as const;
+
 /**
  * FavoriteButton Component
  *
@@ -48,9 +50,7 @@ const FavoriteButton = memo(
     isFavorite?: boolean;
     onPress?: () => void;
   }) => {
-    const isStoreFavorite = useFavorites(
-      useCallback((s: FavoritesState) => s.itemIds.includes(id), [id])
-    );
+    const isStoreFavorite = useFavorites((s: FavoritesState) => s.itemIds.includes(id));
     const toggleFavorite = useFavorites((s) => s.toggleFavorite);
 
     const favorite = isFavorite ?? isStoreFavorite;
@@ -58,7 +58,7 @@ const FavoriteButton = memo(
 
     return (
       <Pressable
-        hitSlop={8}
+        hitSlop={HIT_SLOP_FAV}
         style={styles.favoriteButton}
         onPress={handlePress}
       >
@@ -98,21 +98,27 @@ function MenuCard({
   onFavoritePress,
   needAddToCart = false,
 }: MenuCardProps) {
+  const imageSource = React.useMemo(() => ({ uri: menu.image }), [menu.image]);
+  const imageDynamicStyle = React.useMemo(
+    () => [styles.image, { height: imageHeight }],
+    [imageHeight]
+  );
+
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
-      style={ styles.card}
+      style={styles.card}
     >
       {/* Top Banner Image with Floating Badges */}
       <View style={styles.imageContainer}>
         <Image
-          source={{ uri: menu.image }}
+          source={imageSource}
           alt={menu.name}
           cachePolicy="memory-disk"
           contentFit="cover"
-          style={[styles.image, { height: imageHeight }]}
-          transition={120}
+          style={imageDynamicStyle}
+          transition={0}
         />
 
         {/* Favorite Heart Button */}
@@ -124,15 +130,11 @@ function MenuCard({
 
         {/* Veg / Non-Veg Dietary Badge */}
         <View
-          style={[
-            styles.vegBadge,
-            {
-              backgroundColor:
-                menu.vegOrNonVeg === "Veg"
-                  ? theme.colors.success[500]
-                  : theme.colors.danger[500],
-            },
-          ]}
+          style={
+            menu.vegOrNonVeg === "Veg"
+              ? styles.vegBadgeGreen
+              : styles.vegBadgeRed
+          }
         >
           <Text style={styles.vegText}>
             {menu.vegOrNonVeg}
@@ -247,6 +249,24 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.full,
     paddingHorizontal: theme.spacing[2],
     paddingVertical: 4,
+  },
+  vegBadgeGreen: {
+    position: "absolute",
+    left: theme.spacing[3],
+    top: theme.spacing[3],
+    borderRadius: theme.radius.full,
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: 4,
+    backgroundColor: theme.colors.success[500],
+  },
+  vegBadgeRed: {
+    position: "absolute",
+    left: theme.spacing[3],
+    top: theme.spacing[3],
+    borderRadius: theme.radius.full,
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: 4,
+    backgroundColor: theme.colors.danger[500],
   },
 
   vegText: {

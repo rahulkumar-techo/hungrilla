@@ -12,6 +12,8 @@ import type { AuthTokens } from "@/features/auth/api/authApi";
 const API_BASE = process.env.EXPO_PUBLIC_API_URL;
 const REFRESH_URL = "/auth/refresh";
 
+console.log(API_BASE)
+
 /** Timestamp (ms) of the last refresh attempt. Module-level so it persists across interceptor invocations. */
 let lastRefreshAttempt = 0;
 const REFRESH_COOLDOWN_MS = 5000;

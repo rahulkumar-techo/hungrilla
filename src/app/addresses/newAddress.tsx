@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import Screen from "@/components/layout/Screen";
-import ScreenHeader from "@/components/ui/ScreenHeader";
+import ScreenHeader from "@/features/profile/components/ScreenHeader";
 import { Button } from "@/components/buttons/Button";
 import { theme } from "@/themes";
 import { useAddressForm } from "@/features/address/hooks/useAddressForm";

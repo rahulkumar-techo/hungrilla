@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { theme } from "@/themes";
 
+import { ROUTES } from "@/constant/routes";
+
 interface ScreenHeaderProps {
   title: string;
   rightElement?: React.ReactNode;
@@ -14,7 +16,11 @@ const ScreenHeader = ({ title, rightElement }: ScreenHeaderProps) => {
   const router = useRouter();
 
   const handleBack = useCallback(() => {
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(ROUTES.TABS.PROFILE);
+    }
   }, [router]);
 
   return (

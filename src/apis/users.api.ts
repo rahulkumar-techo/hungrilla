@@ -1,8 +1,8 @@
 import { api } from "./client";
 
-// ==========================================
-//  TYPE DEFINITIONS & INTERFACES
-// ==========================================
+// ============================================================================
+//  TYPE DEFINITIONS & INTERFACES - USERS & ADDRESSES
+// ============================================================================
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -32,6 +32,16 @@ export interface AddressPayload {
   };
 }
 
+export interface UpdateAddressPayload {
+  label?: string;
+  addressLine?: string;
+  city?: string;
+  pinCode?: string;
+  lat?: number;
+  lng?: number;
+  isDefault?: boolean;
+}
+
 export interface FavoritePayload {
   id: string;
   body: {
@@ -54,9 +64,22 @@ export interface AddressResponse {
   addresses: Address[];
 }
 
-// ==========================================
+export interface DeleteAccountRequest {
+  reason?: string;
+  feedback?: string;
+  confirmPassword?: string;
+}
+
+export interface DeleteAccountResponse {
+  deleted: boolean;
+  piiWiped: boolean;
+  deletedAt: string;
+  message: string;
+}
+
+// ============================================================================
 //  USERS API IMPLEMENTATION
-// ==========================================
+// ============================================================================
 
 export const usersApi = {
   /**
@@ -106,14 +129,33 @@ export const usersApi = {
   },
 
   /**
-   * @route   PATCH /api/users/:id/addresses/:addressId
-   * @desc    Update a specific saved address
+   * @route   PATCH /api/users/:userId/addresses/:addressId
+   * @desc    Update an existing saved address
    * @access  Private (Authenticated User, Self/Admin)
    */
-  async updateUserAddress(userId: string, addressId: string, body: AddressPayload["body"]): Promise<ApiResponse> {
-    const response = await api.patch<ApiResponse>(
+  async updateUserAddress(
+    userId: string,
+    addressId: string,
+    body: UpdateAddressPayload
+  ): Promise<ApiResponse<Address>> {
+    const response = await api.patch<ApiResponse<Address>>(
       `/users/${userId}/addresses/${addressId}`,
       body
+    );
+    return response.data;
+  },
+
+  /**
+   * @route   PATCH /api/users/:userId/addresses/:addressId/default
+   * @desc    Set a saved address as the user's primary/default delivery address
+   * @access  Private (Authenticated User, Self/Admin)
+   */
+  async setDefaultAddress(
+    userId: string,
+    addressId: string
+  ): Promise<ApiResponse<Address>> {
+    const response = await api.patch<ApiResponse<Address>>(
+      `/users/${userId}/addresses/${addressId}/default`
     );
     return response.data;
   },
@@ -126,6 +168,22 @@ export const usersApi = {
   async deleteUserAddress(userId: string, addressId: string): Promise<ApiResponse> {
     const response = await api.delete<ApiResponse>(
       `/users/${userId}/addresses/${addressId}`
+    );
+    return response.data;
+  },
+
+  /**
+   * @route   DELETE /api/users/:id/account
+   * @desc    Mandatory self account deletion compliant with App Store & Google Play policies (PII wipeout)
+   * @access  Private (Authenticated User - Self)
+   */
+  async deleteAccount(
+    userId: string,
+    payload?: DeleteAccountRequest
+  ): Promise<ApiResponse<DeleteAccountResponse>> {
+    const response = await api.delete<ApiResponse<DeleteAccountResponse>>(
+      `/users/${userId}/account`,
+      { data: payload }
     );
     return response.data;
   },

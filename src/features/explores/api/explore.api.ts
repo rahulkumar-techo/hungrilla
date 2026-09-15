@@ -1,4 +1,4 @@
-import { api } from "@/apis";
+import { api } from "@/apis/client";
 import type { RestaurantsResponse } from "../explore.types"; // adjust path
 
 export const exploreApi = {

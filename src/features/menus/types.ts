@@ -7,7 +7,8 @@ export type MenuCategory =
   | "Beverages"
   | "Desserts"
   | "Combos"
-  | "Starters" | any;
+  | "Starters"
+  | (string & {});
 
 export interface Menu {
   id: number;
@@ -19,7 +20,7 @@ export interface Menu {
   image: string;
   vegOrNonVeg: VegType;
   stock: number;
-  restaurantId:string;
+  restaurantId: string;
   isAvailable: boolean;
   createdAt: string;
   updatedAt: string;
@@ -40,7 +41,6 @@ export interface CreateMenuDto {
   isAvailable: boolean;
 }
 
-
 export interface MenuCategories {
   id: number;
   name: string;
@@ -55,3 +55,50 @@ export interface MenuCategoriesResponse {
 }
 
 export type UpdateMenuDto = Partial<CreateMenuDto>;
+
+// ============================================================================
+// MENU ITEM VARIANTS & CUSTOMIZATIONS
+// ============================================================================
+
+export interface MenuSizeVariant {
+  id: string;
+  name: string; // e.g., "Regular", "Medium", "Large"
+  price: number;
+  isDefault?: boolean;
+  calories?: number;
+  servingSize?: string;
+}
+
+export interface MenuBaseVariant {
+  id: string;
+  name: string; // e.g., "Thin Crust", "Cheese Burst", "Pan"
+  price: number;
+  isDefault?: boolean;
+  description?: string;
+}
+
+export interface MenuAddon {
+  id: string;
+  name: string; // e.g., "Extra Cheese", "Jalapenos"
+  price: number;
+  vegOrNonVeg?: VegType;
+  isAvailable?: boolean;
+}
+
+export interface MenuAddonGroup {
+  id: string;
+  title: string; // e.g., "Choose Add-ons", "Cheese Options"
+  minSelect: number;
+  maxSelect: number;
+  isRequired: boolean;
+  addons: MenuAddon[];
+}
+
+export interface MenuVariantsResponse {
+  menuId: number | string;
+  name: string;
+  basePrice: number;
+  sizes: MenuSizeVariant[];
+  crusts?: MenuBaseVariant[];
+  addonGroups: MenuAddonGroup[];
+}

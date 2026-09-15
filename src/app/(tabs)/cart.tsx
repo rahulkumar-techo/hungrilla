@@ -21,6 +21,8 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 
 import { useCart } from "@/store/cart.store";
 import { DELIVERY_FEE } from "@/store/order.store";
+import { useAddressStore } from "@/store/address.store";
+import { useCalculateBillQuery } from "@/features/payment/hooks";
 import { theme } from "@/themes";
 
 import { ScrollView } from "react-native-gesture-handler";
@@ -30,15 +32,20 @@ const TAB_BAR_HEIGHT = 64;
 export default function Cart() {
   const router = useRouter();
   const { bottom: safeBottom } = useSafeAreaInsets();
+  const selectedAddress = useAddressStore((s) => s.selectedAddress);
 
   const billSheetRef = useRef<BottomSheetModal>(null);
-  const snapPoints = useMemo(() => ["45%"], []);
+  const snapPoints = useMemo(() => ["50%"], []);
 
   const items = useCart((s) => s.items) ?? [];
   const updateQuantity = useCart((s) => s.updateQuantity);
   const removeItem = useCart((s) => s.removeItem);
 
-
+  const { data: calculatedBill, isLoading: isCalculatingBill } = useCalculateBillQuery({
+    items,
+    address: selectedAddress,
+    restaurantId: items[0]?.restaurantId,
+  });
 
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -59,8 +66,11 @@ export default function Cart() {
     []
   );
 
-  const itemTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const total = itemTotal + DELIVERY_FEE;
+  const fallbackItemTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const itemTotal = calculatedBill?.itemTotal ?? fallbackItemTotal;
+  const deliveryCharge = calculatedBill?.deliveryCharge ?? (items.length > 0 ? DELIVERY_FEE : 0);
+  const taxesAndCharges = (calculatedBill?.taxBreakdown?.totalTax ?? 0) + (calculatedBill?.packagingCharge ?? 0) + (calculatedBill?.platformFee ?? 0);
+  const total = calculatedBill?.grandTotal ?? (fallbackItemTotal + deliveryCharge);
 
   const handleProceed = () => {
     router.push("/payment/orderSummary");
@@ -156,21 +166,28 @@ export default function Cart() {
 
             <View style={styles.totalLine}>
               <Text style={styles.totalLabel}>Item Total</Text>
-              <Text style={styles.totalValue}>₹{itemTotal}</Text>
+              <Text style={styles.totalValue}>₹{itemTotal.toFixed(2)}</Text>
             </View>
 
             <View style={styles.totalLine}>
               <Text style={styles.totalLabel}>Delivery Fee</Text>
-              <Text style={[styles.totalValue, styles.freeDelivery]}>
-                ₹{DELIVERY_FEE}
+              <Text style={[styles.totalValue, deliveryCharge === 0 && styles.freeDelivery]}>
+                {deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge.toFixed(2)}`}
               </Text>
             </View>
+
+            {taxesAndCharges > 0 && (
+              <View style={styles.totalLine}>
+                <Text style={styles.totalLabel}>Taxes & Charges</Text>
+                <Text style={styles.totalValue}>₹{taxesAndCharges.toFixed(2)}</Text>
+              </View>
+            )}
 
             <View style={styles.divider} />
 
             <View style={styles.totalLine}>
               <Text style={styles.totalLabel}>Grand Total</Text>
-              <Text style={styles.totalValue}>₹{total}</Text>
+              <Text style={styles.totalValue}>₹{total.toFixed(2)}</Text>
             </View>
           </View>
         </BottomSheetView>

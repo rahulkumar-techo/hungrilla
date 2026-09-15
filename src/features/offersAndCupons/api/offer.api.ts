@@ -1,6 +1,10 @@
 import { api } from "@/apis/client";
 import { CouponResponse } from "./coupon-types";
 
+// ============================================================================
+// OFFERS & COUPONS TYPE DEFINITIONS
+// ============================================================================
+
 /**
  * Represents a single active promotional offer/coupon.
  */
@@ -8,8 +12,11 @@ export interface Offer {
   /** Unique identifier for the offer */
   id: string;
 
-  /** Coupon code that customers must enter */
+  /** Coupon code that customers must enter (e.g., "HUNGRY50") */
   code: string;
+
+  /** Title or headline of the offer */
+  title?: string;
 
   /** Human-readable description of the offer */
   description: string;
@@ -17,11 +24,17 @@ export interface Offer {
   /** Percentage discount applied to the order (e.g., 10 = 10% off) */
   discountPercent: number;
 
-  /** Maximum discount amount that can be applied (caps the percentage discount) */
+  /** Maximum discount amount that can be applied in INR */
   maxDiscount: number;
 
   /** Minimum cart total required to use this coupon */
   minOrderAmount: number;
+
+  /** Terms and conditions for the offer */
+  termsAndConditions?: string[];
+
+  /** Expiry date in ISO string */
+  validTill?: string;
 }
 
 /**
@@ -33,7 +46,7 @@ export interface OfferResponse {
 }
 
 /**
- * Payload sent to the coupon validation endpoint.
+ * Payload sent to the coupon validation / application endpoint.
  */
 export interface ValidateCouponRequest {
   /** Coupon code entered by the customer */
@@ -41,16 +54,19 @@ export interface ValidateCouponRequest {
 
   /** Current cart subtotal + delivery fee before discount */
   cartTotal: number;
+
+  /** Restaurant ID where the coupon is being applied */
+  restaurantId?: string;
 }
 
 /**
- * Response shape from the coupon validation endpoint.
+ * Response shape from the coupon validation / application endpoint.
  */
 export interface ValidateCouponResponse {
   /** Whether the coupon is valid and applicable */
   valid: boolean;
 
-  /** Calculated discount amount in rupees */
+  /** Calculated discount amount in INR */
   discountAmount: number;
 
   /** Final payable amount after discount is applied */
@@ -58,44 +74,41 @@ export interface ValidateCouponResponse {
 
   /** Success or failure message from the backend */
   message: string;
+
+  /** Applied coupon code */
+  code?: string;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-export interface couponPayload {
+export interface CouponPayload {
   restaurantId?: string;
-  subtotal?: number
+  subtotal?: number;
 }
 
+export type couponPayload = CouponPayload;
 
+// ============================================================================
+// OFFERS & COUPONS API CLIENT
+// ============================================================================
 
 export const offerApi = {
   /**
    * @route   GET /api/offers/active
-   * @desc    Fetch all currently active promotional offers
+   * @desc    Fetch all currently active public promotional offers
    * @access  Public
    * @returns Promise<Offer[]>
    */
   async activeOffers(): Promise<Offer[]> {
-    const { data } = await api.get<OfferResponse>("/offers/active");
-    return data.offers;
+    try {
+      const response = await api.get<any>("/offers/active");
+      const data = response?.data;
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.offers)) return data.offers;
+      if (Array.isArray(data?.data?.offers)) return data.data.offers;
+      if (Array.isArray(data?.data)) return data.data;
+      return [];
+    } catch {
+      return [];
+    }
   },
 
   /**
@@ -105,29 +118,42 @@ export const offerApi = {
    * @param   payload Coupon code and current cart total
    * @returns Promise<ValidateCouponResponse>
    */
-  async validateCoupon(
-    payload: ValidateCouponRequest
-  ): Promise<ValidateCouponResponse> {
+  async validateCoupon(payload: ValidateCouponRequest): Promise<ValidateCouponResponse> {
     const { data } = await api.post<ValidateCouponResponse>(
       "/coupons/validate",
       payload
     );
-
     return data;
   },
 
-
   /**
-   * @route   POST /api/coupons/available?restaurantId=rest-abc123&subtotal=350
-   * @desc    available coupon, Applied coupons
-   * @access  public Access
-   * @param   payload restaurantId and subtotal
+   * @route   POST /api/coupons/apply
+   * @desc    Apply coupon to checkout session (Alias for /api/coupons/validate)
+   * @access  Private (Customer)
+   * @param   payload Coupon code, cart total, and restaurant ID
+   * @returns Promise<ValidateCouponResponse>
    */
-  async getCoupons(payload: couponPayload): Promise<CouponResponse> {
-    const { data } = await api.post<CouponResponse>(
-      `/coupons/available?restaurantId=${payload.restaurantId}&subtotal=${payload.subtotal}`,
+  async applyCoupon(payload: ValidateCouponRequest): Promise<ValidateCouponResponse> {
+    const { data } = await api.post<ValidateCouponResponse>(
+      "/coupons/apply",
       payload
     );
+    return data;
+  },
+
+  /**
+   * @route   GET /api/coupons/available
+   * @desc    Retrieve available and applicable coupons for a given restaurant and subtotal
+   * @access  Public
+   * @param   payload restaurantId and subtotal
+   */
+  async getCoupons(payload: CouponPayload): Promise<CouponResponse> {
+    const { data } = await api.get<CouponResponse>("/coupons/available", {
+      params: {
+        restaurantId: payload.restaurantId,
+        subtotal: payload.subtotal,
+      },
+    });
     return data;
   },
 };

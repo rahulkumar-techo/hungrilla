@@ -1,10 +1,11 @@
-import React, { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import { Image } from "expo-image";
+import { memo, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import Avatar from "@/components/ui/Avatar";
 import { theme } from "@/themes";
+import { useReportAbuse } from "../hooks/useReview.hook";
 import type { Review } from "../review-types";
 
 export interface ReviewItemProps {
@@ -27,12 +28,68 @@ const formatReviewDate = (isoDateString?: string): string => {
 
 /**
  * ReviewItem Component
- * Displays a single customer review with user info, rating, tags, comment, images, and admin reply.
+ * Displays a single customer review with user info, rating, tags, comment, images, admin reply,
+ * and Report Abuse action for community safety.
  */
 export const ReviewItem = memo(({ review }: ReviewItemProps) => {
+  const [isReportedLocally, setIsReportedLocally] = useState(Boolean(review.isReported));
+  const reportMutation = useReportAbuse();
+
+  const isReported = isReportedLocally || Boolean(review.isReported);
+
+  const handleReport = () => {
+    if (isReported) {
+      Alert.alert("Already Reported", "You have already reported this review. Our moderation team is reviewing it.");
+      return;
+    }
+
+    Alert.alert(
+      "Report Review",
+      "Why are you reporting this review?",
+      [
+        {
+          text: "Inappropriate / Offensive",
+          onPress: () => submitReport("Inappropriate / Offensive Content"),
+        },
+        {
+          text: "Spam / Fake Review",
+          onPress: () => submitReport("Spam / Fake Review"),
+        },
+        {
+          text: "Harassment / Abusive",
+          onPress: () => submitReport("Harassment or Abusive Behavior"),
+        },
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
+  const submitReport = async (reason: string) => {
+    try {
+      await reportMutation.mutateAsync({
+        reviewId: review.id,
+        payload: { reportReason: reason },
+      });
+      setIsReportedLocally(true);
+      Alert.alert(
+        "Report Submitted",
+        "Thank you. This review has been reported and will be reviewed by our team."
+      );
+    } catch (err: any) {
+      Alert.alert(
+        "Report Failed",
+        err?.response?.data?.message || err?.message || "Failed to submit report. Please try again."
+      );
+    }
+  };
+
   return (
     <View style={styles.reviewItem}>
-      {/* Header: User Avatar, Name, Date & Rating Badge */}
+      {/* Header: User Avatar, Name, Date, Rating Badge & Report Action */}
       <View style={styles.reviewHeader}>
         <View style={styles.userInfo}>
           <Avatar
@@ -50,12 +107,44 @@ export const ReviewItem = memo(({ review }: ReviewItemProps) => {
           </View>
         </View>
 
-        {/* Rating Pill */}
-        <View style={styles.ratingBadge}>
-          <Ionicons name="star" size={13} color={theme.colors.surface.primary} />
-          <Text style={styles.ratingBadgeText}>
-            {(review.rating ?? 5).toFixed(1)}
-          </Text>
+        <View style={styles.headerRight}>
+          {/* Rating Pill */}
+          <View style={styles.ratingBadge}>
+            <Ionicons name="star" size={13} color={theme.colors.surface.primary} />
+            <Text style={styles.ratingBadgeText}>
+              {(review.rating ?? 5).toFixed(1)}
+            </Text>
+          </View>
+
+          {/* Report Abuse Button / Reported Badge */}
+          {isReported ? (
+            <View style={styles.reportedBadge}>
+              <Ionicons name="flag" size={12} color={theme.colors.warning[500]} />
+              <Text style={styles.reportedBadgeText}>Reported</Text>
+            </View>
+          ) : (
+            <Pressable
+              hitSlop={8}
+              onPress={handleReport}
+              disabled={reportMutation.isPending}
+              style={({ pressed }) => [
+                styles.reportBtn,
+                pressed && { opacity: 0.6 },
+              ]}
+              accessibilityLabel="Report review"
+              accessibilityRole="button"
+            >
+              {reportMutation.isPending ? (
+                <ActivityIndicator size="small" color={theme.colors.text.tertiary} />
+              ) : (
+                <Ionicons
+                  name="flag-outline"
+                  size={16}
+                  color={theme.colors.text.tertiary}
+                />
+              )}
+            </Pressable>
+          )}
         </View>
       </View>
 
@@ -131,6 +220,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
+  reportBtn: {
+    padding: theme.spacing[1],
+    borderRadius: theme.radius.full,
+  },
+  reportedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: theme.colors.warning[50],
+    borderWidth: 1,
+    borderColor: theme.colors.warning[100],
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: 2,
+    borderRadius: theme.radius.xs,
+    gap: 3,
+  },
+  reportedBadgeText: {
+    fontSize: theme.typography.size.xs,
+    fontFamily: theme.typography.family.medium,
+    color: theme.colors.warning[500],
   },
   userInfo: {
     flexDirection: "row",

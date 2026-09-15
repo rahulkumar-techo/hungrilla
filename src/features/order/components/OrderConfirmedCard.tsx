@@ -7,6 +7,7 @@ import {
     ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { ROUTES } from "@/constant/routes";
 
 // ─── Theme Tokens ───────────────────────────────────────────────
 import {
@@ -30,13 +31,21 @@ type OrderConfirmedCardProps = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────
-const formatCurrency = (amount: number) => `₹${amount.toFixed(2)}`;
+const formatCurrency = (amount?: number | string | null) => {
+    const num = Number(amount ?? 0);
+    return `₹${isNaN(num) ? "0.00" : num.toFixed(2)}`;
+};
 
-const formatOrderId = (id: string) => `#${id.slice(-6).toUpperCase()}`;
+const formatOrderId = (id?: string | number | null) => {
+    if (!id) return "#ORDER";
+    const str = String(id);
+    return `#${str.slice(-6).toUpperCase()}`;
+};
 
-const formatPlacedAt = (isoDate: string) => {
+const formatPlacedAt = (isoDate?: string | Date | null) => {
+    if (!isoDate) return "Just now";
     const date = new Date(isoDate);
-    if (Number.isNaN(date.getTime())) return "";
+    if (Number.isNaN(date.getTime())) return "Just now";
     return date.toLocaleString(undefined, {
         day: "2-digit",
         month: "short",
@@ -45,18 +54,45 @@ const formatPlacedAt = (isoDate: string) => {
     });
 };
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
+const STATUS_LABELS: Record<string, string> = {
     placed: "Order Placed",
+    pending: "Order Placed",
+    confirmed: "Confirmed",
     accepted: "Accepted",
     preparing: "Preparing",
     ready: "Ready for Pickup",
     picked_up: "Picked Up",
     on_the_way: "On the Way",
+    out_for_delivery: "Out for Delivery",
     delivered: "Delivered",
     cancelled: "Cancelled",
 };
 
-const isNegativeStatus = (status: OrderStatus) => status === "cancelled";
+const getStatusLabel = (status?: string | null) => {
+    if (!status) return "Order Placed";
+    const key = String(status).toLowerCase().trim();
+    return STATUS_LABELS[key] || String(status);
+};
+
+const isNegativeStatus = (status?: string | null) => {
+    if (!status) return false;
+    return String(status).toLowerCase().trim() === "cancelled";
+};
+
+const formatDeliveryAddress = (address: any): string => {
+    if (!address) return "your delivery address";
+    if (typeof address === "string") return address;
+    if (typeof address === "object") {
+        return (
+            address.addressLine ||
+            address.address ||
+            address.street ||
+            address.city ||
+            "your delivery address"
+        );
+    }
+    return String(address);
+};
 
 // ─── Main Component ─────────────────────────────────────────────
 export default function OrderConfirmedCard({
@@ -66,22 +102,28 @@ export default function OrderConfirmedCard({
 }: OrderConfirmedCardProps) {
     const router = useRouter();
 
+    const orderId =
+        order?.id ||
+        (order as any)?._id ||
+        (order as any)?.orderId ||
+        "";
+
     const handleTrackOrder =
         onTrackOrder ??
         (() => {
             if (order) {
-                router.push({
+                router.replace({
                     pathname: "/orders/trackOrder" as any,
                     params: {
-                        orderId: order.id,
+                        orderId: String(orderId),
                         orderData: JSON.stringify(order),
                     },
                 });
             } else {
-                router.push("/profile/orders");
+                router.replace("/profile/orders");
             }
         });
-    const handleBackHome = onBackHome ?? (() => router.replace("/home"));
+    const handleBackHome = onBackHome ?? (() => router.replace(ROUTES.TABS.HOME));
 
     // No order to render a bill from yet.
     if (!order) {
@@ -105,6 +147,22 @@ export default function OrderConfirmedCard({
         );
     }
 
+    const items = Array.isArray(order.items)
+        ? order.items
+        : Array.isArray((order as any).orderItems)
+        ? (order as any).orderItems
+        : [];
+
+    const subtotal = Number(order.subtotal ?? (order as any).subTotal ?? 0);
+    const deliveryCharge = Number(
+        order.deliveryCharge ?? (order as any).deliveryFee ?? 0
+    );
+    const totalAmount = Number(
+        order.totalAmount ??
+            (order as any).grandTotal ??
+            subtotal + deliveryCharge
+    );
+
     // ─── Sub-components ─────────────────────────────────────────
     const renderHeader = () => (
         <View style={styles.headerSection}>
@@ -115,7 +173,7 @@ export default function OrderConfirmedCard({
             </View>
             <Text style={styles.title}>Order Confirmed!</Text>
             <Text style={styles.subtitle}>
-                Your order will be delivered to {order.deliveryAddress}.
+                Your order will be delivered to {formatDeliveryAddress(order.deliveryAddress)}.
             </Text>
         </View>
     );
@@ -124,7 +182,7 @@ export default function OrderConfirmedCard({
         <View style={[styles.card, styles.orderInfoCard]}>
             <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Order ID</Text>
-                <Text style={styles.infoValue}>{formatOrderId(order.id)}</Text>
+                <Text style={styles.infoValue}>{formatOrderId(orderId)}</Text>
             </View>
             <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Placed</Text>
@@ -150,7 +208,7 @@ export default function OrderConfirmedCard({
                         isNegativeStatus(order.orderStatus) && styles.statusTextError,
                     ]}
                 >
-                    {STATUS_LABELS[order.orderStatus]}
+                    {getStatusLabel(order.orderStatus)}
                 </Text>
             </View>
         </View>
@@ -161,27 +219,34 @@ export default function OrderConfirmedCard({
             <Text style={styles.detailsTitle}>Order Details</Text>
             <View style={styles.divider} />
 
-            {order.items.map((item) => (
-                <View style={styles.itemRow} key={item.id}>
-                    <Text style={styles.itemName}>
-                        {item.name} ×{item.quantity}
-                    </Text>
-                    <Text style={styles.itemPrice}>
-                        {formatCurrency(item.price * item.quantity)}
-                    </Text>
-                </View>
-            ))}
+            {items.map((item: any, idx: number) => {
+                const name = item?.name || item?.itemName || `Item #${idx + 1}`;
+                const quantity = Number(item?.quantity ?? 1);
+                const price = Number(item?.price ?? item?.itemPrice ?? 0);
+                const key = item?.id ? String(item.id) : `order-item-${idx}`;
+
+                return (
+                    <View style={styles.itemRow} key={key}>
+                        <Text style={styles.itemName}>
+                            {name} ×{quantity}
+                        </Text>
+                        <Text style={styles.itemPrice}>
+                            {formatCurrency(price * quantity)}
+                        </Text>
+                    </View>
+                );
+            })}
 
             <View style={styles.divider} />
 
             <View style={styles.itemRow}>
                 <Text style={styles.itemName}>Subtotal</Text>
-                <Text style={styles.itemPrice}>{formatCurrency(order.subtotal)}</Text>
+                <Text style={styles.itemPrice}>{formatCurrency(subtotal)}</Text>
             </View>
             <View style={styles.itemRow}>
                 <Text style={styles.itemName}>Delivery</Text>
                 <Text style={styles.itemPrice}>
-                    {formatCurrency(order.deliveryCharge)}
+                    {formatCurrency(deliveryCharge)}
                 </Text>
             </View>
 
@@ -190,7 +255,7 @@ export default function OrderConfirmedCard({
             <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Total</Text>
                 <Text style={styles.totalValue}>
-                    {formatCurrency(order.totalAmount)}
+                    {formatCurrency(totalAmount)}
                 </Text>
             </View>
         </View>

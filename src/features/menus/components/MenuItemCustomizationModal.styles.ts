@@ -1,0 +1,171 @@
+import { StyleSheet } from "react-native";
+import { colors, theme } from "@/themes";
+
+export const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
+  },
+  dimDismiss: {
+    flex: 1,
+  },
+  sheetContainer: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "85%",
+    paddingTop: 16,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  sheetTitleWrap: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  sheetTitle: {
+    fontSize: 17,
+    fontFamily: theme.typography.family.bold,
+    color: "#111827",
+  },
+  sheetSubtitle: {
+    fontSize: 12,
+    fontFamily: theme.typography.family.regular,
+    color: "#6B7280",
+    marginTop: 2,
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F3F4F6",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingBox: {
+    padding: 36,
+    alignItems: "center",
+    gap: 8,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: "#6B7280",
+  },
+  scrollBody: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  section: {
+    marginBottom: 20,
+  },
+  sectionHeadingRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontFamily: theme.typography.family.semiBold,
+    color: "#374151",
+  },
+  requiredBadge: {
+    fontSize: 10,
+    fontFamily: theme.typography.family.bold,
+    color: colors.primary[600],
+    backgroundColor: colors.primary[50],
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  optionalBadge: {
+    fontSize: 10,
+    fontFamily: theme.typography.family.medium,
+    color: "#6B7280",
+    backgroundColor: "#F3F4F6",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  optionRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#F3F4F6",
+    marginBottom: 8,
+    backgroundColor: "#FAFAFA",
+  },
+  optionRowSelected: {
+    borderColor: colors.primary[300],
+    backgroundColor: colors.primary[50] || "#FFF5F5",
+  },
+  optionLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  optionLabel: {
+    fontSize: 14,
+    fontFamily: theme.typography.family.regular,
+    color: "#374151",
+  },
+  optionLabelBold: {
+    fontFamily: theme.typography.family.semiBold,
+    color: "#111827",
+  },
+  optionPrice: {
+    fontSize: 13,
+    fontFamily: theme.typography.family.medium,
+    color: "#4B5563",
+  },
+  footerBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#F3F4F6",
+    backgroundColor: "#FFFFFF",
+  },
+  footerPriceWrap: {
+    justifyContent: "center",
+  },
+  footerPriceLabel: {
+    fontSize: 11,
+    fontFamily: theme.typography.family.medium,
+    color: "#6B7280",
+    textTransform: "uppercase",
+  },
+  footerPriceValue: {
+    fontSize: 18,
+    fontFamily: theme.typography.family.bold,
+    color: colors.primary[600],
+  },
+  addCartBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.primary[500],
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+  },
+  addCartBtnText: {
+    fontSize: 14,
+    fontFamily: theme.typography.family.bold,
+    color: "#FFFFFF",
+  },
+});

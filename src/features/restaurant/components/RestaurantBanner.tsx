@@ -48,14 +48,22 @@ export const RestaurantBanner = ({
 
   return (
     <View style={[styles.container, style]}>
-      {/* Overlapping Square Logo Box (Only logo overlays onto hero image) */}
-      <View style={styles.logoBox}>
-        <Image
-          source={{ uri: logo || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=300&auto=format&fit=crop"}}
-          style={styles.logo}
-          contentFit="cover"
-          transition={200}
-        />
+      {/* Square Logo / Empty Restaurant Icon Box */}
+      <View style={[styles.logoBox, !logo && styles.logoBoxEmpty]}>
+        {logo ? (
+          <Image
+            source={{ uri: logo }}
+            style={styles.logo}
+            contentFit="cover"
+            transition={200}
+          />
+        ) : (
+          <Ionicons
+            name="restaurant"
+            size={30}
+            color={theme.colors.primary[500]}
+          />
+        )}
       </View>
 
       {/* Restaurant Information */}
@@ -105,30 +113,33 @@ export default RestaurantBanner;
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     marginTop: 0,
     paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[2],
+    paddingTop: theme.spacing[3],
     paddingBottom: theme.spacing[3],
-
   },
   logoBox: {
-    width: 72,
-    height: 72,
+    width: 68,
+    height: 68,
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surface.primary,
-    borderWidth: 2.5,
-    borderColor: theme.colors.surface.primary,
-    marginTop: -36, // Only the logo card overlaps the hero image above
+    borderWidth: 1.5,
+    borderColor: theme.colors.border.light,
+    marginTop: 0,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 20,
+  },
+  logoBoxEmpty: {
+    backgroundColor: theme.colors.primary[50],
+    borderColor: theme.colors.primary[100],
   },
   logo: {
     width: "100%",

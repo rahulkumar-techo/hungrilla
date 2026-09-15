@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from "react";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useLocalSearchParams } from "expo-router";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -8,8 +10,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import Ionicons from "@react-native-vector-icons/ionicons";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -17,10 +17,23 @@ import { theme } from "@/themes";
 import { ReviewEmptyState } from "../components/ReviewEmptyState";
 import { ReviewItem } from "../components/ReviewItem";
 import { ReviewScoreBanner } from "../components/ReviewScoreBanner";
-import { useRestaurantReviews } from "../hooks/useReview.hook";
+import { WriteReviewModal } from "../components/WriteReviewModal";
+import {
+  useCanReviewRestaurant,
+  useRestaurantReviews,
+} from "../hooks/useReview.hook";
 import type { Review } from "../review-types";
 
-type FilterTab = "all" | "5" | "4" | "3" | "2" | "1" | "food" | "delivery";
+type FilterTab =
+  | "all"
+  | "5"
+  | "4"
+  | "3"
+  | "2"
+  | "1"
+  | "food"
+  | "delivery"
+  | "with_photos";
 
 interface FilterOption {
   id: FilterTab;
@@ -36,6 +49,7 @@ const FILTER_OPTIONS: FilterOption[] = [
   { id: "1", label: "1 ★" },
   { id: "food", label: "Food" },
   { id: "delivery", label: "Delivery" },
+  { id: "with_photos", label: "Photos" },
 ];
 
 export interface ReviewScreenProps {
@@ -45,12 +59,16 @@ export interface ReviewScreenProps {
 /**
  * ReviewScreen Component
  * Displays complete customer reviews, rating distribution, filter tabs, and photo galleries.
+ * Only verified customers who ordered from this restaurant can write a review (Zomato/Swiggy standard).
  */
 export const ReviewScreen = (props: ReviewScreenProps) => {
   const params = useLocalSearchParams<{ restaurantId?: string }>();
   const restaurantId = props.restaurantId || params.restaurantId || "";
 
   const [selectedFilter, setSelectedFilter] = useState<FilterTab>("all");
+  const [writeReviewVisible, setWriteReviewVisible] = useState(false);
+
+  const { canReview, eligibleOrder } = useCanReviewRestaurant(restaurantId);
 
   const {
     data,
@@ -86,12 +104,19 @@ export const ReviewScreen = (props: ReviewScreenProps) => {
     if (selectedFilter === "delivery") {
       return reviews.filter((r) => r.reviewType === "delivery");
     }
+    if (selectedFilter === "with_photos") {
+      return reviews.filter((r) => r.images && r.images.length > 0);
+    }
     return reviews;
   }, [reviews, selectedFilter]);
 
   return (
     <Screen>
-      <ScreenHeader title="Ratings & Reviews" />
+      <ScreenHeader
+        title="Ratings & Reviews"
+        rightIcon={canReview ? "create-outline" : undefined}
+        onRightPress={canReview ? () => setWriteReviewVisible(true) : undefined}
+      />
 
       {isLoading ? (
         <View style={styles.centerContainer}>
@@ -173,11 +198,21 @@ export const ReviewScreen = (props: ReviewScreenProps) => {
           renderItem={({ item }) => <ReviewItem review={item} />}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <ReviewEmptyState />
+              <ReviewEmptyState
+                onWriteReview={canReview ? () => setWriteReviewVisible(true) : undefined}
+              />
             </View>
           }
         />
       )}
+
+      {/* Write a Review Modal */}
+      <WriteReviewModal
+        visible={writeReviewVisible}
+        onClose={() => setWriteReviewVisible(false)}
+        restaurantId={restaurantId}
+        orderId={eligibleOrder?.id}
+      />
     </Screen>
   );
 };

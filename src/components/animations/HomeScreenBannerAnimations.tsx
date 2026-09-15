@@ -34,10 +34,14 @@ const BANNER_HEIGHT = 155
 
 const SPRING_CONFIG = { damping: 12, stiffness: 110, mass: 0.8 }
 
+const GRADIENT_START = { x: 0.5, y: 0 }
+const GRADIENT_END = { x: 0.5, y: 1 }
+const GRADIENT_LOCATIONS = [0, 0.12, 0.84, 1] as const
+
 // ---------------------------------------------------------------------------
 // High-Quality Food SVG Icons
 // ---------------------------------------------------------------------------
-const PizzaIcon = () => (
+const PizzaIcon = memo(() => (
   <Svg viewBox="0 0 100 100" width="100%" height="100%">
     <Path d="M50 8 L92 82 A48 48 0 0 1 8 82 Z" fill="#F2B33D" />
     <Path d="M50 8 L92 82 A48 48 0 0 1 8 82 Z" fill="none" stroke="#D89425" strokeWidth={3} />
@@ -49,9 +53,9 @@ const PizzaIcon = () => (
     <Circle cx={66} cy={60} r={4.5} fill="#6E9C4A" />
     <Circle cx={50} cy={36} r={4.5} fill="#6E9C4A" />
   </Svg>
-)
+))
 
-const BurgerIcon = () => (
+const BurgerIcon = memo(() => (
   <Svg viewBox="0 0 100 100" width="100%" height="100%">
     <Path d="M18 44 Q50 18 82 44 L82 50 L18 50 Z" fill="#E3A544" />
     <Ellipse cx={50} cy={44} rx={26} ry={4} fill="#F2C878" opacity={0.7} />
@@ -65,9 +69,9 @@ const BurgerIcon = () => (
     <Circle cx={42} cy={34} r={1.8} fill="#F6E7C8" />
     <Circle cx={58} cy={34} r={1.8} fill="#F6E7C8" />
   </Svg>
-)
+))
 
-const BiryaniIcon = () => (
+const BiryaniIcon = memo(() => (
   <Svg viewBox="0 0 100 100" width="100%" height="100%">
     <Path d="M14 52 Q50 40 86 52 L80 78 Q50 88 20 78 Z" fill="#C97B2E" />
     <Path d="M14 52 Q50 40 86 52 Q50 64 14 52 Z" fill="#EFC27A" />
@@ -78,9 +82,9 @@ const BiryaniIcon = () => (
     <Ellipse cx={30} cy={53} rx={3} ry={1.6} fill="#5C8A3C" />
     <Path d="M12 52 Q50 66 88 52 L86 56 Q50 70 14 56 Z" fill="#B5691F" />
   </Svg>
-)
+))
 
-const DessertIcon = () => (
+const DessertIcon = memo(() => (
   <Svg viewBox="0 0 100 100" width="100%" height="100%">
     <Rect x={30} y={52} width={40} height={34} rx={4} fill="#6B3A22" />
     <Rect x={30} y={52} width={40} height={10} fill="#8A4E2C" />
@@ -89,9 +93,9 @@ const DessertIcon = () => (
     <Rect x={47} y={16} width={4} height={12} rx={2} fill="#6B8A4A" />
     <Ellipse cx={50} cy={86} rx={22} ry={4} fill="#4A2716" opacity={0.4} />
   </Svg>
-)
+))
 
-const DrinkIcon = () => (
+const DrinkIcon = memo(() => (
   <Svg viewBox="0 0 100 100" width="100%" height="100%">
     <Path d="M30 22 L70 22 L64 88 Q50 94 36 88 Z" fill="#F2A93C" />
     <Path d="M30 22 L70 22 L67 38 L33 38 Z" fill="#F8D080" />
@@ -100,9 +104,9 @@ const DrinkIcon = () => (
     <Rect x={46} y={60} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.7} />
     <Rect x={38} y={70} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.6} />
   </Svg>
-)
+))
 
-const RollIcon = () => (
+const RollIcon = memo(() => (
   <Svg viewBox="0 0 100 100" width="100%" height="100%">
     <Ellipse cx={50} cy={50} rx={18} ry={42} fill="#E8B04A" transform="rotate(70 50 50)" />
     <Ellipse
@@ -120,7 +124,7 @@ const RollIcon = () => (
     <Circle cx={55} cy={52} r={3} fill="#D8452B" />
     <Circle cx={48} cy={62} r={3} fill="#6E9C4A" />
   </Svg>
-)
+))
 
 // ---------------------------------------------------------------------------
 // Deals Data Definition
@@ -133,6 +137,7 @@ interface PromoItem {
   badge: string
   cta: string
   bgGradient: [string, string, ...string[]]
+  gradientColors: [string, string, string, string]
   accentColor: string
   badgeColor: string
   badgeTextColor: string
@@ -148,58 +153,63 @@ const DEALS: PromoItem[] = [
     badge: '50% OFF',
     cta: 'Order Pizza',
     bgGradient: ['#FFE9D6', '#FFD8B8', '#FFF3E8'],
-    accentColor: '#FF6B00',
-    badgeColor: '#FF6B00',
+    gradientColors: ['rgba(255, 255, 255, 0.35)', '#FFE9D6', '#FFD8B8', 'rgba(255, 255, 255, 0)'],
+    accentColor: '#E64A19',
+    badgeColor: '#D8452B',
     badgeTextColor: '#FFFFFF',
     IconComponent: PizzaIcon,
   },
   {
     id: 'burger',
-    tag: '🍔 CHEESY BITES',
-    headline: 'BUY 1 GET 1',
-    subheadline: 'Juicy burgers & crispy fries',
-    badge: 'BOGO FREE',
-    cta: 'Grab Burger',
-    bgGradient: ['#FFE8E4', '#FFD4CC', '#FFF1EF'],
-    accentColor: '#E64A19',
-    badgeColor: '#E64A19',
+    tag: '🍔 JUICY SAVINGS',
+    headline: 'UP TO 40% OFF',
+    subheadline: 'Smash burgers & loaded fries',
+    badge: '40% OFF',
+    cta: 'Grab Burgers',
+    bgGradient: ['#FFF0D4', '#FFE2A8', '#FFF7E8'],
+    gradientColors: ['rgba(255, 255, 255, 0.35)', '#FFF0D4', '#FFE2A8', 'rgba(255, 255, 255, 0)'],
+    accentColor: '#D97706',
+    badgeColor: '#E3A544',
     badgeTextColor: '#FFFFFF',
     IconComponent: BurgerIcon,
   },
   {
     id: 'biryani',
-    tag: '👑 ROYAL FEAST',
-    headline: 'UP TO 40% OFF',
-    subheadline: 'Authentic rich Dum Biryani',
-    badge: 'SAVE 40%',
-    cta: 'Taste Now',
-    bgGradient: ['#FFF0D4', '#FFE1AB', '#FFF6E5'],
-    accentColor: '#F57C00',
-    badgeColor: '#F57C00',
+    tag: '🍚 ROYAL FEAST',
+    headline: 'FLAT ₹150 OFF',
+    subheadline: 'Dum cooked authentic biryani',
+    badge: '₹150 OFF',
+    cta: 'Taste Biryani',
+    bgGradient: ['#FFF3E0', '#FFE0B2', '#FFF8F0'],
+    gradientColors: ['rgba(255, 255, 255, 0.35)', '#FFF3E0', '#FFE0B2', 'rgba(255, 255, 255, 0)'],
+    accentColor: '#C97B2E',
+    badgeColor: '#B5691F',
     badgeTextColor: '#FFFFFF',
     IconComponent: BiryaniIcon,
   },
   {
     id: 'dessert',
-    tag: '🍰 SWEET CRAVING',
-    headline: 'FROM ₹49 ONLY',
-    subheadline: 'Delicious cakes & sundaes',
-    badge: 'FROM ₹49',
+    tag: '🍰 SWEET DELIGHTS',
+    headline: 'BUY 1 GET 1 FREE',
+    subheadline: 'Cheesecakes, brownies & more',
+    badge: 'BOGO',
     cta: 'Treat Yourself',
     bgGradient: ['#FCE4EC', '#F8BBD0', '#FFF0F5'],
-    accentColor: '#D81B60',
-    badgeColor: '#D81B60',
+    gradientColors: ['rgba(255, 255, 255, 0.35)', '#FCE4EC', '#F8BBD0', 'rgba(255, 255, 255, 0)'],
+    accentColor: '#C2185B',
+    badgeColor: '#E8536E',
     badgeTextColor: '#FFFFFF',
     IconComponent: DessertIcon,
   },
   {
-    id: 'drink',
+    id: 'drinks',
     tag: '🥤 CHILLED SIPS',
-    headline: 'FREE DRINK',
-    subheadline: 'On orders above ₹249',
+    headline: 'FREE BEVERAGE',
+    subheadline: 'On all orders above ₹299',
     badge: 'FREE BEV',
     cta: 'Claim Drink',
     bgGradient: ['#FFF8E1', '#FFECB3', '#FFFDF5'],
+    gradientColors: ['rgba(255, 255, 255, 0.35)', '#FFF8E1', '#FFECB3', 'rgba(255, 255, 255, 0)'],
     accentColor: '#FB8C00',
     badgeColor: '#FB8C00',
     badgeTextColor: '#FFFFFF',
@@ -213,6 +223,7 @@ const DEALS: PromoItem[] = [
     badge: '₹100 OFF',
     cta: 'Order Rolls',
     bgGradient: ['#FFEFE6', '#FFD8C2', '#FFF5EE'],
+    gradientColors: ['rgba(255, 255, 255, 0.35)', '#FFEFE6', '#FFD8C2', 'rgba(255, 255, 255, 0)'],
     accentColor: '#E65100',
     badgeColor: '#E65100',
     badgeTextColor: '#FFFFFF',
@@ -223,7 +234,7 @@ const DEALS: PromoItem[] = [
 // ---------------------------------------------------------------------------
 // Sparkle Star Component
 // ---------------------------------------------------------------------------
-const Sparkle: React.FC<{ style?: object; color?: string }> = ({ style, color = '#FF6B00' }) => {
+const Sparkle = memo(function Sparkle({ style, color = '#FF6B00' }: { style?: object; color?: string }) {
   const rot = useSharedValue(0)
 
   useEffect(() => {
@@ -249,7 +260,7 @@ const Sparkle: React.FC<{ style?: object; color?: string }> = ({ style, color = 
       </Svg>
     </Animated.View>
   )
-}
+})
 
 // ---------------------------------------------------------------------------
 // Main Animated Banner Component
@@ -364,18 +375,12 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
 
   return (
     <LinearGradient
-      colors={[
-        'rgba(255, 255, 255, 0.35)',
-        currentDeal.bgGradient[0],
-        currentDeal.bgGradient[1] || currentDeal.bgGradient[0],
-        'rgba(255, 255, 255, 0)',
-      ]}
-      locations={[0, 0.12, 0.84, 1]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
+      colors={currentDeal.gradientColors}
+      locations={GRADIENT_LOCATIONS}
+      start={GRADIENT_START}
+      end={GRADIENT_END}
       style={[styles.wrapper, style]}
       onLayout={onLayout}
-      
     >
       {/* Top children: Header, SearchBar, Filters covered by the ambient gradient */}
       {children}

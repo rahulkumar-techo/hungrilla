@@ -1,4 +1,4 @@
-import { api } from "@/apis";
+import { api } from "@/apis/client";
 import { RestaurantDetailsResponse } from "../restaurant.type";
 import { MenusResponse } from "@/features/menus";
 

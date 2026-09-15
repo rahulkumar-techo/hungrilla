@@ -96,9 +96,13 @@ const Invoice = memo(function Invoice({ invoice }: InvoiceProps) {
 
             {/* Customer */}
             <Text style={styles.sectionTitle}>CUSTOMER</Text>
-            <Text style={styles.customerName}>{invoice.customer.name}</Text>
-            <Text style={styles.customerMeta}>{invoice.customer.phone}</Text>
-            <Text style={styles.customerMeta}>{invoice.customer.address}</Text>
+            <Text style={styles.customerName}>{invoice?.customer?.name || "Customer"}</Text>
+            <Text style={styles.customerMeta}>{invoice?.customer?.phone || ""}</Text>
+            <Text style={styles.customerMeta}>
+                {typeof invoice?.customer?.address === "object"
+                    ? (invoice.customer.address as any).addressLine || (invoice.customer.address as any).address || "Delivery Address"
+                    : String(invoice?.customer?.address || "Delivery Address")}
+            </Text>
 
             <Divider />
 
@@ -109,26 +113,26 @@ const Invoice = memo(function Invoice({ invoice }: InvoiceProps) {
                 <Text style={[styles.tableHeading, styles.amount]}>PRICE</Text>
             </View>
 
-            {invoice.items.map(item => (
-                <View key={item.id} style={styles.itemRow}>
-                    <Text style={styles.qty}>{item.quantity}</Text>
-                    <Text style={styles.item}>{item.name}</Text>
-                    <Text style={styles.amount}>₹{item.amount}</Text>
+            {(invoice.items || []).map((item, idx) => (
+                <View key={item.id || `inv-item-${idx}`} style={styles.itemRow}>
+                    <Text style={styles.qty}>{item.quantity ?? 1}</Text>
+                    <Text style={styles.item}>{item.name || "Item"}</Text>
+                    <Text style={styles.amount}>₹{Number(item.amount ?? 0).toFixed(2)}</Text>
                 </View>
             ))}
 
             <Divider />
 
             {/* Totals */}
-            <Row label="Subtotal" value={`₹${invoice.subtotal}`} />
-            <Row label="Delivery" value={`₹${invoice.deliveryCharge}`} />
-            <Row label="GST" value={`₹${invoice.tax}`} />
+            <Row label="Subtotal" value={`₹${Number(invoice.subtotal ?? 0).toFixed(2)}`} />
+            <Row label="Delivery" value={`₹${Number(invoice.deliveryCharge ?? 0).toFixed(2)}`} />
+            <Row label="GST" value={`₹${Number(invoice.tax ?? 0).toFixed(2)}`} />
 
             <Divider />
 
             <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>TOTAL</Text>
-                <Text style={styles.totalValue}>₹{invoice.total}</Text>
+                <Text style={styles.totalValue}>₹{Number(invoice.total ?? 0).toFixed(2)}</Text>
             </View>
 
             <Divider />

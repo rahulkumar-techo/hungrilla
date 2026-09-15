@@ -6,4 +6,7 @@ export * from "./components/ReviewItem";
 export * from "./components/ReviewScoreBanner";
 export * from "./components/ReviewEmptyState";
 export * from "./components/ReviewCard";
+export * from "./components/WriteReviewModal";
+export * from "./components/GlobalDeliveryReviewModal";
+export * from "./store/reviewModal.store";
 export * from "./screens/Review.screen";

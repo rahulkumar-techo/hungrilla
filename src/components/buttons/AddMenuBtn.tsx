@@ -6,23 +6,32 @@ import { theme } from "@/themes";
 import { getItemCount, useCart } from "@/store/cart.store";
 import { useAddToCart } from "@/features/cart/hooks/useAddToCart";
 import { Menu } from "@/features/menus";
-import soundService from "@/services/sound.service";
 
 interface AddMenuBtnProps {
     item: Menu;
     available: boolean;
     /**
-     * "absolute" (default): unchanged behavior — overlaps the bottom edge of
-     * a parent image (e.g. RestaurantMenuCard). Parent must have
-     * `position: "relative"` for this to anchor correctly.
-     * "inline": renders as a normal flex item, for use inside a row like
-     * `keepSpace` alongside other siblings — justifyContent/alignItems on
-     * the parent row will apply to it like any other child.
+     * "absolute" (default): overlaps the bottom edge of a parent image.
+     * "inline": renders as a normal flex item.
      */
     layout?: "absolute" | "inline";
+    /**
+     * Whether this item has variants/customizations (size, crust, add-ons).
+     */
+    isCustomisable?: boolean;
+    /**
+     * Callback when user taps to customize this item.
+     */
+    onPressCustomize?: () => void;
 }
 
-function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
+function AddMenuBtn({
+    item,
+    available,
+    layout = "absolute",
+    isCustomisable = false,
+    onPressCustomize,
+}: AddMenuBtnProps) {
     const { updateQuantity } = useCart();
     const { handleAdd } = useAddToCart();
     const quantity = useCart((s) => getItemCount(s, String(item.id)));
@@ -30,8 +39,12 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
     const wrapStyle = layout === "absolute" ? styles.addBtnWrap : styles.addBtnWrapInline;
 
     const handleIncrement = () => {
+        if (quantity === 0 && isCustomisable && onPressCustomize) {
+            onPressCustomize();
+            return;
+        }
+
         Vibration.vibrate(40);
-        soundService.playClick()
         if (quantity === 0) {
             handleAdd({
                 id: String(item.id),
@@ -48,7 +61,6 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
 
     const handleDecrement = () => {
         Vibration.vibrate(40);
-
         if (quantity > 0) {
             updateQuantity(String(item.id), quantity - 1);
         }
@@ -81,6 +93,9 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
                     <Text style={styles.addBtnText}>ADD</Text>
                     <Ionicons name="add" size={16} color={theme.colors.primary[500]} style={styles.addPlus} />
                 </Pressable>
+                {isCustomisable && (
+                    <Text style={styles.customisableLabel}>customisable</Text>
+                )}
             </View>
         );
     }
@@ -106,6 +121,9 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
                     <Ionicons name="add" size={16} color={theme.colors.primary[500]} />
                 </Pressable>
             </View>
+            {isCustomisable && (
+                <Text style={styles.customisableLabel}>customised</Text>
+            )}
         </View>
     );
 }
@@ -113,7 +131,6 @@ function AddMenuBtn({ item, available, layout = "absolute" }: AddMenuBtnProps) {
 export default memo(AddMenuBtn);
 
 const styles = StyleSheet.create({
-    // Default: overlaps the bottom edge of a parent image (RestaurantMenuCard use-case).
     addBtnWrap: {
         position: "absolute",
         left: 0,
@@ -121,13 +138,9 @@ const styles = StyleSheet.create({
         bottom: -16,
         alignItems: "center",
     },
-
-    // Opt-in: plain flex item, so a parent row's justifyContent/alignItems
-    // (e.g. MenuDetailsScreen's `keepSpace`) actually applies to this.
     addBtnWrapInline: {
         alignItems: "center",
     },
-
     addBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -146,27 +159,29 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
         elevation: 2,
     },
-
     addBtnDisabled: {
         borderColor: theme.colors.text.disabled ?? "#C7C7C7",
     },
-
     addBtnText: {
         fontSize: 15,
         fontWeight: "800",
         color: theme.colors.primary[500],
         letterSpacing: 0.3,
     },
-
     addBtnTextDisabled: {
         color: theme.colors.text.disabled ?? "#C7C7C7",
         fontSize: 12,
     },
-
     addPlus: {
         marginLeft: 2,
     },
-
+    customisableLabel: {
+        fontSize: 10,
+        color: theme.colors.text.tertiary,
+        marginTop: 2,
+        fontFamily: theme.typography.family.regular,
+        textAlign: "center",
+    },
     stepper: {
         flexDirection: "row",
         alignItems: "center",
@@ -183,7 +198,6 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
         elevation: 2,
     },
-
     stepBtn: {
         width: 28,
         height: 28,
@@ -192,7 +206,6 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         backgroundColor: theme.colors.primary[50],
     },
-
     stepperQty: {
         fontSize: 15,
         fontWeight: "800",

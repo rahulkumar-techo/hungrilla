@@ -10,21 +10,25 @@ type CategoryChipProps = {
   onPress?: () => void;
 };
 
+const HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 } as const;
+
 function CategoryChip({
   name,
   image,
   selected = false,
   onPress,
 }: CategoryChipProps) {
+  const imageSource = React.useMemo(() => ({ uri: image }), [image]);
+
   return (
     <Pressable
       onPress={onPress}
       style={styles.container}
-      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+      hitSlop={HIT_SLOP}
     >
       <ExpoImage
-        source={{ uri: image }}
-        style={[styles.image, selected && styles.imageSelected]}
+        source={imageSource}
+        style={selected ? styles.imageActive : styles.image}
         contentFit="cover"
         transition={0}
         pointerEvents="none"
@@ -32,7 +36,7 @@ function CategoryChip({
       />
 
       <Text
-        style={[styles.name, selected && styles.selectedText]}
+        style={selected ? styles.nameActive : styles.name}
         numberOfLines={1}
         pointerEvents="none"
       >
@@ -56,7 +60,11 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: theme.colors.surface.secondary ?? "#F3F4F6",
   },
-  imageSelected: {
+  imageActive: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: theme.colors.surface.secondary ?? "#F3F4F6",
     borderWidth: 2,
     borderColor: theme.colors.primary[500],
   },
@@ -66,7 +74,10 @@ const styles = StyleSheet.create({
     color: theme.colors.text.primary,
     textAlign: "center",
   },
-  selectedText: {
+  nameActive: {
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: theme.typography.size.xs ?? 12,
     color: theme.colors.primary[500],
+    textAlign: "center",
   },
 });

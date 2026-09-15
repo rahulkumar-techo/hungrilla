@@ -64,6 +64,7 @@ export const ROUTES = {
     SETTINGS: "/profile/settings" as Href,
     ORDERS: "/profile/orders" as Href,
     ORDER_HISTORY: "/profile/order-history" as Href,
+    PAYMENTS: "/profile/payments" as Href,
     HELP: "/profile/help" as Href,
     ABOUT: "/profile/about" as Href,
   },

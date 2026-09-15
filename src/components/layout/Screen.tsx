@@ -32,11 +32,14 @@ type ScreenProps = {
   refreshControl?: React.ReactElement<RefreshControlProps>; 
 };
 
+const DEFAULT_SAFE_AREA: Edge[] = ["top"];
+const KEYBOARD_AVOIDING_STYLE = { flex: 1 };
+
 export default function Screen({
   children,
   scroll = false,
   keyboard = true,
-  safeArea = ["top"],
+  safeArea = DEFAULT_SAFE_AREA,
   backgroundColor = theme.colors.background.primary,
   style,
   contentContainerStyle,
@@ -145,7 +148,7 @@ export default function Screen({
     keyboard && !scroll ? (
       // Note: KeyboardAwareScrollView already handles keyboard avoidance itself
       // when scroll+keyboard are both true, so we skip double-wrapping in that case.
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={KEYBOARD_AVOIDING_STYLE} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {content}
       </KeyboardAvoidingView>
     ) : (

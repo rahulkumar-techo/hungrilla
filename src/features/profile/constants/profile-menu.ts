@@ -30,9 +30,9 @@ export const PROFILE_MENU: ProfileMenuSection[] = [
             },
             {
                 id: "payment",
-                title: "Payment Methods",
+                title: "Payment Settings",
                 icon: "card-outline",
-                route: ROUTES.PAYMENT.METHOD,
+                route: ROUTES.PROFILE.PAYMENTS,
             },
         ],
     },

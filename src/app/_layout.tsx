@@ -4,13 +4,14 @@ import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 
 import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import ReplaceCartModal from "@/features/cart/components/ReplaceCartModal";
+import GlobalDeliveryReviewModal from "@/features/review/components/GlobalDeliveryReviewModal";
 import HungrillaSplash from "@/components/HungrillaSplash";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
 
@@ -81,13 +82,19 @@ export default function RootLayout() {
                                         // Remove in future and manage seprate to fell different animations in each screen 
                                         animation: "slide_from_right",   // more GPU-friendly than "fade" on Android
                                         animationDuration: 220,
-                                        freezeOnBlur: true,              // stops off-screen screens re-rendering mid-transition
                                         headerShown: false,
+                                        gestureEnabled: true,
                                         contentStyle: { backgroundColor: theme.colors.background.primary },
                                     }}
-                                />
+                                >
+                                    <Stack.Screen name="index" options={{ gestureEnabled: false }} />
+                                    <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
+                                    <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
+                                </Stack>
                                 {/* replace Item if rest_id not matched */}
                                 <ReplaceCartModal />
+                                {/* Global Post-Delivery Rate & Review Modal */}
+                                <GlobalDeliveryReviewModal />
                                 {!customAnimDone && (
                                     <HungrillaSplash
                                         isAppReady={appReady}

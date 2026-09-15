@@ -21,7 +21,7 @@ import { theme } from "@/themes";
 
 import SectionHeader from "@/components/SectionHeader";
 import MenuSection from "@/components/sections/MenusSection";
-import { offers } from "@/constant/offer-data";
+import { useOffers } from "@/features/offersAndCupons/hooks/useOffersQuery.hook";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
 import { useMenus } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
@@ -29,7 +29,7 @@ import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import { FlashList } from "@shopify/flash-list";
 import { useAddressStore } from "@/store/address.store";
 import HomeScreenBannerAnimations from "@/components/animations/HomeScreenBannerAnimations";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Edge, useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Android needs this opt-in for LayoutAnimation in Old Architecture (Paper); iOS has it enabled by default, and in New Architecture (Fabric) it is a no-op.
 if (
@@ -77,23 +77,36 @@ export const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
 const DEFAULT_CATEGORY_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
+const STICKY_HEADER_INDICES = [1];
+const SCREEN_SAFE_AREA: Edge[] = ["bottom"];
+
+const OFFER_FALLBACK_IMAGES = [
+  require("@/assets/images/offers/img-1.webp"),
+  require("@/assets/images/offers/img-2.webp"),
+  require("@/assets/images/offers/img-3.webp"),
+];
+const OFFER_ACCENT_COLORS = ["#16A34A", "#9333EA", "#2563EB", "#D97706", "#E11D48"];
+const REFRESH_COLORS = [theme.colors.primary[500]];
+const OfferSeparator = () => <View style={{ width: 5 }} />;
+
 export default function Home() {
   const router = useRouter();
 
   // ── Data ────────────────────────────────────────────────────────────
-  const user = useUserStore((state) => state.user);
+  const userName = useUserStore((state) => state.user?.name ?? "");
+  const userLocation = useUserStore((state) => state.user?.currentLocation);
   const { data: apiMenus, isLoading, refetch: refetchMenus } = useMenus();
   const {
     data: categoriesApi,
     isLoading: isCategoriesLoading,
     refetch: refetchCategories,
   } = useMenusCategories();
+  const { data: apiOffers = [], refetch: refetchOffers } = useOffers();
   const { location, syncIfLocationChanged } = useLocation();
   // Get address which is selected by the user/customer
-  const myAddress = useAddressStore((s) => s.selectedAddress);
+  const selectedAddressLine = useAddressStore((s) => s.selectedAddress?.addressLine);
 
   const menus = useMemo(() => apiMenus ?? [], [apiMenus]);
-
 
   // ── Pull-to-refresh ─────────────────────────────────────────────────
   const [refreshing, setRefreshing] = useState(false);
@@ -101,13 +114,13 @@ export default function Home() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refetchMenus(), refetchCategories()]);
+      await Promise.all([refetchMenus(), refetchCategories(), refetchOffers()]);
     } catch (error) {
       console.error("Pull-to-refresh data sync execution failure:", error);
     } finally {
       setRefreshing(false);
     }
-  }, [refetchMenus, refetchCategories]);
+  }, [refetchMenus, refetchCategories, refetchOffers]);
 
   // ── Category normalization ──────────────────────────────────────────
   const categoryCounts = useMemo(() => {
@@ -192,24 +205,90 @@ export default function Home() {
 
   const filteredMenus = useMemo(() => {
     let list = menus;
+
+    // 1. Category Filter
     if (selectedCategory !== "all") {
       list = list.filter((menu) => menu.category === selectedCategory);
     }
-    if (isVegOnly) {
+
+    // 2. Veg / Non-Veg Preferences
+    if (
+      isVegOnly ||
+      selectedFilters.includes("veg_only") ||
+      selectedFilters.includes("Veg Only") ||
+      selectedFilters.includes("Veg")
+    ) {
       list = list.filter((menu) => menu.vegOrNonVeg === "Veg");
+    } else if (
+      selectedFilters.includes("non_veg") ||
+      selectedFilters.includes("Non-Veg") ||
+      selectedFilters.includes("Non Veg")
+    ) {
+      list = list.filter(
+        (menu) =>
+          menu.vegOrNonVeg === "NonVeg" ||
+          (menu as any).vegOrNonVeg === "Non-Veg"
+      );
     }
-    if (selectedFilters.includes("rating_4") || selectedFilters.includes("⭐ 4+")) {
-      list = list.filter((menu) => menu.rating >= 4.0);
+
+    // 3. Customer Rating
+    if (
+      selectedFilters.includes("rating_45") ||
+      selectedFilters.includes("⭐ 4.5+")
+    ) {
+      list = list.filter((menu) => (menu.rating || 0) >= 4.5);
+    } else if (
+      selectedFilters.includes("rating_4") ||
+      selectedFilters.includes("rating_40") ||
+      selectedFilters.includes("⭐ 4.0+") ||
+      selectedFilters.includes("⭐ 4+")
+    ) {
+      list = list.filter((menu) => (menu.rating || 0) >= 4.0);
+    } else if (
+      selectedFilters.includes("rating_35") ||
+      selectedFilters.includes("⭐ 3.5+")
+    ) {
+      list = list.filter((menu) => (menu.rating || 0) >= 3.5);
     }
-    if (selectedFilters.includes("⭐ 4.5+")) {
-      list = list.filter((menu) => menu.rating >= 4.5);
+
+    // 4. Price Ranges
+    if (
+      selectedFilters.includes("price_under_150") ||
+      selectedFilters.includes("Under ₹150")
+    ) {
+      list = list.filter((menu) => menu.price < 150);
+    } else if (
+      selectedFilters.includes("price_150_300") ||
+      selectedFilters.includes("₹150 - ₹300")
+    ) {
+      list = list.filter((menu) => menu.price >= 150 && menu.price <= 300);
+    } else if (
+      selectedFilters.includes("price_above_300") ||
+      selectedFilters.includes("Above ₹300")
+    ) {
+      list = list.filter((menu) => menu.price > 300);
     }
-    if (selectedFilters.includes("price_low") || selectedFilters.includes("Lowest Price")) {
+
+    // 5. Sorting
+    if (
+      selectedFilters.includes("price_low") ||
+      selectedFilters.includes("Price: Low to High") ||
+      selectedFilters.includes("Lowest Price")
+    ) {
       list = [...list].sort((a, b) => a.price - b.price);
+    } else if (
+      selectedFilters.includes("price_high") ||
+      selectedFilters.includes("Price: High to Low")
+    ) {
+      list = [...list].sort((a, b) => b.price - a.price);
+    } else if (
+      selectedFilters.includes("top_rated") ||
+      selectedFilters.includes("Top Rated") ||
+      selectedFilters.includes("Highest Rated")
+    ) {
+      list = [...list].sort((a, b) => (b.rating || 0) - (a.rating || 0));
     }
-    if (selectedFilters.includes("offers") || selectedFilters.includes("50% Off")) {
-      list = list.filter((menu) => menu.price < 200 || menu.rating >= 4.2);
-    }
+
     return list;
   }, [menus, selectedCategory, isVegOnly, selectedFilters]);
 
@@ -234,19 +313,48 @@ export default function Home() {
   }, [menus]);
 
   // Re-sync backend location if the device has moved meaningfully.
-  // 300m default threshold — bump to 1000 for city-level sensitivity,
-  // or lower to ~100 for neighborhood-level precision.
   useEffect(() => {
-    syncIfLocationChanged(user?.currentLocation);
-  }, [syncIfLocationChanged, user?.currentLocation]);
+    syncIfLocationChanged(userLocation);
+  }, [syncIfLocationChanged, userLocation]);
+
+  const liveOffers = useMemo(() => {
+    if (!apiOffers || apiOffers.length === 0) return [];
+    return apiOffers.map((o, index) => {
+      const discountLabel = o.discountPercent
+        ? `${o.discountPercent}% OFF`
+        : o.maxDiscount
+        ? `₹${o.maxDiscount} OFF`
+        : "SPECIAL OFFER";
+      const subtitle =
+        o.description ||
+        (o.minOrderAmount ? `on orders above ₹${o.minOrderAmount}` : "Valid for today");
+      const validTill = o.validTill
+        ? `Valid till ${new Date(o.validTill).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+          })}`
+        : "Limited time";
+
+      return {
+        id: o.id || o.code || `offer-${index}`,
+        title: o.title || discountLabel,
+        subtitle,
+        couponCode: o.code,
+        validTill,
+        accentColor: OFFER_ACCENT_COLORS[index % OFFER_ACCENT_COLORS.length],
+        image: OFFER_FALLBACK_IMAGES[index % OFFER_FALLBACK_IMAGES.length],
+      };
+    });
+  }, [apiOffers]);
 
   // Autoplay the "Best offers for you" horizontal list.
   const offersListRef = useRef<any>(null);
   const offersIndexRef = useRef(0);
 
   useEffect(() => {
+    if (liveOffers.length <= 1) return;
     const interval = setInterval(() => {
-      offersIndexRef.current = (offersIndexRef.current + 1) % offers.length;
+      offersIndexRef.current = (offersIndexRef.current + 1) % liveOffers.length;
       offersListRef.current?.scrollToIndex({
         index: offersIndexRef.current,
         animated: true,
@@ -254,21 +362,23 @@ export default function Home() {
     }, 4000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [liveOffers.length]);
 
-  const renderOfferItem = useCallback(({ item }: { item: (typeof offers)[number] }) => (
-    <OfferComponent
-      title={item.title}
-      subtitle={item.subtitle}
-      couponCode={item.couponCode}
-      validTill={item.validTill}
-      accentColor={item.accentColor}
-      image={item.image}
-    />
-  ), []);
+  const renderOfferItem = useCallback(
+    ({ item }: { item: (typeof liveOffers)[number] }) => (
+      <OfferComponent
+        title={item.title}
+        subtitle={item.subtitle}
+        couponCode={item.couponCode}
+        validTill={item.validTill}
+        accentColor={item.accentColor}
+        image={item.image}
+      />
+    ),
+    []
+  );
 
-  const offerKeyExtractor = useCallback((item: (typeof offers)[number]) => item.id, []);
-  const OfferSeparator = useCallback(() => <View style={{ width: 5 }} />, []);
+  const offerKeyExtractor = useCallback((item: (typeof liveOffers)[number]) => item.id, []);
 
   const handleLocationPress = useCallback(() => {
     router.push("/addresses");
@@ -279,12 +389,8 @@ export default function Home() {
   }, [router]);
 
   const headerLocation = useMemo(() => {
-    return myAddress && myAddress.addressLine
-      ? myAddress.addressLine
-      : (location?.components.area ?? "Select Location");
-  }, [myAddress, location?.components.area]);
-
-  const currentUserName = user?.name ?? "";
+    return selectedAddressLine || (location?.components.area ?? "Select Location");
+  }, [selectedAddressLine, location?.components.area]);
 
   // to leave height with matching colors
   const insets = useSafeAreaInsets();
@@ -295,30 +401,26 @@ export default function Home() {
     // "Best offers" section (2), MenuSection (3).
     <Screen
       scroll
-      stickyHeaderIndices={[1]}
-      safeArea={["bottom"]}
+      stickyHeaderIndices={STICKY_HEADER_INDICES}
+      safeArea={SCREEN_SAFE_AREA}
       horizontalPadding={false}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          colors={[theme.colors.primary[500]]}
-          tintColor={theme.colors.primary[500]}
+          colors={REFRESH_COLORS}
+          tintColor={REFRESH_COLORS[0]}
         />
       }
     >
-
-
-
       {/* Top Hero Section: Header, SearchBar, and Animated Promo Banner with full gradient wash */}
       <HomeScreenBannerAnimations
         style={styles.topColoredSection}
       >
-
-    <View style={{ height: insets.top }} />
+        <View style={{ height: insets.top }} />
 
         <Header
-          userName={currentUserName}
+          userName={userName}
           location={headerLocation}
           onLocationPress={handleLocationPress}
         />
@@ -329,7 +431,7 @@ export default function Home() {
       </HomeScreenBannerAnimations>
 
       {/* Sticky category slider & filter row (index 1) */}
-      <View style={[styles.categorySticky,{paddingTop:insets.top}]}>
+      <View style={[styles.categorySticky, { paddingTop: insets.top }]}>
         <CategorySlider
           data={normalizedCategories}
           selectedId={selectedCategory}
@@ -348,19 +450,21 @@ export default function Home() {
         />
       </View>
 
-      <View>
-        <SectionHeader title="Best offers for you" icon="gift" />
-        <FlashList
-          ref={offersListRef}
-          data={offers}
-          keyExtractor={offerKeyExtractor}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          renderItem={renderOfferItem}
-          ItemSeparatorComponent={OfferSeparator}
-          contentContainerStyle={{ marginBottom: 16 }}
-        />
-      </View>
+      {liveOffers.length > 0 && (
+        <View>
+          <SectionHeader title="Best offers for you" icon="gift" />
+          <FlashList
+            ref={offersListRef}
+            data={liveOffers}
+            keyExtractor={offerKeyExtractor}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            renderItem={renderOfferItem}
+            ItemSeparatorComponent={OfferSeparator}
+            contentContainerStyle={{ marginBottom: 16 }}
+          />
+        </View>
+      )}
 
       <MenuSection
         title={selectedCategory === "all" ? "ALL RESTAURANTS" : selectedCategory}

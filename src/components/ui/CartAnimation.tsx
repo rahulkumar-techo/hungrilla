@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   },
 
   couponTitle: {
-    color: theme.colors.primary[300] ?? "#8FB4FF",
+    color: theme.colors.primary[200] ?? "#FFD0A6",
     fontFamily: theme.typography.family.bold,
     fontSize: 15,
   },
@@ -157,14 +157,19 @@ const styles = StyleSheet.create({
     margin: 8,
     height: 64,
     borderRadius: 16,
-    backgroundColor: theme.colors.danger[500] ?? "#E8556A",
+    backgroundColor: theme.colors.primary[500],
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
+    shadowColor: theme.colors.primary[700],
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 6,
   },
 
   thumbStack: {
-    width: THUMB_SIZE + 22 * 2, // room for up to 3 overlapping thumbs
+    width: THUMB_SIZE + 22 * 2,
     height: THUMB_SIZE,
     justifyContent: "center",
   },
@@ -175,7 +180,7 @@ const styles = StyleSheet.create({
     height: THUMB_SIZE,
     borderRadius: THUMB_SIZE / 2,
     borderWidth: 2,
-    borderColor: theme.colors.danger[500] ?? "#E8556A",
+    borderColor: theme.colors.primary[500],
   },
 
   continueText: {

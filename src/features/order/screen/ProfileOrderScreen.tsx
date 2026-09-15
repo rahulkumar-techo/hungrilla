@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { FlashList } from "@shopify/flash-list";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/features/profile/components/ScreenHeader";
@@ -54,6 +54,7 @@ const LoadingView = () => (
 );
 
 const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
+  const router = useRouter();
   const profile = useUserStore((s) => s.user);
 
   const { data, isLoading, isError, refetch } = useUserOrders(profile?.id ?? "");
@@ -73,9 +74,12 @@ const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
     });
   }, [data?.orders]);
 
-  const handleTrackOrder = useCallback((id: string) => {
-    // Navigation to track order screen
-  }, []);
+  const handleTrackOrder = useCallback(
+    (id: string) => {
+      router.push(`/orders/trackOrder?orderId=${id}` as any);
+    },
+    [router]
+  );
 
   const keyExtractor = useCallback((item: UserOrderQueryOrder) => item.id, []);
 

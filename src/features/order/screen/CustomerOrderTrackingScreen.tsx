@@ -1,7 +1,11 @@
-import React, { useCallback, useMemo, useState } from "react";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useCallback, useEffect } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Linking,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -9,14 +13,21 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Ionicons from "@react-native-vector-icons/ionicons";
-import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Screen from "@/components/layout/Screen";
+import { ROUTES } from "@/constant/routes";
+import { useReviewModalStore } from "@/features/review";
 import { colors, theme } from "@/themes";
-import { useLiveStatusUpdate, useOrderDetail } from "../hooks";
 import { SocketOrderPayload } from "@/utils/socketEvents";
+import { orderApi } from "../api/order.api";
+import {
+  useCancelOrder,
+  useLiveStatusUpdate,
+  useOrderDetail,
+  useReorder,
+  useUpdateDeliveryInstructions,
+} from "../hooks";
 
 // Step definition for the customer order progress tracker
 interface TrackingStep {
@@ -119,11 +130,166 @@ export default function CustomerOrderTrackingScreen() {
     orderDataString: params.orderData,
   });
 
+  const openReviewModal = useReviewModalStore((s) => s.openReviewModal);
+  const hasBeenPrompted = useReviewModalStore((s) => s.hasBeenPrompted);
+
+  const isDelivered =
+    currentStep === 4 ||
+    order?.orderStatus?.toLowerCase() === "delivered" ||
+    order?.orderStatus?.toLowerCase() === "completed";
+
+  // Trigger Global Review Modal automatically once order transitions to DELIVERED
+  useEffect(() => {
+    const activeId = String(orderId || order?.id || rawOrderId);
+    if (isDelivered && activeId && !hasBeenPrompted(activeId)) {
+      openReviewModal({
+        orderId: activeId,
+        restaurantId: String(order?.restaurantId || (order as any)?.restaurant_id || ""),
+        restaurantName: String((order as any)?.restaurantName || "Restaurant"),
+        orderStatus: order?.orderStatus || "DELIVERED",
+      });
+    }
+  }, [
+    isDelivered,
+    orderId,
+    order?.id,
+    order?.restaurantId,
+    rawOrderId,
+    hasBeenPrompted,
+    openReviewModal,
+  ]);
+
+  const { mutate: cancelOrder, isPending: isCancelling } = useCancelOrder();
+  const { mutate: reorder, isPending: isReordering } = useReorder();
+  const { mutate: updateInstructions, isPending: isUpdatingInstructions } =
+    useUpdateDeliveryInstructions();
+
   const handleCall = useCallback((phone?: string) => {
     if (!phone) return;
     Linking.openURL(`tel:${phone}`).catch((err) =>
       console.log("Error opening dialer:", err)
     );
+  }, []);
+
+  const handleCancelOrder = useCallback(() => {
+    const activeId = orderId || rawOrderId;
+    if (!activeId) return;
+
+    Alert.alert(
+      "Cancel Order",
+      "Are you sure you want to cancel this order? An automated refund will be processed to your original payment method.",
+      [
+        { text: "No, keep order", style: "cancel" },
+        {
+          text: "Yes, Cancel Order",
+          style: "destructive",
+          onPress: () => {
+            cancelOrder(
+              {
+                orderId: activeId,
+                data: { reason: "Cancelled by customer" },
+              },
+              {
+                onSuccess: (res) => {
+                  Alert.alert(
+                    "Order Cancelled",
+                    res.data?.message || "Order has been cancelled successfully."
+                  );
+                  refetch();
+                },
+                onError: (err) => {
+                  Alert.alert("Cancellation Failed", err.message || "Unable to cancel order.");
+                },
+              }
+            );
+          },
+        },
+      ]
+    );
+  }, [orderId, rawOrderId, cancelOrder, refetch]);
+
+  const handleReorder = useCallback(() => {
+    const activeId = orderId || rawOrderId;
+    if (!activeId) return;
+
+    reorder(activeId, {
+      onSuccess: (res) => {
+        if (res.data?.canReorderDirectly) {
+          Alert.alert(
+            "Reorder Initiated",
+            "Items from this order have been verified and added to your checkout session!",
+            [{ text: "Go to Cart", onPress: () => router.push("/(tabs)/cart" as any) }]
+          );
+        } else {
+          Alert.alert(
+            "Reorder Notice",
+            "Some items from your previous order are currently unavailable."
+          );
+        }
+      },
+      onError: (err) => {
+        Alert.alert("Reorder Failed", err.message || "Unable to reorder items.");
+      },
+    });
+  }, [orderId, rawOrderId, reorder]);
+
+  const handleViewInvoice = useCallback(async () => {
+    const activeId = orderId || rawOrderId;
+    if (!activeId) return;
+
+    try {
+      const res = await orderApi.getOrderInvoice(activeId);
+      const invoice = res.data;
+      if (invoice) {
+        Alert.alert(
+          `Tax Invoice #${invoice.invoiceNumber}`,
+          `Restaurant: ${invoice.restaurant?.name || "Restaurant"}\nGSTIN: ${invoice.restaurant?.gstin || "N/A"}\nTotal: ₹${invoice.grandTotal.toFixed(2)}\nCGST: ₹${invoice.taxSummary?.cgst || 0} | SGST: ₹${invoice.taxSummary?.sgst || 0}`,
+          [{ text: "OK" }]
+        );
+      }
+    } catch (err: any) {
+      Alert.alert("Invoice", err?.message || "Could not fetch tax invoice.");
+    }
+  }, [orderId, rawOrderId]);
+
+  const handleAddInstructions = useCallback(() => {
+    const activeId = orderId || rawOrderId;
+    if (!activeId) return;
+
+    Alert.prompt
+      ? Alert.prompt(
+        "Delivery Instructions",
+        "Add gate code, contactless delivery note, or landmark instructions:",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Save",
+            onPress: (text?: string) => {
+              if (!text?.trim()) return;
+              updateInstructions({
+                orderId: activeId,
+                data: { deliveryInstructions: text.trim() },
+              });
+            },
+          },
+        ],
+        "plain-text"
+      )
+      : updateInstructions({
+        orderId: activeId,
+        data: {
+          deliveryInstructions: "Please leave at door and avoid ringing bell",
+          contactless: true,
+        },
+      });
+  }, [orderId, rawOrderId, updateInstructions]);
+
+  const handleBack = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(ROUTES.PROFILE.ORDERS);
+    }
   }, []);
 
   if (!order && isQueryLoading) {
@@ -132,7 +298,7 @@ export default function CustomerOrderTrackingScreen() {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => router.back()}
+            onPress={handleBack}
             activeOpacity={0.7}
           >
             <Ionicons name="arrow-back" size={22} color="#111827" />
@@ -154,7 +320,7 @@ export default function CustomerOrderTrackingScreen() {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => router.back()}
+            onPress={handleBack}
             activeOpacity={0.7}
           >
             <Ionicons name="arrow-back" size={22} color="#111827" />
@@ -167,7 +333,7 @@ export default function CustomerOrderTrackingScreen() {
           <Text style={styles.errorTitle}>Order Not Found</Text>
           <TouchableOpacity
             style={styles.homeBtn}
-            onPress={() => router.replace("/home")}
+            onPress={() => router.replace(ROUTES.TABS.HOME)}
           >
             <Text style={styles.homeBtnText}>Go to Home</Text>
           </TouchableOpacity>
@@ -202,7 +368,7 @@ export default function CustomerOrderTrackingScreen() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => router.back()}
+          onPress={handleBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={22} color="#111827" />
@@ -237,8 +403,64 @@ export default function CustomerOrderTrackingScreen() {
           />
         }
       >
+        {/* 0. Order Delivered & Rate / Review Card (STRICTLY SHOWN ONLY AFTER DELIVERED) */}
+        {isDelivered && (
+          <View style={styles.deliveredRatingCard}>
+            <View style={styles.deliveredHeaderRow}>
+              <View style={styles.deliveredBadgeIcon}>
+                <Ionicons name="checkmark-circle" size={32} color="#10B981" />
+              </View>
+              <View style={styles.deliveredHeaderTextWrap}>
+                <Text style={styles.deliveredTitle}>Order Delivered 🎉</Text>
+                <Text style={styles.deliveredSubtitle}>
+                  Your order has been delivered. How was your experience?
+                </Text>
+              </View>
+            </View>
+
+            {/* Interactive Star Rating Selector triggering Global Review Modal */}
+            <View style={styles.quickStarsRow}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Pressable
+                  key={star}
+                  hitSlop={8}
+                  onPress={() =>
+                    openReviewModal({
+                      orderId: String(orderId || order?.id || rawOrderId),
+                      restaurantId: String(order?.restaurantId || (order as any)?.restaurant_id || ""),
+                      restaurantName: String((order as any)?.restaurantName || "Restaurant"),
+                    })
+                  }
+                  style={styles.quickStarBtn}
+                >
+                  <Ionicons
+                    name="star"
+                    size={30}
+                    color={theme.colors.warning[500]}
+                  />
+                </Pressable>
+              ))}
+            </View>
+
+            {/* Primary Action Button */}
+            <Pressable
+              style={styles.rateReviewCtaBtn}
+              onPress={() =>
+                openReviewModal({
+                  orderId: String(orderId || order?.id || rawOrderId),
+                  restaurantId: String(order?.restaurantId || (order as any)?.restaurant_id || ""),
+                  restaurantName: String((order as any)?.restaurantName || "Restaurant"),
+                })
+              }
+            >
+              <Ionicons name="create-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.rateReviewCtaText}>Rate &amp; Review</Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* 1. Secure Doorstep OTP Handover Card */}
-        {effectiveOtp && currentStep >= 2 && (
+        {effectiveOtp && currentStep >= 2 && !isDelivered && (
           <View style={styles.otpCard}>
             <View style={styles.otpHeaderRow}>
               <Ionicons name="key" size={20} color="#EA580C" />
@@ -387,6 +609,74 @@ export default function CustomerOrderTrackingScreen() {
             </Text>
           </View>
         )}
+
+        {/* 6. Order Actions & Compliance */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Order Options</Text>
+          <View style={{ gap: 10, marginTop: 8 }}>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <TouchableOpacity
+                style={[styles.actionBtn, { flex: 1, backgroundColor: "#F3F4F6" }]}
+                onPress={handleViewInvoice}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="document-text-outline" size={18} color="#1F2937" />
+                <Text style={styles.actionBtnText}>Tax Invoice</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionBtn, { flex: 1, backgroundColor: "#F3F4F6" }]}
+                onPress={handleAddInstructions}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="chatbox-ellipses-outline" size={18} color="#1F2937" />
+                <Text style={styles.actionBtnText}>Instructions</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* If order is still placed / preparing, allow cancellation */}
+            {currentStep <= 1 && !isCancelled && (
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: "#FEE2E2" }]}
+                onPress={handleCancelOrder}
+                disabled={isCancelling}
+                activeOpacity={0.7}
+              >
+                {isCancelling ? (
+                  <ActivityIndicator size="small" color="#DC2626" />
+                ) : (
+                  <>
+                    <Ionicons name="close-circle-outline" size={18} color="#DC2626" />
+                    <Text style={[styles.actionBtnText, { color: "#DC2626" }]}>
+                      Cancel Order & Refund
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {/* If order is delivered or cancelled, show 1-click reorder */}
+            {(currentStep === 4 || isCancelled) && (
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: colors.primary[500] }]}
+                onPress={handleReorder}
+                disabled={isReordering}
+                activeOpacity={0.7}
+              >
+                {isReordering ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="repeat-outline" size={18} color="#FFFFFF" />
+                    <Text style={[styles.actionBtnText, { color: "#FFFFFF" }]}>
+                      1-Click Re-order
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -740,5 +1030,91 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.regular,
     color: "#6B7280",
     marginTop: 4,
+  },
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  actionBtnText: {
+    fontSize: 13,
+    fontFamily: theme.typography.family.semiBold,
+    color: "#1F2937",
+  },
+  deliveredRatingCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  deliveredHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 14,
+  },
+  deliveredBadgeIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deliveredHeaderTextWrap: {
+    flex: 1,
+  },
+  deliveredTitle: {
+    fontSize: 17,
+    fontFamily: theme.typography.family.bold,
+    color: "#111827",
+  },
+  deliveredSubtitle: {
+    fontSize: 12.5,
+    fontFamily: theme.typography.family.regular,
+    color: "#6B7280",
+    marginTop: 2,
+    lineHeight: 18,
+  },
+  quickStarsRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  quickStarBtn: {
+    padding: 4,
+  },
+  rateReviewCtaBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: colors.primary[500],
+    paddingVertical: 12,
+    borderRadius: 12,
+    shadowColor: colors.primary[500],
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  rateReviewCtaText: {
+    fontSize: 14,
+    fontFamily: theme.typography.family.bold,
+    color: "#FFFFFF",
   },
 });

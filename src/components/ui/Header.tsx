@@ -133,11 +133,9 @@ function Header({
   onLocationPress,
   onNotificationPress,
 }: HeaderProps) {
-  const user = useUserStore((s) => s.user);
-  const { weather } = useHungrillaWeather(
-    user?.currentLocation?.lat,
-    user?.currentLocation?.lng
-  );
+  const userLat = useUserStore((s) => s.user?.currentLocation?.lat);
+  const userLng = useUserStore((s) => s.user?.currentLocation?.lng);
+  const { weather } = useHungrillaWeather(userLat, userLng);
 
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false);
 
@@ -401,7 +399,7 @@ function Header({
                     name="restaurant-outline"
                     size={16}
                     color={theme.colors.text.primary}
-                    style={{ marginRight: 6, marginTop: 2 }}
+                    style={styles.recommendationIcon}
                   />
                   <Text style={styles.recommendationText}>
                     {weatherInfo.recommendation}
@@ -464,7 +462,7 @@ function Header({
                         name="checkmark-circle"
                         size={16}
                         color={theme.colors.primary[500]}
-                        style={{ marginRight: 8 }}
+                        style={styles.offerCheckmarkIcon}
                       />
                       <Text style={styles.offerItemText}>{promo}</Text>
                     </View>
@@ -680,6 +678,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: theme.colors.border.light,
   },
+  recommendationIcon: {
+    marginRight: 6,
+    marginTop: 2,
+  },
   recommendationText: {
     flex: 1,
     fontFamily: theme.typography.family.medium,
@@ -743,6 +745,9 @@ const styles = StyleSheet.create({
   offerItemRow: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  offerCheckmarkIcon: {
+    marginRight: 8,
   },
   offerItemText: {
     fontFamily: theme.typography.family.medium,

@@ -28,6 +28,7 @@ export default function OrderSummaryScreen() {
         totalItems,
         discount,
         couponCode,
+        isValidatingCoupon,
         applyCoupon,
         removeCoupon,
         method,
@@ -35,6 +36,9 @@ export default function OrderSummaryScreen() {
         card,
         isSubmitting,
         handlePlaceOrder,
+        bill,
+        isCalculatingBill,
+        availablePaymentMethods,
     } = usePayment();
 
     const cardTrailingText = useMemo(() => {
@@ -71,6 +75,7 @@ export default function OrderSummaryScreen() {
             </Screen>
         );
     }
+
     if (!address) {
         return (
             <Screen safeArea={["bottom", "top"]}>
@@ -123,8 +128,11 @@ export default function OrderSummaryScreen() {
                 <StepHeader step={1} title="Order Summary" />
                 <KeyboardResponsiveContainer>
                     <AddCouponCard
+                        appliedCode={couponCode}
+                        appliedDiscount={discount}
                         onApply={applyCoupon}
                         onRemove={removeCoupon}
+                        isLoading={isValidatingCoupon}
                     />
                 </KeyboardResponsiveContainer>
                 <OrderSummary
@@ -133,6 +141,8 @@ export default function OrderSummaryScreen() {
                     total={total}
                     discount={discount}
                     couponCode={couponCode}
+                    bill={bill}
+                    isCalculating={isCalculatingBill}
                 />
 
                 <View style={styles.spacer} />
@@ -180,7 +190,7 @@ export default function OrderSummaryScreen() {
                     title={isSubmitting ? "Placing Order..." : "Place Order"}
                     size="lg"
                     loading={isSubmitting}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isCalculatingBill}
                     onPress={handlePlaceOrder}
                 />
             </View>
@@ -191,6 +201,7 @@ export default function OrderSummaryScreen() {
                 selectedMethod={method}
                 onSelectMethod={setMethod}
                 cardTrailingText={cardTrailingText}
+                availablePaymentMethods={availablePaymentMethods}
             />
         </Screen>
     );
@@ -326,4 +337,4 @@ const styles = StyleSheet.create({
         fontSize: theme.typography.size.lg,
         color: theme.colors.primary[500],
     },
-});
+});

@@ -1,227 +1,178 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
-
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useCallback } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import Screen from "@/components/layout/Screen";
+import ScreenHeader from "@/features/profile/components/ScreenHeader";
 import OfferCard from "../components/OfferCard";
-import { useCoupons } from "../hooks";
-import { api } from "@/apis";
-import { useEffect } from "react";
-// import { useOffers } from "../hooks";
+import { useOffers } from "../hooks";
+import { useCart } from "@/store/cart.store";
 
-type Offer = {
-  id: string;
-  code: string;
-  description: string;
-  discountPercent: number;
-  minOrderAmount: number;
-  currentAmount: number;
-  daysLeft: number;
-  accentColor: string;
-  idExpired?: boolean;
-};
-
-const dummyOffers: Offer[] = [
-  {
-    id: "offer_6",
-    code: "WELCOME50",
-    description: "Flat 50% OFF on your first meal order",
-    discountPercent: 50,
-    minOrderAmount: 20,
-    currentAmount: 0,
-    daysLeft: 30,
-    accentColor: "#E11D48",
-  },
-  {
-    id: "offer_7",
-    code: "MIDNIGHT",
-    description: "Get 40% OFF on late-night cravings (11 PM - 4 AM)",
-    discountPercent: 40,
-    minOrderAmount: 35,
-    currentAmount: 32,
-    daysLeft: 3,
-    accentColor: "#1E1B4B",
-  },
-  {
-    id: "offer_8",
-    code: "HEALTHY10",
-    description: "Enjoy 10% OFF on salads and clean eating bowl options",
-    discountPercent: 10,
-    minOrderAmount: 25,
-    currentAmount: 25,
-    daysLeft: 14,
-    accentColor: "#059669",
-  },
-  {
-    id: "offer_9",
-    code: "SUNDAYBRUNCH",
-    description: "Flat 20% OFF on family-sized morning platters",
-    discountPercent: 20,
-    minOrderAmount: 60,
-    currentAmount: 48,
-    daysLeft: 5,
-    accentColor: "#D97706",
-  },
-  {
-    id: "offer_10",
-    code: "SWEETTREAT",
-    description: "Take 15% OFF on desserts, shakes, and ice creams",
-    discountPercent: 15,
-    minOrderAmount: 15,
-    currentAmount: 12,
-    daysLeft: 2,
-    accentColor: "#DB2777",
-  },
-  {
-    id: "offer_11",
-    code: "COFFEEFIX",
-    description: "Flat 35% OFF on premium brewed coffee and lattes",
-    discountPercent: 35,
-    minOrderAmount: 30,
-    currentAmount: 10,
-    daysLeft: 0,
-    accentColor: "#78350F",
-    idExpired: true
-  },
-  {
-    id: "offer_12",
-    code: "RAINYDAY",
-    description: "Get 30% OFF on hot beverages and soup combos",
-    discountPercent: 30,
-    minOrderAmount: 40,
-    currentAmount: 38,
-    daysLeft: 1,
-    accentColor: "#2563EB",
-  },
-  {
-    id: "offer_13",
-    code: "OFFICEPARTY",
-    description: "Enjoy 20% OFF on bulk catering and corporate orders",
-    discountPercent: 20,
-    minOrderAmount: 150,
-    currentAmount: 110,
-    daysLeft: 10,
-    accentColor: "#4F46E5",
-  },
-  {
-    id: "offer_14",
-    code: "VEGANLOVE",
-    description: "Get 25% OFF on 100% plant-based food items",
-    discountPercent: 25,
-    minOrderAmount: 30,
-    currentAmount: 15,
-    daysLeft: 8,
-    accentColor: "#15803D",
-  },
-  {
-    id: "offer_15",
-    code: "BOGOFAIL",
-    description: "Flat 45% OFF on burgers and sides bundle packages",
-    discountPercent: 45,
-    minOrderAmount: 50,
-    currentAmount: 45,
-    daysLeft: 0,
-    accentColor: "#DC2626",
-    idExpired: true
-  }
+const ACCENT_COLORS = [
+  "#E11D48",
+  "#1E1B4B",
+  "#059669",
+  "#D97706",
+  "#DB2777",
+  "#2563EB",
+  "#4F46E5",
+  "#15803D",
 ];
 
-
 export default function OfferScreen() {
-  const router = useRouter();
-  // const { data: offers = dummyOffers, isLoading } = useOffers();
-  const offers = dummyOffers;
+  const { data: offers = [], isLoading, isRefetching, refetch, error } = useOffers();
+  const cartItems = useCart((s) => s.items);
 
-  const { data } = useCoupons({});
+  const cartSubtotal = cartItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
 
-  useEffect(() => {
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
 
-    async function main() {
-      const res = await api.get(`/api/coupons/available?restaurantId=rest-hungrilla-demo&subtotal=350`);
-      console.log(res.data)
+  const calculateDaysLeft = (validTill?: string): number => {
+    if (!validTill) return 7;
+    const diff = new Date(validTill).getTime() - Date.now();
+    const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+    return Math.max(0, days);
+  };
 
-    }
-    main()
-
-  }, [])
-
-  console.log(data);
+  const offersList = Array.isArray(offers) ? offers : [];
 
   return (
     <Screen safeArea={["bottom", "top"]}>
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color="#222" />
-        </Pressable>
+      {/* Reusable Profile Screen Header */}
+      <ScreenHeader title="Offers & Coupons" />
 
-        <Text style={styles.headerTitle}>Offers & Coupons</Text>
+      {/* Main Content */}
+      {isLoading ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color="#E11D48" />
+          <Text style={styles.loadingText}>Fetching best deals & offers...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.centerContainer}>
+          <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
+          <Text style={styles.errorTitle}>Failed to load offers</Text>
+          <Text style={styles.errorSubtitle}>
+            {error.message || "Please check your network and try again."}
+          </Text>
+          <Pressable style={styles.retryButton} onPress={() => refetch()}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : offersList.length === 0 ? (
+        <View style={styles.centerContainer}>
+          <Ionicons name="pricetags-outline" size={56} color="#9CA3AF" />
+          <Text style={styles.emptyTitle}>No Active Offers Available</Text>
+          <Text style={styles.emptySubtitle}>
+            Check back later for fresh discounts and promotional codes!
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={offersList}
+          keyExtractor={(item) => item.id || item.code}
+          contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={onRefresh}
+              tintColor="#E11D48"
+              colors={["#E11D48"]}
+            />
+          }
+          renderItem={({ item, index }) => {
+            const daysLeft = calculateDaysLeft(item.validTill);
+            const isExpired = daysLeft === 0;
+            const unlockAmount = Math.max(0, (item.minOrderAmount || 0) - cartSubtotal);
+            const accentColor = ACCENT_COLORS[index % ACCENT_COLORS.length];
 
-        {/* Keeps the title centered */}
-        <View style={styles.backButton} />
-      </View>
-
-      <FlatList
-        data={offers}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-        renderItem={({ item }) => (
-          <OfferCard
-            code={item.code}
-            description={item.description}
-            discountPercent={item.discountPercent}
-            unlockAmount={Math.max(0, item.minOrderAmount - item.currentAmount)}
-            daysLeft={item.daysLeft}
-            accentColor={item.accentColor}
-            isExpired={item?.idExpired ?? false}
-          />
-        )}
-
-        // Hide scroll indicators
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-
-        // --- Performance & Smoothness Props ---
-        decelerationRate="normal"          // Makes it snap or glide naturally
-        disableIntervalMomentum={true}   // Prevents clunky snapping glitches
-        overScrollMode="never"           // Disables the ugly Android stretch effect
-        bounces={true}
-        // Keeps the native fluid elasticity on iOS
-        // --- Render Tuning ---
-        initialNumToRender={7}           // Adjusted closer to average viewport capacity
-        maxToRenderPerBatch={5}          // Smaller batches prevent main-thread processing spikes
-        windowSize={5}
-      />
+            return (
+              <OfferCard
+                code={item.code}
+                description={item.description || item.title || "Exclusive discount"}
+                discountPercent={item.discountPercent}
+                unlockAmount={unlockAmount > 0 ? unlockAmount : undefined}
+                daysLeft={daysLeft}
+                accentColor={accentColor}
+                isExpired={isExpired}
+                currencySymbol="₹"
+              />
+            );
+          }}
+          showsVerticalScrollIndicator={false}
+          decelerationRate="normal"
+          initialNumToRender={8}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+        />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E5E5",
+  listContent: {
+    paddingVertical: 16,
   },
-
-  backButton: {
-    width: 40,
-    height: 40,
+  centerContainer: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: 32,
   },
-
-  headerTitle: {
-    fontSize: 20,
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: "#6B7280",
+    fontWeight: "500",
+  },
+  errorTitle: {
+    marginTop: 12,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#222",
+    color: "#111827",
   },
-
-  listContent: {
-    padding: 16,
+  errorSubtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    color: "#6B7280",
+    textAlign: "center",
+  },
+  retryButton: {
+    marginTop: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: "#E11D48",
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  emptyTitle: {
+    marginTop: 12,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#374151",
+  },
+  emptySubtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    color: "#6B7280",
+    textAlign: "center",
   },
 });

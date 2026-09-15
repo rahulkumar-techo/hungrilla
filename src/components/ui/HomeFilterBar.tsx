@@ -17,10 +17,11 @@ export interface QuickFilter {
 }
 
 export const QUICK_FILTERS: QuickFilter[] = [
+  { id: "top_rated", label: "🔥 Top Rated" },
   { id: "rating_4", label: "⭐ 4.0+" },
-  { id: "fast_delivery", label: "⚡ Fast Delivery" },
-  { id: "offers", label: "🏷️ Offers" },
+  { id: "rating_45", label: "⭐ 4.5+" },
   { id: "price_low", label: "₹ Low to High" },
+  { id: "price_under_150", label: "Under ₹150" },
 ];
 
 interface HomeFilterBarProps {

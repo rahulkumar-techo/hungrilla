@@ -1,3 +1,5 @@
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useRouter } from "expo-router";
 import React from "react";
 import {
   ActivityIndicator,
@@ -8,8 +10,6 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { useRouter } from "expo-router";
-import Ionicons from "@react-native-vector-icons/ionicons";
 
 import { theme } from "@/themes";
 import { useReview } from "../hooks/useReview.hook";
@@ -57,8 +57,8 @@ export const ReviewCard = ({
   const avgRating =
     totalReviews > 0
       ? (
-          reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews
-        ).toFixed(1)
+        reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews
+      ).toFixed(1)
       : "0.0";
 
   const handleOpenReviews = () => {

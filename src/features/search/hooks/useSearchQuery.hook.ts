@@ -1,34 +1,61 @@
 import { useQuery } from "@tanstack/react-query";
+import { searchApi, type SearchItemsQueryParams } from "../api/search.api";
 import { searchKeys } from "../search-keys";
-import { searchApi , SearchItemsQueryParams } from "../api/search.api";
 
-// Hook to search restaurants by cityId and isOpen status
-export function useRestaurants(params: SearchItemsQueryParams) {
+/**
+ * Hook to retrieve restaurants with optional city/open parameters
+ */
+export function useRestaurants(params?: SearchItemsQueryParams) {
   return useQuery({
     queryKey: searchKeys.restaurants(params),
     queryFn: () => searchApi.searchRestaurants(params),
-    enabled: Boolean(params.cityId), // Prevents query execution if cityId is missing
+    staleTime: 1000 * 60 * 2, // 2 minutes
   });
 }
 
-// Hook to fetch menu by branchId
+/**
+ * Hook to retrieve restaurant details by ID
+ */
+export function useRestaurantDetail(restaurantId: string) {
+  return useQuery({
+    queryKey: searchKeys.restaurantDetail(restaurantId),
+    queryFn: () => searchApi.getRestaurantDetails(restaurantId),
+    enabled: Boolean(restaurantId),
+  });
+}
+
+/**
+ * Hook to retrieve all menu items
+ */
+export function useSearchMenus() {
+  return useQuery({
+    queryKey: searchKeys.menus(),
+    queryFn: () => searchApi.getMenus(),
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+/**
+ * Hook to fetch branch-specific menus
+ */
 export function useMenuByBranch(branchId: string) {
   return useQuery({
-    queryKey: searchKeys.menu(branchId),
+    queryKey: searchKeys.menuBranch(branchId),
     queryFn: () => searchApi.getMenuByBranchId(branchId),
-    enabled: Boolean(branchId), // Prevents query execution until branchId is provided
+    enabled: Boolean(branchId),
   });
 }
 
-// Hook to search/discover items by query text
-// Dummy fallback: filters local dummy menu data when no real backend endpoint exists
-export function useSearchItems(query: string) {
+/**
+ * Hook to perform live multi-category search across both Restaurants & Dishes
+ */
+export function useSearchAll(query: string, params?: SearchItemsQueryParams) {
+  const trimmed = query.trim();
+
   return useQuery({
-    queryKey: ["search-items", query],
-    queryFn: async () => {
-      const res = await searchApi.searchItems(query);
-      return res;
-    },
-    enabled: Boolean(query && query.trim().length > 0),
+    queryKey: searchKeys.searchAll(trimmed, params),
+    queryFn: () => searchApi.searchAll(trimmed, params),
+    enabled: Boolean(trimmed.length > 0),
+    staleTime: 1000 * 30, // 30 seconds
   });
 }

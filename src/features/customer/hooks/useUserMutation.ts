@@ -1,5 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AddressPayload, FavoritePayload, UpdateLocationPayload, usersApi } from "@/apis/users.api";
+import {
+  AddressPayload,
+  DeleteAccountRequest,
+  FavoritePayload,
+  UpdateAddressPayload,
+  UpdateLocationPayload,
+  usersApi,
+} from "@/apis/users.api";
 import { userKeys } from "../keys";
 
 /**
@@ -37,8 +44,30 @@ export function useUpdateUserAddress() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ userId, addressId, body }: { userId: string; addressId: string; body: AddressPayload["body"] }) =>
-      usersApi.updateUserAddress(userId, addressId, body),
+    mutationFn: ({
+      userId,
+      addressId,
+      body,
+    }: {
+      userId: string;
+      addressId: string;
+      body: UpdateAddressPayload;
+    }) => usersApi.updateUserAddress(userId, addressId, body),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: userKeys.addresses(variables.userId) });
+    },
+  });
+}
+
+/**
+ * Set primary / default delivery address
+ */
+export function useSetDefaultAddress() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId, addressId }: { userId: string; addressId: string }) =>
+      usersApi.setDefaultAddress(userId, addressId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: userKeys.addresses(variables.userId) });
     },
@@ -56,6 +85,21 @@ export function useDeleteUserAddress() {
       usersApi.deleteUserAddress(userId, addressId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: userKeys.addresses(variables.userId) });
+    },
+  });
+}
+
+/**
+ * App Store / Play Store compliant account deletion with PII wipeout
+ */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId, payload }: { userId: string; payload?: DeleteAccountRequest }) =>
+      usersApi.deleteAccount(userId, payload),
+    onSuccess: () => {
+      queryClient.clear();
     },
   });
 }

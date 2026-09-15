@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useUserOrders } from "@/features/order/hooks";
+import { useUserStore } from "@/store/user.store";
 import { ReviewApi } from "../api/review.api";
-import { reviewKeys } from "../review.key";
 import type {
-  AdminReviewsResponse,
-  FilteredReviewsParams,
   ReportAbuseRequest,
+  ReportAbuseResponse,
   ReviewsResponse,
   SubmitReviewRequest,
   SubmitReviewResponse,
 } from "../review-types";
+import { reviewKeys } from "../review.key";
 
 // ==========================================
 // Query Hooks
@@ -48,30 +50,36 @@ export const useRestaurantReviews = (
 export const useReview = useRestaurantReviews;
 
 /**
- * Hook: Fetch Filtered / Admin Reviews
- * Used for admin & staff sidebar tabs:
- * - Restaurant Reviews (`type: "restaurant"`)
- * - Food Reviews (`type: "food"`)
- * - Delivery Reviews (`type: "delivery"`)
- * - Report Abuse (`reported: true`)
- * - Search by Customer / Rider name / Order ID
- *
- * @param params Filter and search query parameters
- * @param options Optional configuration
+ * Hook: Check if current customer is eligible to write a review.
+ * Following Zomato & Swiggy standard: Only customers with a delivered/completed
+ * order from this specific restaurant can write a review.
  */
-export const useFilteredReviews = (
-  params?: FilteredReviewsParams,
-  options?: QueryHookOptions
-) => {
-  return useQuery<AdminReviewsResponse, Error>({
-    queryKey: reviewKeys.list(params),
-    queryFn: () => ReviewApi.getFilteredReviews(params),
-    enabled: options?.enabled !== false,
-    staleTime: 1000 * 60 * 2, // 2 minutes
-  });
+export const useCanReviewRestaurant = (restaurantId?: string) => {
+  const user = useUserStore((s) => s.user);
+  const { data: userOrdersData, isLoading } = useUserOrders(user?.id ?? "");
+
+  const deliveredOrder = useMemo(() => {
+    if (!restaurantId || !user?.id) return null;
+    const orders = userOrdersData?.orders ?? [];
+    return (
+      orders.find((ord) => {
+        const matchesRest =
+          ord.restaurantId === restaurantId ||
+          (ord as any)?.restaurant_id === restaurantId;
+        const st = (ord.orderStatus || "").toLowerCase().trim();
+        const isDelivered =
+          st === "delivered" || st === "completed" || st === "done";
+        return matchesRest && isDelivered;
+      }) ?? null
+    );
+  }, [restaurantId, user?.id, userOrdersData?.orders]);
+
+  return {
+    canReview: Boolean(deliveredOrder),
+    eligibleOrder: deliveredOrder,
+    isLoading,
+  };
 };
-
-
 
 // ==========================================
 // Mutation Hooks
@@ -106,24 +114,21 @@ export const useSubmitReview = () => {
 
 /**
  * Hook: Report Abusive / Offensive Review
- * Allows customers/admins to flag inappropriate reviews.
+ * Allows customers to flag inappropriate reviews.
  */
 export const useReportAbuse = () => {
   const queryClient = useQueryClient();
 
   return useMutation<
-    unknown,
+    ReportAbuseResponse,
     Error,
     { reviewId: string; payload: ReportAbuseRequest }
   >({
     mutationFn: ({ reviewId, payload }) =>
       ReviewApi.reportAbuse(reviewId, payload),
     onSuccess: () => {
-      // Invalidate review lists & stats so reported badge updates
+      // Invalidate review queries so reported state updates
       queryClient.invalidateQueries({ queryKey: reviewKeys.all });
     },
   });
 };
-
-
-
