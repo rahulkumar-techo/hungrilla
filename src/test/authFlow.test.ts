@@ -15,6 +15,9 @@ jest.mock('@/lib/secureStorage', () => ({
     getTokens: jest.fn(),
     setTokens: jest.fn(),
     removeTokens: jest.fn(),
+    setUser: jest.fn(),
+    getUser: jest.fn(),
+    removeUser: jest.fn(),
   },
 }));
 

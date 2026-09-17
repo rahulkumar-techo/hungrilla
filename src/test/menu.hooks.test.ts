@@ -8,12 +8,20 @@ import { menuKeys } from "@/features/menus/keys";
 // factory. `var` (not `let`/`const`) is required so the binding exists when
 // the factory executes.
 var mockUseQuery: any;
+var mockUseQueryClient: any;
 var mockGetMenus: any;
 var mockGetMenu: any;
 
 jest.mock("@tanstack/react-query", () => {
   mockUseQuery = jest.fn();
-  return { useQuery: mockUseQuery };
+  mockUseQueryClient = jest.fn(() => ({
+    getQueryData: jest.fn(),
+    getQueriesData: jest.fn(() => []),
+  }));
+  return {
+    useQuery: mockUseQuery,
+    useQueryClient: mockUseQueryClient,
+  };
 });
 
 jest.mock("@/apis/menus.api", () => {

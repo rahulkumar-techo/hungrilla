@@ -80,7 +80,7 @@ export const ReviewScreen = (props: ReviewScreenProps) => {
     enabled: !!restaurantId,
   });
 
-  const reviews: Review[] = data?.reviews ?? [];
+  const reviews: Review[] = useMemo(() => data?.reviews ?? [], [data?.reviews]);
   const totalReviews = reviews.length;
 
   const avgRating = useMemo(() => {
@@ -207,12 +207,14 @@ export const ReviewScreen = (props: ReviewScreenProps) => {
       )}
 
       {/* Write a Review Modal */}
-      <WriteReviewModal
-        visible={writeReviewVisible}
-        onClose={() => setWriteReviewVisible(false)}
-        restaurantId={restaurantId}
-        orderId={eligibleOrder?.id}
-      />
+      {writeReviewVisible && (
+        <WriteReviewModal
+          visible={writeReviewVisible}
+          onClose={() => setWriteReviewVisible(false)}
+          restaurantId={restaurantId}
+          orderId={eligibleOrder?.id}
+        />
+      )}
     </Screen>
   );
 };

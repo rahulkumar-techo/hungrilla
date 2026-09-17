@@ -4,6 +4,8 @@ import type { Invoice } from "@/hooks/useInvoiceGenerator";
 const BUSINESS = {
   fssai: "12345678901234",
   gstin: "10ABCDE1234F1Z5",
+  defaultRestaurantName: "Hungrilla Kitchen",
+  defaultRestaurantAddress: "Main Street, Food Court, Downtown",
 };
 
 // Maps the API order model (UserOrderQueryOrder) into the Invoice shape
@@ -67,6 +69,60 @@ export const buildInvoice = (order: UserOrderQueryOrder): Invoice => {
     return String(addr);
   };
 
+  // Customer coordinates extraction
+  const rawCustomerLat =
+    order.customerLocation?.lat ??
+    (order as any).customerLat ??
+    (typeof order.deliveryAddress === "object"
+      ? (order.deliveryAddress as any)?.lat ?? (order.deliveryAddress as any)?.latitude
+      : undefined);
+  const rawCustomerLng =
+    order.customerLocation?.lng ??
+    (order as any).customerLng ??
+    (typeof order.deliveryAddress === "object"
+      ? (order.deliveryAddress as any)?.lng ?? (order.deliveryAddress as any)?.longitude
+      : undefined);
+
+  const customerLat =
+    rawCustomerLat !== undefined && rawCustomerLat !== null && !isNaN(Number(rawCustomerLat))
+      ? Number(rawCustomerLat)
+      : undefined;
+  const customerLng =
+    rawCustomerLng !== undefined && rawCustomerLng !== null && !isNaN(Number(rawCustomerLng))
+      ? Number(rawCustomerLng)
+      : undefined;
+
+  // Restaurant info & coordinates extraction
+  const rawRestaurant = (order as any).restaurant ?? (order as any).restaurantDetails;
+  const restaurantName =
+    rawRestaurant?.name ??
+    (order as any).restaurantName ??
+    (order.restaurantId ? `Hungrilla Branch (${order.restaurantId})` : BUSINESS.defaultRestaurantName);
+  const restaurantAddress =
+    rawRestaurant?.address ??
+    (order as any).restaurantAddress ??
+    BUSINESS.defaultRestaurantAddress;
+
+  const rawRestLat =
+    rawRestaurant?.latitude ??
+    rawRestaurant?.lat ??
+    (order as any).restaurantLatitude ??
+    (order as any).restaurantLat;
+  const rawRestLng =
+    rawRestaurant?.longitude ??
+    rawRestaurant?.lng ??
+    (order as any).restaurantLongitude ??
+    (order as any).restaurantLng;
+
+  const restaurantLat =
+    rawRestLat !== undefined && rawRestLat !== null && !isNaN(Number(rawRestLat))
+      ? Number(rawRestLat)
+      : undefined;
+  const restaurantLng =
+    rawRestLng !== undefined && rawRestLng !== null && !isNaN(Number(rawRestLng))
+      ? Number(rawRestLng)
+      : undefined;
+
   return {
     id: String(order.id || ""),
     date,
@@ -74,10 +130,18 @@ export const buildInvoice = (order: UserOrderQueryOrder): Invoice => {
     orderNumber: String(order.id || ""),
     paymentMethod: order.paymentMethod === "cod" ? "Cash on Delivery" : "Online",
     paymentStatus,
+    restaurant: {
+      name: restaurantName,
+      address: restaurantAddress,
+      latitude: restaurantLat,
+      longitude: restaurantLng,
+    },
     customer: {
       name: order.customerName || "Customer",
       phone: order.customerPhone || "",
       address: formatAddress(order.deliveryAddress),
+      latitude: customerLat,
+      longitude: customerLng,
     },
     items,
     subtotal,

@@ -293,9 +293,9 @@ export default function Home() {
   }, [menus, selectedCategory, isVegOnly, selectedFilters]);
 
   const openMenuDetails = useCallback(
-    async (menu: (typeof menus)[number]) => {
+    (menu: (typeof menus)[number]) => {
       if (menu.image) {
-        await ExpoImage.prefetch(menu.image, "memory-disk");
+        void ExpoImage.prefetch(menu.image, "memory-disk");
       }
       router.push(`/menu/${String(menu.id)}` as any);
     },

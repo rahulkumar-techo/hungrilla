@@ -49,7 +49,7 @@ export default function MenuItemCustomizationModal({
       { id: "sz-med", name: "Medium", price: Math.round(menu.price * 1.4) },
       { id: "sz-lrg", name: "Large", price: Math.round(menu.price * 1.8) },
     ];
-  }, [variantsData?.sizes, menu.price]);
+  }, [variantsData, menu.price]);
 
   const availableCrusts: MenuBaseVariant[] = useMemo(() => {
     if (variantsData?.crusts && variantsData.crusts.length > 0) {
@@ -60,7 +60,7 @@ export default function MenuItemCustomizationModal({
       { id: "cr-thin", name: "Thin Crust", price: 30 },
       { id: "cr-cheese", name: "Cheese Burst", price: 75 },
     ];
-  }, [variantsData?.crusts]);
+  }, [variantsData]);
 
   const addonGroups = variantsData?.addonGroups ?? [
     {
@@ -78,18 +78,14 @@ export default function MenuItemCustomizationModal({
     },
   ];
 
-  // Selection states
-  const [selectedSize, setSelectedSize] = useState<MenuSizeVariant>(availableSizes[0]);
-  const [selectedCrust, setSelectedCrust] = useState<MenuBaseVariant>(availableCrusts[0]);
+  // Selection states initialized when modal mounts
+  const [selectedSize, setSelectedSize] = useState<MenuSizeVariant>(
+    () => availableSizes.find((s) => s.isDefault) || availableSizes[0]
+  );
+  const [selectedCrust, setSelectedCrust] = useState<MenuBaseVariant>(
+    () => availableCrusts.find((c) => c.isDefault) || availableCrusts[0]
+  );
   const [selectedAddons, setSelectedAddons] = useState<MenuAddon[]>([]);
-
-  useEffect(() => {
-    if (visible) {
-      setSelectedSize(availableSizes.find((s) => s.isDefault) || availableSizes[0]);
-      setSelectedCrust(availableCrusts.find((c) => c.isDefault) || availableCrusts[0]);
-      setSelectedAddons([]);
-    }
-  }, [visible, availableSizes, availableCrusts]);
 
   const toggleAddon = (addon: MenuAddon, maxSelect: number) => {
     Vibration.vibrate(25);
@@ -136,6 +132,8 @@ export default function MenuItemCustomizationModal({
 
     onClose();
   };
+
+  if (!visible) return null;
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>

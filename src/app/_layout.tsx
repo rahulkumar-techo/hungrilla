@@ -20,11 +20,16 @@ import soundService from "@/services/sound.service";
 import { usePushNotifications } from '@/features/notification/hooks/usePushNotifications';
 import { useNotificationListener } from '@/features/notification/hooks/useNotificationListener';
 import { useNotificationNavigation } from '@/features/notification/hooks/useNotificationNavigation';
+import { enableScreens } from 'react-native-screens';
+import screenTransition from "@/utils/transitions";
 
 // Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
+// Native performance Animations & screen transitions 
+enableScreens(true);
 
 export default function RootLayout() {
+
     const [customAnimDone, setCustomAnimDone] = useState<boolean>(false);
     const isHydrated = useUserStore((state) => state.isHydrated);
 
@@ -36,12 +41,6 @@ export default function RootLayout() {
             console.warn("SystemUI Error: ", e)
         );
     }, []);
-
-    useEffect(() => {
-        if (isHydrated) {
-            console.timeEnd("App Bootstrap");
-        }
-    }, [isHydrated]);
 
     useEffect(() => {
         // Kick off sound preloading in parallel with session hydration
@@ -56,6 +55,10 @@ export default function RootLayout() {
         } catch (e) {
             console.warn(e);
         }
+    }, []);
+
+    const handleAnimationComplete = useCallback(() => {
+        setCustomAnimDone(true);
     }, []);
 
     // Requests notification permission, registers the Expo push token,
@@ -78,14 +81,7 @@ export default function RootLayout() {
                             <View style={{ flex: 1, backgroundColor: theme.colors.background.primary }}>
                                 <StatusBar style="dark" />
                                 <Stack
-                                    screenOptions={{
-                                        // Remove in future and manage seprate to fell different animations in each screen 
-                                        animation: "slide_from_right",   // more GPU-friendly than "fade" on Android
-                                        animationDuration: 220,
-                                        headerShown: false,
-                                        gestureEnabled: true,
-                                        contentStyle: { backgroundColor: theme.colors.background.primary },
-                                    }}
+                                    screenOptions={screenTransition}
                                 >
                                     <Stack.Screen name="index" options={{ gestureEnabled: false }} />
                                     <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
@@ -99,7 +95,7 @@ export default function RootLayout() {
                                     <HungrillaSplash
                                         isAppReady={appReady}
                                         onReadyToDisplay={dismissNativeSplash}
-                                        onAnimationComplete={() => setCustomAnimDone(true)}
+                                        onAnimationComplete={handleAnimationComplete}
                                     />
                                 )}
                             </View>

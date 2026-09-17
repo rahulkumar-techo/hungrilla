@@ -86,18 +86,12 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
   5: { label: "Delicious / Excellent!", emoji: "😍" },
 };
 
-  // Reset local state when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setRating(0);
-      setFoodRating(0);
-      setDeliveryRating(0);
-      setReviewType("restaurant");
-      setReviewText("");
-    }
-  }, [isOpen]);
-
   const handleClose = () => {
+    setRating(0);
+    setFoodRating(0);
+    setDeliveryRating(0);
+    setReviewType("restaurant");
+    setReviewText("");
     closeReviewModal();
   };
 
@@ -205,6 +199,8 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
       </View>
     );
   };
+
+  if (!isOpen || !orderData) return null;
 
   return (
     <Modal

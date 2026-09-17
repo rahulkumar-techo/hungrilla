@@ -19,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useTransitionLock } from "@/hooks/native-performace/useTransitionLock";
 import AddMenuBtn from "@/components/buttons/AddMenuBtn";
 import MenuDetailsFooter from "@/components/footers/MenuDetailsFooter";
 import Screen from "@/components/layout/Screen";
@@ -48,6 +49,7 @@ type TabType = "menu" | "reviews" | "photos" | "info";
 export default function MenuDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const isTransitionComplete = useTransitionLock();
   const [activeTab, setActiveTab] = useState<TabType>("menu");
   const [searchQuery, setSearchQuery] = useState("");
   const [customizationVisible, setCustomizationVisible] = useState(false);
@@ -62,21 +64,26 @@ export default function MenuDetailsScreen() {
 
   const restaurantId = menu?.restaurantId || "";
 
-  const { canReview, eligibleOrder } = useCanReviewRestaurant(restaurantId);
-
-  const { data: rest_details } = useRestaurantDetails(restaurantId);
-  const { data: rest_menus, isLoading: isLoadingRestaurantMenus } =
-    useRestaurantMenus(restaurantId);
-  const { data: reviewData, isLoading: isLoadingReviews, refetch: refetchReviews } = useRestaurantReviews(restaurantId, {
-    enabled: !!restaurantId,
+  const { canReview, eligibleOrder } = useCanReviewRestaurant(restaurantId, {
+    enabled: isTransitionComplete && !!restaurantId,
   });
 
-  const toggleFavorite = useFavorites((s) => s.toggleFavorite);
+  // Defer heavy secondary queries until the slide transition finishes
+  const { data: rest_details } = useRestaurantDetails(restaurantId, {
+    enabled: isTransitionComplete && !!restaurantId,
+  });
+  const { data: rest_menus, isLoading: isLoadingRestaurantMenus } =
+    useRestaurantMenus(restaurantId, {
+      enabled: isTransitionComplete && !!restaurantId,
+    });
+  const { data: reviewData } = useRestaurantReviews(restaurantId, {
+    enabled: isTransitionComplete && !!restaurantId,
+  });
 
   const items = useCart((s) => s.items) ?? [];
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
 
-  const menus = rest_menus?.items ? rest_menus.items : [];
+  const menus = useMemo(() => rest_menus?.items ?? [], [rest_menus?.items]);
   const filterItems = useMemo(() => {
     let list = menus.filter((item) => item.id.toString() !== id);
     if (searchQuery.trim()) {
@@ -132,7 +139,7 @@ export default function MenuDetailsScreen() {
     opacity: interpolate(headerTranslateY.value, [-headerHeight, 0], [0, 1]),
   }));
 
-  if (isLoading || !menu) {
+  if (!isTransitionComplete || isLoading || !menu) {
     return (
       <Screen>
         <MenuDetailsSkeleton />
@@ -400,7 +407,7 @@ export default function MenuDetailsScreen() {
       </Animated.ScrollView>
 
       {/* Customizable items */}
-      {menu && (
+      {menu && customizationVisible && (
         <MenuItemCustomizationModal
           visible={customizationVisible}
           onClose={() => setCustomizationVisible(false)}
@@ -409,13 +416,15 @@ export default function MenuDetailsScreen() {
       )}
 
       {/* Write a Review Modal */}
-      <WriteReviewModal
-        visible={writeReviewVisible}
-        onClose={() => setWriteReviewVisible(false)}
-        restaurantId={restaurantId}
-        orderId={eligibleOrder?.id}
-        restaurantName={rest_details?.restaurant?.name || menu?.name || "Restaurant"}
-      />
+      {writeReviewVisible && (
+        <WriteReviewModal
+          visible={writeReviewVisible}
+          onClose={() => setWriteReviewVisible(false)}
+          restaurantId={restaurantId}
+          orderId={eligibleOrder?.id}
+          restaurantName={rest_details?.restaurant?.name || menu?.name || "Restaurant"}
+        />
+      )}
     </Screen>
   );
 }

@@ -39,12 +39,12 @@ export const orderKeys = {
 // Queries
 // =========================
 // get All customer order details
-export const useUserOrders = (userId: string) => {
+export const useUserOrders = (userId: string, options?: { enabled?: boolean }) => {
   // Backend returns { orders: [...] } wrapped in ApiResponse
   return useQuery<ApiResponse<UserOrderQueryOrder[]>, Error>({
     queryKey: orderKeys.user(userId),
     queryFn: () => orderApi.getUserOrders<UserOrderQueryOrder[]>(userId),
-    enabled: !!userId,
+    enabled: options?.enabled !== false && !!userId,
     staleTime: 1000 * 30,
     refetchOnMount: true,
     refetchOnReconnect: true,

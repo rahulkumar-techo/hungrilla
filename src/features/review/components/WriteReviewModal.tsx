@@ -47,16 +47,14 @@ export const WriteReviewModal = ({
 
   const submitMutation = useSubmitReview();
 
-  // Reset local state whenever modal is opened
-  useEffect(() => {
-    if (visible) {
-      setRating(0);
-      setFoodRating(0);
-      setDeliveryRating(0);
-      setReviewType("restaurant");
-      setReviewText("");
-    }
-  }, [visible]);
+  const handleClose = () => {
+    setRating(0);
+    setFoodRating(0);
+    setDeliveryRating(0);
+    setReviewType("restaurant");
+    setReviewText("");
+    onClose();
+  };
 
   const handleSubmit = async () => {
     if (!orderId) {
@@ -157,6 +155,8 @@ export const WriteReviewModal = ({
       </View>
     );
   };
+
+  if (!visible) return null;
 
   return (
     <Modal

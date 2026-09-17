@@ -71,8 +71,8 @@ function AddToCartButton({
     updateQuantity(item.id, quantity - 1);
   };
 
-  // Shared confirmation modal reused by both variants.
-  const modal = showModal ? (
+  // Shared confirmation modal reused by both variants — only mounted when visible.
+  const modal = showModal && modalVisible ? (
     <CartAddedModal
       visible={modalVisible}
       itemId={item.id}

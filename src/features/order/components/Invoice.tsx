@@ -1,38 +1,16 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '@/themes';
+import type { Invoice as InvoiceType, InvoiceItem } from '@/hooks/useInvoiceGenerator';
+import { extractRouteDetails } from '@/utils/invoice-template';
 
 import QRCode from "react-native-qrcode-svg";
 
-export interface InvoiceItem {
-    id: string;
-    name: string;
-    quantity: number;
-    amount: number;
-}
+export type { InvoiceItem };
 
 export interface InvoiceProps {
-    invoice: {
-        id: string;
-        date: string;
-        time?: string;
-        orderNumber: string;
-        paymentMethod: string;
-        paymentStatus?: 'Paid' | 'Pending' | 'Failed';
-        customer: {
-            name: string;
-            phone: string;
-            address: string;
-        };
-        items: InvoiceItem[];
-        subtotal: number;
-        deliveryCharge: number;
-        tax: number;
-        total: number;
-        fssai: string;
-        gstin: string;
-    };
+    invoice: InvoiceType;
 }
 
 const Divider = () => <View style={styles.divider} />;
@@ -74,6 +52,8 @@ const StatusBadge = ({ status = 'Paid' }: { status?: string }) => {
 };
 
 const Invoice = memo(function Invoice({ invoice }: InvoiceProps) {
+    const route = useMemo(() => extractRouteDetails(invoice), [invoice]);
+
     return (
         <View style={styles.container}>
             {/* Header */}
@@ -94,15 +74,51 @@ const Invoice = memo(function Invoice({ invoice }: InvoiceProps) {
 
             <Divider />
 
+            {/* Restaurant & Customer Info */}
+            {invoice.restaurant?.name ? (
+                <View style={styles.partyContainer}>
+                    <Text style={styles.sectionTitle}>FROM (RESTAURANT)</Text>
+                    <Text style={styles.partyName}>{invoice.restaurant.name}</Text>
+                    {invoice.restaurant.address ? (
+                        <Text style={styles.partyMeta}>{invoice.restaurant.address}</Text>
+                    ) : null}
+                    <Divider />
+                </View>
+            ) : null}
+
             {/* Customer */}
-            <Text style={styles.sectionTitle}>CUSTOMER</Text>
-            <Text style={styles.customerName}>{invoice?.customer?.name || "Customer"}</Text>
-            <Text style={styles.customerMeta}>{invoice?.customer?.phone || ""}</Text>
-            <Text style={styles.customerMeta}>
-                {typeof invoice?.customer?.address === "object"
-                    ? (invoice.customer.address as any).addressLine || (invoice.customer.address as any).address || "Delivery Address"
-                    : String(invoice?.customer?.address || "Delivery Address")}
-            </Text>
+            <View style={styles.partyContainer}>
+                <Text style={styles.sectionTitle}>DELIVER TO (CUSTOMER)</Text>
+                <Text style={styles.partyName}>{invoice?.customer?.name || "Customer"}</Text>
+                {invoice?.customer?.phone ? (
+                    <Text style={styles.partyMeta}>Phone: {invoice.customer.phone}</Text>
+                ) : null}
+                <Text style={styles.partyMeta}>
+                    {typeof invoice?.customer?.address === "object"
+                        ? (invoice.customer.address as any).addressLine || (invoice.customer.address as any).address || "Delivery Address"
+                        : String(invoice?.customer?.address || "Delivery Address")}
+                </Text>
+            </View>
+
+            {/* Delivery Distance / Route Section */}
+            {route ? (
+                <View style={styles.routeCard}>
+                    <View style={styles.routeHeader}>
+                        <Text style={styles.routeTitle}>DELIVERY DISTANCE</Text>
+                        <View style={styles.pillContainer}>
+                            <View style={styles.distanceBadge}>
+                                <Text style={styles.distanceBadgeText}>{route.formattedDistance}</Text>
+                            </View>
+                            <View style={styles.durationBadge}>
+                                <Text style={styles.durationBadgeText}>{route.formattedDuration}</Text>
+                            </View>
+                        </View>
+                    </View>
+                    <Text style={styles.routeSubtitle}>
+                        Route distance between {invoice.restaurant?.name ?? 'Restaurant'} and delivery address
+                    </Text>
+                </View>
+            ) : null}
 
             <Divider />
 
@@ -219,6 +235,74 @@ const styles = StyleSheet.create({
         letterSpacing: 0.5,
         marginBottom: 8,
         color: theme.colors.text.secondary,
+    },
+    partyContainer: {
+        marginBottom: 4,
+    },
+    partyName: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: theme.colors.text.primary,
+    },
+    partyMeta: {
+        marginTop: 4,
+        fontSize: 14,
+        lineHeight: 20,
+        color: theme.colors.text.secondary,
+    },
+    routeCard: {
+        marginTop: 12,
+        padding: 12,
+        backgroundColor: theme.colors.background.secondary,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: theme.colors.border.medium,
+    },
+    routeHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    routeTitle: {
+        fontSize: 12,
+        fontWeight: '700',
+        letterSpacing: 0.5,
+        color: theme.colors.text.secondary,
+    },
+    pillContainer: {
+        flexDirection: 'row',
+        gap: 6,
+        alignItems: 'center',
+    },
+    distanceBadge: {
+        backgroundColor: theme.colors.primary[50] ?? '#fdeceb',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+    },
+    distanceBadgeText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: theme.colors.primary[500] ?? '#e63946',
+    },
+    durationBadge: {
+        backgroundColor: theme.colors.background.primary ?? '#ffffff',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: theme.colors.border.medium,
+    },
+    durationBadgeText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: theme.colors.text.secondary,
+    },
+    routeSubtitle: {
+        marginTop: 6,
+        fontSize: 12,
+        color: theme.colors.text.secondary,
+        lineHeight: 16,
     },
     customerName: {
         fontSize: 15,

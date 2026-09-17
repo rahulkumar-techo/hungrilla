@@ -15,6 +15,21 @@ export interface InvoiceItem {
   amount: number;
 }
 
+export interface InvoiceRestaurant {
+  name?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface InvoiceCustomer {
+  name: string;
+  phone: string;
+  address: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface Invoice {
   id: string;
   date: string;
@@ -22,11 +37,8 @@ export interface Invoice {
   orderNumber: string;
   paymentMethod: string;
   paymentStatus?: 'Paid' | 'Pending' | 'Failed';
-  customer: {
-    name: string;
-    phone: string;
-    address: string;
-  };
+  restaurant?: InvoiceRestaurant;
+  customer: InvoiceCustomer;
   items: InvoiceItem[];
   subtotal: number;
   deliveryCharge: number;

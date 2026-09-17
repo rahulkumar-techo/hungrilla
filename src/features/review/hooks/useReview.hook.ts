@@ -54,9 +54,14 @@ export const useReview = useRestaurantReviews;
  * Following Zomato & Swiggy standard: Only customers with a delivered/completed
  * order from this specific restaurant can write a review.
  */
-export const useCanReviewRestaurant = (restaurantId?: string) => {
+export const useCanReviewRestaurant = (
+  restaurantId?: string,
+  options?: QueryHookOptions
+) => {
   const user = useUserStore((s) => s.user);
-  const { data: userOrdersData, isLoading } = useUserOrders(user?.id ?? "");
+  const { data: userOrdersData, isLoading } = useUserOrders(user?.id ?? "", {
+    enabled: options?.enabled !== false && !!restaurantId && !!user?.id,
+  });
 
   const deliveredOrder = useMemo(() => {
     if (!restaurantId || !user?.id) return null;

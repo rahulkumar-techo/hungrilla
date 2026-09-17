@@ -42,6 +42,8 @@ export default function CartAddedModal({
     router.push("/(tabs)/cart" as any);
   };
 
+  if (!visible) return null;
+
   return (
     <Modal
       visible={visible}
