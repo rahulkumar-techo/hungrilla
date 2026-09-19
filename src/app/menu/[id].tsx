@@ -41,13 +41,14 @@ import {
   useRestaurantReviews,
 } from "@/features/review/hooks/useReview.hook";
 import { useCart } from "@/store/cart.store";
-import { useFavorites } from "@/store/favorites.store";
 import { theme } from "@/themes";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 type TabType = "menu" | "reviews" | "photos" | "info";
 
 export default function MenuDetailsScreen() {
   const router = useRouter();
+  const { isTablet, isDesktop } = useDeviceType();
   const insets = useSafeAreaInsets();
   const isTransitionComplete = useTransitionLock();
   const [activeTab, setActiveTab] = useState<TabType>("menu");
@@ -172,53 +173,55 @@ export default function MenuDetailsScreen() {
           animatedHeaderStyle,
         ]}
       >
-        {/* Back Button (Left) */}
-        <Pressable
-          style={styles.headerIconBtn}
-          onPress={router.back}
-          hitSlop={8}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={22}
-            color={theme.colors.text.primary}
-          />
-        </Pressable>
+        <View style={[styles.headerInner, (isTablet || isDesktop) && styles.tabletHeaderInner]}>
+          {/* Back Button (Left) */}
+          <Pressable
+            style={styles.headerIconBtn}
+            onPress={router.back}
+            hitSlop={8}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={22}
+              color={theme.colors.text.primary}
+            />
+          </Pressable>
 
-        {/* Enhanced Search Input Box (Center) */}
-        <View style={styles.searchBarContainer}>
-          <Ionicons
-            name="search-outline"
-            size={18}
-            color={theme.colors.text.tertiary}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={`Search in ${rest_details?.restaurant?.name || "menu"}...`}
-            placeholderTextColor={theme.colors.text.tertiary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-              <Ionicons
-                name="close-circle"
-                size={16}
-                color={theme.colors.text.tertiary}
-              />
-            </Pressable>
-          )}
+          {/* Enhanced Search Input Box (Center) */}
+          <View style={styles.searchBarContainer}>
+            <Ionicons
+              name="search-outline"
+              size={18}
+              color={theme.colors.text.tertiary}
+            />
+            <TextInput
+              style={styles.searchInput}
+              placeholder={`Search in ${rest_details?.restaurant?.name || "menu"}...`}
+              placeholderTextColor={theme.colors.text.tertiary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+                <Ionicons
+                  name="close-circle"
+                  size={16}
+                  color={theme.colors.text.tertiary}
+                />
+              </Pressable>
+            )}
+          </View>
+
+          {/* Action Button (Right: Three Dots) */}
+          <Pressable style={styles.headerIconBtn} hitSlop={8}>
+            <Ionicons
+              name="ellipsis-vertical"
+              size={20}
+              color={theme.colors.text.primary}
+            />
+          </Pressable>
         </View>
-
-        {/* Action Button (Right: Three Dots) */}
-        <Pressable style={styles.headerIconBtn} hitSlop={8}>
-          <Ionicons
-            name="ellipsis-vertical"
-            size={20}
-            color={theme.colors.text.primary}
-          />
-        </Pressable>
       </Animated.View>
 
       <CartAnimation
@@ -236,20 +239,22 @@ export default function MenuDetailsScreen() {
         scrollEventThrottle={16}
       >
         {/* Restaurant Details Banner */}
-        <RestaurantBanner
-          name={rest_details?.restaurant?.name || `Restaurant`}
-          logo={rest_details?.restaurant?.logo || null}
-          cuisines={
-            rest_details?.restaurant?.cuisineTypes ||
-            "Biryani, North Indian, Chinese"
-          }
-          deliveryTime={rest_details?.restaurant?.avgDeliveryTime || "0 mins"}
-          // distance="2.5 km"
-          priceTier={`Minimum Order Ammount :${rest_details?.restaurant?.minOrderAmount}` || '0'}
-        />
+        <View style={[(isTablet || isDesktop) && styles.tabletContent]}>
+          <RestaurantBanner
+            name={rest_details?.restaurant?.name || `Restaurant`}
+            logo={rest_details?.restaurant?.logo || null}
+            cuisines={
+              rest_details?.restaurant?.cuisineTypes ||
+              "Biryani, North Indian, Chinese"
+            }
+            deliveryTime={rest_details?.restaurant?.avgDeliveryTime || "0 mins"}
+            // distance="2.5 km"
+            priceTier={`Minimum Order Ammount :${rest_details?.restaurant?.minOrderAmount}` || '0'}
+          />
+        </View>
 
         {/* Main Content Area */}
-        <View style={styles.content}>
+        <View style={[styles.content, (isTablet || isDesktop) && styles.tabletContent]}>
           {/* 3. Rating Score Breakdown Banner (Tappable to view all reviews) */}
           <Pressable
             style={styles.ratingCardPressable}
@@ -439,11 +444,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: theme.colors.background.primary,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: theme.spacing[4],
-    paddingBottom: 8,
-    gap: 10,
     zIndex: 50,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.colors.border.light,
@@ -452,6 +452,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 3,
+    justifyContent: "center",
+  },
+  headerInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: theme.spacing[4],
+    gap: 10,
+    width: "100%",
+  },
+  tabletHeaderInner: {
+    maxWidth: 720,
+    alignSelf: "center",
   },
   headerIconBtn: {
     width: 38,
@@ -497,6 +509,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
     paddingTop: theme.spacing[2],
     gap: theme.spacing[3],
+  },
+  tabletContent: {
+    maxWidth: 720,
+    width: "100%",
+    alignSelf: "center",
   },
   ratingCardPressable: {
     paddingVertical: theme.spacing[1],

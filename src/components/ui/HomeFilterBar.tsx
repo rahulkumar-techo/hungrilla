@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { theme } from "@/themes";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 export interface QuickFilter {
   id: string;
@@ -75,12 +76,23 @@ function HomeFilterBar({
   selectedFilters,
   onToggleFilter,
 }: HomeFilterBarProps) {
+  const { isSmallMobile, isTablet, isDesktop } = useDeviceType();
+
+  const scrollPadding = isSmallMobile
+    ? theme.spacing[2]
+    : isTablet || isDesktop
+    ? theme.spacing[6]
+    : theme.spacing[4];
+
   return (
     <View style={styles.container}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: scrollPadding },
+        ]}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled={true}
       >

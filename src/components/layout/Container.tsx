@@ -1,11 +1,13 @@
-import { ReactNode } from "react";
-import { StyleProp, View, ViewStyle } from "react-native";
+import { ReactNode, useMemo } from "react";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import {
   Easing,
   FadeIn,
   FadeOut,
   LinearTransition,
 } from "react-native-reanimated";
+import { useDeviceType } from "@/hooks/useDeviceType";
+import { theme } from "@/themes";
 
 const BRAND_MOTION = {
   duration: {
@@ -38,14 +40,45 @@ const signatureLayout = LinearTransition.duration(
 type ContainerProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Disable max-width centering constraint on tablets */
+  fluid?: boolean;
+  maxWidth?: number;
 };
 
-export default function Container({ children, style }: ContainerProps) {
-  return (
-    <View style={style}>
-      {children}
-    </View>
-  );
+export default function Container({
+  children,
+  style,
+  fluid = false,
+  maxWidth,
+}: ContainerProps) {
+  const { isTablet, isDesktop } = useDeviceType();
+
+  const containerStyle = useMemo<StyleProp<ViewStyle>>(() => {
+    if (fluid || (!isTablet && !isDesktop)) {
+      return [styles.base, style];
+    }
+
+    const effectiveMaxWidth =
+      maxWidth ?? (isDesktop ? 960 : theme.layout.maxWidth ?? 720);
+
+    return [
+      styles.base,
+      {
+        maxWidth: effectiveMaxWidth,
+        width: "100%",
+        alignSelf: "center" as const,
+      },
+      style,
+    ];
+  }, [fluid, isTablet, isDesktop, maxWidth, style]);
+
+  return <View style={containerStyle}>{children}</View>;
 }
+
+const styles = StyleSheet.create({
+  base: {
+    width: "100%",
+  },
+});
 
 export { BRAND_MOTION, signatureEntering, signatureExiting, signatureLayout };

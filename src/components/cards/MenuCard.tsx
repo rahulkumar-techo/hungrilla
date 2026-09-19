@@ -2,12 +2,14 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import React, { memo, useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 
 import AddToCartButton from "@/components/buttons/AddToCartButton";
 
 import { useFavorites, type FavoritesState } from "@/store/favorites.store";
 import { theme } from "@/themes";
 import { Menu } from "@/features/menus";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 /**
  * Props for the MenuCard component.
@@ -19,7 +21,7 @@ export interface MenuCardProps {
   restaurantId?: string;
   /** Optional restaurant name displayed on card and passed to cart */
   restaurantName?: string;
-  /** Height in pixels for the menu banner image (defaults to 150) */
+  /** Height in pixels for the menu banner image */
   imageHeight?: number;
   /** Controlled favorite status; falls back to favorites store if undefined */
   isFavorite?: boolean;
@@ -82,7 +84,7 @@ FavoriteButton.displayName = "FavoriteButton";
  * MenuCard Component
  *
  * Displays a single food/menu item with:
- * - Slightly rounded border and subtle drop shadow
+ * - Responsive banner image adapting to small phones, standard phones, and tablet multi-column grids
  * - Cover image with favorite button and Veg/Non-Veg indicator badge
  * - Title, description, category tag, rating pill, restaurant name, and price
  * - Optional 'Add to Cart' button
@@ -91,23 +93,47 @@ function MenuCard({
   menu,
   restaurantId = "",
   restaurantName = "",
-  imageHeight = 150,
+  imageHeight,
   isFavorite,
   disabled = false,
   onPress,
   onFavoritePress,
   needAddToCart = false,
 }: MenuCardProps) {
+  const router = useRouter();
+  const { isSmallMobile, isTablet, isDesktop } = useDeviceType();
+
+  const effectiveImageHeight = useMemo(() => {
+    if (imageHeight !== undefined) return imageHeight;
+    if (isSmallMobile) return 130;
+    if (isTablet || isDesktop) return 165;
+    return 150;
+  }, [imageHeight, isSmallMobile, isTablet, isDesktop]);
+
+  const menuId = menu?.id;
+  const menuImage = menu?.image;
+
+  const defaultOnPress = useCallback(() => {
+    if (menuId) {
+      if (menuImage) {
+        void Image.prefetch(menuImage, "memory-disk");
+      }
+      router.push(`/menu/${String(menuId)}` as any);
+    }
+  }, [menuId, menuImage, router]);
+
+  const handleCardPress = onPress ?? defaultOnPress;
+
   const imageSource = React.useMemo(() => ({ uri: menu.image }), [menu.image]);
   const imageDynamicStyle = React.useMemo(
-    () => [styles.image, { height: imageHeight }],
-    [imageHeight]
+    () => [styles.image, { height: effectiveImageHeight }],
+    [effectiveImageHeight]
   );
 
   return (
     <Pressable
       disabled={disabled}
-      onPress={onPress}
+      onPress={handleCardPress}
       style={styles.card}
     >
       {/* Top Banner Image with Floating Badges */}
@@ -143,14 +169,20 @@ function MenuCard({
       </View>
 
       {/* Card Body Content */}
-      <View style={styles.content}>
+      <View style={[styles.content, isSmallMobile && styles.contentSmall]}>
         {/* Item Title */}
-        <Text numberOfLines={1} style={styles.name}>
+        <Text
+          numberOfLines={1}
+          style={[styles.name, isSmallMobile && styles.nameSmall]}
+        >
           {menu.name}
         </Text>
 
         {/* Item Description */}
-        <Text numberOfLines={1} style={styles.description}>
+        <Text
+          numberOfLines={1}
+          style={[styles.description, isSmallMobile && styles.descriptionSmall]}
+        >
           {menu.description}
         </Text>
 
@@ -163,7 +195,7 @@ function MenuCard({
           <View style={styles.rating}>
             <Ionicons
               name="star"
-              size={14}
+              size={13}
               color={theme.colors.rating}
             />
             <Text style={styles.ratingText}>
@@ -181,7 +213,7 @@ function MenuCard({
 
         {/* Card Footer: Price & Add-To-Cart Action */}
         <View style={styles.footer}>
-          <Text style={styles.price}>
+          <Text style={[styles.price, isSmallMobile && styles.priceSmall]}>
             ₹{menu.price}
           </Text>
           {needAddToCart && (
@@ -205,17 +237,15 @@ function MenuCard({
 export default memo(MenuCard);
 
 const styles = StyleSheet.create({
-  // Main Card Container: slightly rounded borders, border stroke, and subtle box shadow
   card: {
     backgroundColor: theme.colors.surface.primary,
-    borderRadius: theme.radius.md, // 16px radius for a clean, slightly rounded look
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
-    overflow: "hidden", // Ensures image neatly follows rounded corners
-    ...theme.shadow.sm, // Subtle elevation & drop shadow
+    overflow: "hidden",
+    ...theme.shadow.sm,
   },
 
-  // Image wrapper maintaining relative positioning for floating badges
   imageContainer: {
     position: "relative",
     overflow: "hidden",
@@ -227,7 +257,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 
-  // Circular favorite button on top right of the image
   favoriteButton: {
     position: "absolute",
     top: theme.spacing[3],
@@ -241,15 +270,6 @@ const styles = StyleSheet.create({
     ...theme.shadow.sm,
   },
 
-  // Veg/Non-Veg pill badge on top left of the image
-  vegBadge: {
-    position: "absolute",
-    left: theme.spacing[3],
-    top: theme.spacing[3],
-    borderRadius: theme.radius.full,
-    paddingHorizontal: theme.spacing[2],
-    paddingVertical: 4,
-  },
   vegBadgeGreen: {
     position: "absolute",
     left: theme.spacing[3],
@@ -275,9 +295,12 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.size.xs,
   },
 
-  // Body content padding
   content: {
     padding: theme.card.padding,
+  },
+
+  contentSmall: {
+    padding: 12,
   },
 
   name: {
@@ -286,11 +309,19 @@ const styles = StyleSheet.create({
     color: theme.colors.text.primary,
   },
 
+  nameSmall: {
+    fontSize: 14,
+  },
+
   description: {
     marginTop: theme.spacing[1],
     color: theme.colors.text.secondary,
     fontFamily: theme.typography.family.regular,
     fontSize: theme.typography.size.sm,
+  },
+
+  descriptionSmall: {
+    fontSize: 12,
   },
 
   meta: {
@@ -306,7 +337,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.size.sm,
   },
 
-  // Rating pill badge on right side
   rating: {
     position: "absolute",
     right: 0,
@@ -314,15 +344,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.spacing[1],
     backgroundColor: theme.colors.secondary[100],
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingVertical: 3,
+    paddingHorizontal: 7,
     borderRadius: 20,
   },
 
   ratingText: {
     color: theme.colors.text.primary,
     fontFamily: theme.typography.family.medium,
-    fontSize: theme.typography.size.sm,
+    fontSize: 12,
   },
 
   restaurant: {
@@ -344,5 +374,8 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.bold,
     fontSize: theme.typography.size.lg,
   },
-});
 
+  priceSmall: {
+    fontSize: 15,
+  },
+});

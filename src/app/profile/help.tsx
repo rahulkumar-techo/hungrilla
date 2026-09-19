@@ -48,7 +48,7 @@ export default function HelpScreen() {
   }, []);
 
   return (
-    <Screen>
+    <Screen centerContentOnTablet>
       {/* Top Navigation Header */}
       <ScreenHeader title="Help & Support" />
 

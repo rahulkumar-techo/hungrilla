@@ -23,6 +23,7 @@ import UserProfile from "@/features/profile/components/UserProfile";
 import { useUserStore } from "@/store/user.store";
 import { useLogout } from "@/features/auth";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 import { ROUTES } from "@/constant/routes";
 
@@ -150,6 +151,8 @@ export default function Profile() {
         [profile?.name, profile?.username]
     );
 
+    const { isTablet, isDesktop } = useDeviceType();
+
     return (
         <Screen style={styles.screen}>
             <AnimatedSectionList
@@ -163,7 +166,10 @@ export default function Profile() {
                 ListHeaderComponent={listHeader}
                 ListFooterComponent={renderListFooter}
                 ItemSeparatorComponent={renderItemSeparator}
-                contentContainerStyle={{ paddingBottom: bottomPadding }}
+                contentContainerStyle={[
+                    { paddingBottom: bottomPadding },
+                    (isTablet || isDesktop) && styles.tabletContentContainer,
+                ]}
                 keyExtractor={(item: any) => item.id || item.title}
                 renderItem={renderItem as any}
                 renderSectionHeader={renderSectionHeader as any}
@@ -177,6 +183,11 @@ export default function Profile() {
 const styles = StyleSheet.create({
     screen: {
         backgroundColor: theme.colors.background.primary,
+    },
+    tabletContentContainer: {
+        maxWidth: 640,
+        width: "100%",
+        alignSelf: "center",
     },
     rowContainer: {
         flexDirection: "row",

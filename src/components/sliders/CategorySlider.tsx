@@ -1,13 +1,14 @@
-import React, { memo } from "react";
+import React, { memo, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import CategoryChip from "../ui/CategoryChip";
 import CategoryChipSkeleton from "../skeleton/CategoryChipSkeleton";
 import { theme } from "@/themes";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 export interface Category {
   id: string;
   name: string;
-  image: string; // always a resolvable url now — no icon fallback
+  image: string;
   count: number;
 }
 
@@ -47,19 +48,38 @@ function CategorySlider({
   onSelect,
   loading = false,
 }: CategorySliderProps) {
+  const { isSmallMobile, isTablet, isDesktop } = useDeviceType();
+
+  const scrollPadding = useMemo(() => {
+    if (isSmallMobile) return theme.spacing[2];
+    if (isTablet || isDesktop) return theme.spacing[6];
+    return theme.spacing[4];
+  }, [isSmallMobile, isTablet, isDesktop]);
+
+  const separatorWidth = useMemo(() => {
+    if (isSmallMobile) return 8;
+    if (isTablet || isDesktop) return 16;
+    return theme.spacing[3];
+  }, [isSmallMobile, isTablet, isDesktop]);
+
   if (loading) {
     return (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingHorizontal: scrollPadding },
+        ]}
         nestedScrollEnabled={true}
         keyboardShouldPersistTaps="handled"
       >
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: isTablet ? 8 : 6 }).map((_, i) => (
           <React.Fragment key={`cat-skeleton-${i}`}>
             <CategoryChipSkeleton />
-            {i < 5 && <View style={styles.separator} />}
+            {i < (isTablet ? 7 : 5) && (
+              <View style={[styles.separator, { width: separatorWidth }]} />
+            )}
           </React.Fragment>
         ))}
       </ScrollView>
@@ -70,7 +90,10 @@ function CategorySlider({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingHorizontal: scrollPadding },
+      ]}
       nestedScrollEnabled={true}
       keyboardShouldPersistTaps="handled"
       decelerationRate="fast"
@@ -82,7 +105,9 @@ function CategorySlider({
             isSelected={selectedId === item.id}
             onSelect={onSelect}
           />
-          {index < data.length - 1 && <View style={styles.separator} />}
+          {index < data.length - 1 && (
+            <View style={[styles.separator, { width: separatorWidth }]} />
+          )}
         </React.Fragment>
       ))}
     </ScrollView>
@@ -93,7 +118,6 @@ export default memo(CategorySlider);
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: theme.spacing[4],
     paddingBottom: theme.spacing[2],
     paddingTop: theme.spacing[2],
     alignItems: "center",

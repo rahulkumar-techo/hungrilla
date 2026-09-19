@@ -22,6 +22,7 @@ import {
 } from "@/features/search";
 import type { Menu } from "@/features/menus/types";
 import { theme } from "@/themes";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 type FilterTab = "all" | "dishes" | "restaurants" | "veg";
 
@@ -50,6 +51,7 @@ interface SearchSection {
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { isTablet, isDesktop } = useDeviceType();
   const [search, setSearch] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<FilterTab>("all");
 
@@ -256,7 +258,10 @@ export default function SearchScreen() {
           keyExtractor={(item) => item.id}
           renderItem={renderSectionItem}
           renderSectionHeader={renderSectionHeader}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            (isTablet || isDesktop) && styles.listContentTablet,
+          ]}
           stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
@@ -268,7 +273,7 @@ export default function SearchScreen() {
               />
               <Text style={styles.emptyTitle}>No Results Found</Text>
               <Text style={styles.emptySubtitle}>
-                We couldn't find any dishes or restaurants matching "{search}".
+                We couldn&apos;t find any dishes or restaurants matching &quot;{search}&quot;.
               </Text>
               <Text style={styles.emptyHint}>
                 Try searching for Pizza, Burger, Biryani, or Rolls!
@@ -281,7 +286,10 @@ export default function SearchScreen() {
         <FlatList
           data={defaultRestaurants || []}
           keyExtractor={(item, index) => item.id || `default-rest-${index}`}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            (isTablet || isDesktop) && styles.listContentTablet,
+          ]}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.suggestionsContainer}>
@@ -372,6 +380,11 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: theme.spacing[4],
     paddingBottom: theme.spacing[8],
+  },
+  listContentTablet: {
+    maxWidth: 720,
+    width: "100%",
+    alignSelf: "center",
   },
   sectionHeaderWrap: {
     flexDirection: "row",

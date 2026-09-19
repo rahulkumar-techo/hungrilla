@@ -5,7 +5,6 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import BottomSheet, {
     BottomSheetBackdrop,
     BottomSheetBackdropProps,
-    BottomSheetView,
     BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 
@@ -210,6 +209,9 @@ const styles = StyleSheet.create({
     sheetContent: {
         paddingHorizontal: theme.spacing[5],
         paddingBottom: theme.spacing[8],
+        maxWidth: 640,
+        width: "100%",
+        alignSelf: "center",
     },
     sheetHeader: {
         flexDirection: "row",

@@ -53,7 +53,7 @@ const Settings = () => {
   };
 
   return (
-    <Screen safeArea={["top", "bottom"]}>
+    <Screen centerContentOnTablet safeArea={["top", "bottom"]}>
       <ScreenHeader title="Settings" />
 
       <View style={styles.content}>

@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.bold,
     fontSize: 15,
     color: theme.colors.text.primary,
-    maxWidth: "80%",
+    maxWidth: "85%",
   },
   promoHighlight: {
     color: theme.colors.primary[500],
@@ -601,6 +601,9 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[3],
     paddingBottom: theme.spacing[6],
     maxHeight: "82%",
+    maxWidth: 640,
+    width: "100%",
+    alignSelf: "center",
     ...theme.shadow.lg,
   },
   handleBar: {

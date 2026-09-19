@@ -12,7 +12,7 @@ export default function NewAddress() {
   const form = useAddressForm();
 
   return (
-    <Screen keyboard scroll stickyHeaderIndices={[0]} safeArea={["bottom","top"]}>
+    <Screen centerContentOnTablet keyboard scroll stickyHeaderIndices={[0]} safeArea={["bottom","top"]}>
       <ScreenHeader title={form.isEditing ? "Edit Address" : "Add Address"} />
 
       <ScrollView
@@ -41,12 +41,14 @@ export default function NewAddress() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button
-          title={form.isEditing ? "Update Address" : "Save Address"}
-          onPress={form.handleSave}
-          size="lg"
-          loading={form.isLoading}
-        />
+        <View style={styles.footerInner}>
+          <Button
+            title={form.isEditing ? "Update Address" : "Save Address"}
+            onPress={form.handleSave}
+            size="lg"
+            loading={form.isLoading}
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -64,5 +66,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border.light,
     backgroundColor: theme.colors.surface.primary,
+  },
+  footerInner: {
+    maxWidth: 640,
+    width: "100%",
+    alignSelf: "center",
   },
 });

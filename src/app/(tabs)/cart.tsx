@@ -24,6 +24,7 @@ import { DELIVERY_FEE } from "@/store/order.store";
 import { useAddressStore } from "@/store/address.store";
 import { useCalculateBillQuery } from "@/features/payment/hooks";
 import { theme } from "@/themes";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -33,6 +34,7 @@ export default function Cart() {
   const router = useRouter();
   const { bottom: safeBottom } = useSafeAreaInsets();
   const selectedAddress = useAddressStore((s) => s.selectedAddress);
+  const { isTablet, isDesktop } = useDeviceType();
 
   const billSheetRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ["50%"], []);
@@ -41,7 +43,7 @@ export default function Cart() {
   const updateQuantity = useCart((s) => s.updateQuantity);
   const removeItem = useCart((s) => s.removeItem);
 
-  const { data: calculatedBill, isLoading: isCalculatingBill } = useCalculateBillQuery({
+  const { data: calculatedBill } = useCalculateBillQuery({
     items,
     address: selectedAddress,
     restaurantId: items[0]?.restaurantId,
@@ -76,8 +78,12 @@ export default function Cart() {
     router.push("/payment/orderSummary");
   };
 
-  // Bottom padding so the last cart item scrolls above the bottom action bar + tab bar
-  const bottomBarPadding = Math.max(safeBottom, 8) + TAB_BAR_HEIGHT;
+  const isWide = isTablet || isDesktop;
+
+  // Bottom padding so the last cart item and continue button comfortably clear the floating tab bar
+  const bottomBarPadding = isWide
+    ? TAB_BAR_HEIGHT + Math.max(safeBottom, 12) + 24
+    : TAB_BAR_HEIGHT + Math.max(safeBottom, 12) + 14;
 
   if (!items || items.length === 0) {
     return (
@@ -98,14 +104,14 @@ export default function Cart() {
     <Screen>
       <ScreenHeader title="My Cart" />
 
-      {/* FlatList scrolls reliably inside flex:1 containers */}
+      {/* Cart Items List */}
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.layout.screenPadding,
-          paddingVertical: theme.spacing[4],
-          gap: 4,
-        }}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: 24 },
+          isWide && styles.listContentTablet,
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -127,22 +133,24 @@ export default function Cart() {
 
       {/* Bottom action bar — paddingBottom clears the floating tab bar */}
       <View style={[styles.bottom, { paddingBottom: bottomBarPadding }]}>
-        <Pressable style={styles.billRow} onPress={openSummary}>
-          <View style={styles.billLeft}>
-            <Ionicons name="receipt-outline" size={16} color={theme.colors.text.secondary} />
-            <Text style={styles.billLabel}>Bill Total</Text>
-          </View>
-          <View style={styles.billRight}>
-            <Text style={styles.billValue}>₹{total}</Text>
-            <Ionicons name="chevron-up" size={18} color={theme.colors.text.secondary} />
-          </View>
-        </Pressable>
+        <View style={[styles.bottomInner, isWide && styles.bottomInnerTablet]}>
+          <Pressable style={styles.billRow} onPress={openSummary}>
+            <View style={styles.billLeft}>
+              <Ionicons name="receipt-outline" size={16} color={theme.colors.text.secondary} />
+              <Text style={styles.billLabel}>Bill Total</Text>
+            </View>
+            <View style={styles.billRight}>
+              <Text style={styles.billValue}>₹{total}</Text>
+              <Ionicons name="chevron-up" size={18} color={theme.colors.text.secondary} />
+            </View>
+          </Pressable>
 
-        <Button
-          title={"Continue to order summary"}
-          size="lg"
-          onPress={handleProceed}
-        />
+          <Button
+            title={"Continue to order summary"}
+            size="lg"
+            onPress={handleProceed}
+          />
+        </View>
       </View>
 
       <BottomSheetModal
@@ -155,7 +163,7 @@ export default function Cart() {
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={styles.sheetIndicator}
       >
-        <BottomSheetView style={styles.sheetContent}>
+        <BottomSheetView style={[styles.sheetContent, isWide && styles.sheetContentTablet]}>
           <Text style={styles.sheetTitle}>Bill Details</Text>
 
           <View style={styles.totalRow}>
@@ -192,12 +200,21 @@ export default function Cart() {
           </View>
         </BottomSheetView>
       </BottomSheetModal>
-
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  listContent: {
+    paddingHorizontal: theme.layout.screenPadding,
+    paddingVertical: theme.spacing[4],
+    gap: 8,
+  },
+  listContentTablet: {
+    maxWidth: 640,
+    width: "100%",
+    alignSelf: "center",
+  },
   sheetBackground: {
     backgroundColor: theme.colors.surface.primary,
     borderTopLeftRadius: 24,
@@ -209,19 +226,28 @@ const styles = StyleSheet.create({
   },
 
   bottom: {
-    paddingHorizontal: theme.spacing[5],
-    paddingTop: theme.spacing[4],
-    gap: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    paddingTop: theme.spacing[3],
     borderTopWidth: 1,
     borderTopColor: theme.colors.border.light,
     backgroundColor: theme.colors.surface.primary,
+  },
+
+  bottomInner: {
+    width: "100%",
+    gap: theme.spacing[2],
+  },
+
+  bottomInnerTablet: {
+    maxWidth: 640,
+    alignSelf: "center",
   },
 
   billRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: theme.spacing[2],
+    paddingVertical: theme.spacing[1],
   },
 
   billLeft: {
@@ -251,6 +277,12 @@ const styles = StyleSheet.create({
   sheetContent: {
     padding: theme.spacing[5],
     paddingBottom: theme.spacing[8],
+  },
+
+  sheetContentTablet: {
+    maxWidth: 600,
+    width: "100%",
+    alignSelf: "center",
   },
 
   sheetTitle: {

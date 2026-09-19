@@ -1,11 +1,24 @@
 import { ReactNode, useCallback, useMemo, useRef } from "react";
-import { KeyboardAvoidingView, Platform, RefreshControlProps, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControlProps,
+  ScrollView,
+  ScrollViewProps,
+  StyleProp,
+  View,
+  ViewStyle,
+} from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "@/themes";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useFocusEffect } from "expo-router";
-import { setTabBarHidden, showTabBarImmediately } from "@/store/tabBarVisibility";
+import {
+  setTabBarHidden,
+  showTabBarImmediately,
+} from "@/store/tabBarVisibility";
 
 type ScreenProps = {
   children: ReactNode;
@@ -29,7 +42,9 @@ type ScreenProps = {
    *    nested inside RN's <KeyboardAvoidingView>, which would fight it.
    */
   overlay?: ReactNode;
-  refreshControl?: React.ReactElement<RefreshControlProps>; 
+  refreshControl?: React.ReactElement<RefreshControlProps>;
+  /** Center content with responsive max-width on tablet/desktop */
+  centerContentOnTablet?: boolean;
 };
 
 const DEFAULT_SAFE_AREA: Edge[] = ["top"];
@@ -48,10 +63,12 @@ export default function Screen({
   horizontalPadding,
   trackTabBarOnScroll = true,
   overlay,
-  refreshControl
+  refreshControl,
+  centerContentOnTablet = false,
 }: ScreenProps) {
   const lastOffset = useRef(0);
   const isHidden = useRef(false);
+  const { isSmallMobile, isTablet, isDesktop } = useDeviceType();
 
   // Instantly reveal tab bar on screen focus
   useFocusEffect(
@@ -69,21 +86,42 @@ export default function Screen({
         ? ScrollView
         : View;
 
+  // Responsive default padding based on device class
+  const defaultPadding = useMemo(() => {
+    if (isSmallMobile) return 8;
+    if (isTablet) return 20;
+    if (isDesktop) return 24;
+    return theme.layout.screenPadding;
+  }, [isSmallMobile, isTablet, isDesktop]);
+
   const padding =
     typeof horizontalPadding === "number"
       ? horizontalPadding
       : horizontalPadding === false
         ? 0
-        : theme.layout.screenPadding;
+        : defaultPadding;
+
+  // Tablet content constraint styles
+  const tabletConstraint = useMemo<ViewStyle | undefined>(() => {
+    if (centerContentOnTablet && (isTablet || isDesktop)) {
+      return {
+        maxWidth: isDesktop ? 960 : 720,
+        width: "100%",
+        alignSelf: "center",
+      };
+    }
+    return undefined;
+  }, [centerContentOnTablet, isTablet, isDesktop]);
 
   // Unify default layout styles based on wrapper type
   const containerStyle = useMemo<StyleProp<ViewStyle>>(
     () => [
       { paddingHorizontal: padding },
       scroll ? { flexGrow: 1 } : { flex: 1 },
+      tabletConstraint,
       contentContainerStyle,
     ],
-    [padding, scroll, contentContainerStyle]
+    [padding, scroll, tabletConstraint, contentContainerStyle]
   );
 
   const userOnScroll = scrollProps?.onScroll;
@@ -148,7 +186,10 @@ export default function Screen({
     keyboard && !scroll ? (
       // Note: KeyboardAwareScrollView already handles keyboard avoidance itself
       // when scroll+keyboard are both true, so we skip double-wrapping in that case.
-      <KeyboardAvoidingView style={KEYBOARD_AVOIDING_STYLE} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        style={KEYBOARD_AVOIDING_STYLE}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         {content}
       </KeyboardAvoidingView>
     ) : (
@@ -156,7 +197,10 @@ export default function Screen({
     );
 
   return (
-    <SafeAreaView edges={safeArea} style={[{ flex: 1, backgroundColor }, style]}>
+    <SafeAreaView
+      edges={safeArea}
+      style={[{ flex: 1, backgroundColor }, style]}
+    >
       {wrappedContent}
       {overlay}
     </SafeAreaView>

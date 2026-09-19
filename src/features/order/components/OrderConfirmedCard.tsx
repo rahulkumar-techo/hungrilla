@@ -21,7 +21,7 @@ import {
     layout,
     opacity as opacityToken,
 } from "@/themes";
-import { Order, OrderStatus } from "../order.types";
+import { Order } from "../order.types";
 
 // ─── Props ──────────────────────────────────────────────────────
 type OrderConfirmedCardProps = {
@@ -263,21 +263,23 @@ export default function OrderConfirmedCard({
 
     const renderActions = () => (
         <View style={styles.actions}>
-            <TouchableOpacity
-                activeOpacity={opacityToken.pressed}
-                style={styles.primaryBtn}
-                onPress={handleTrackOrder}
-            >
-                <Text style={styles.primaryBtnText}>📍 Track Order</Text>
-            </TouchableOpacity>
+            <View style={styles.actionsInner}>
+                <TouchableOpacity
+                    activeOpacity={opacityToken.pressed}
+                    style={styles.primaryBtn}
+                    onPress={handleTrackOrder}
+                >
+                    <Text style={styles.primaryBtnText}>📍 Track Order</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-                activeOpacity={opacityToken.pressed}
-                style={styles.secondaryBtn}
-                onPress={handleBackHome}
-            >
-                <Text style={styles.secondaryBtnText}>🏠 Back to Home</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                    activeOpacity={opacityToken.pressed}
+                    style={styles.secondaryBtn}
+                    onPress={handleBackHome}
+                >
+                    <Text style={styles.secondaryBtnText}>🏠 Back to Home</Text>
+                </TouchableOpacity>
+            </View>
         </View>
     );
 
@@ -472,6 +474,11 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: colors.border.light,
         ...shadow.xs,
+    },
+    actionsInner: {
+        maxWidth: 600,
+        width: "100%",
+        alignSelf: "center",
     },
     primaryBtn: {
         backgroundColor: colors.primary[500],

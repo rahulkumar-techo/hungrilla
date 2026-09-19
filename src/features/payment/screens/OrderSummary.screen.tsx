@@ -15,6 +15,7 @@ import { formatAddress } from "@/features/address/types";
 import { theme } from "@/themes";
 import AddCouponCard from "@/features/offersAndCupons/components/AddCoupon";
 import KeyboardResponsiveContainer from "@/components/layout/KeyboardResponsiveContainer";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 export default function OrderSummaryScreen() {
     const router = useRouter();
@@ -64,6 +65,9 @@ export default function OrderSummaryScreen() {
         return "card-outline";
     }, [method]);
 
+    const { isTablet, isDesktop } = useDeviceType();
+    const isWide = isTablet || isDesktop;
+
     if (items.length === 0) {
         return (
             <Screen>
@@ -94,7 +98,10 @@ export default function OrderSummaryScreen() {
 
             <ScrollView
                 style={styles.scroll}
-                contentContainerStyle={styles.content}
+                contentContainerStyle={[
+                    styles.content,
+                    isWide && styles.tabletContent,
+                ]}
                 showsVerticalScrollIndicator={false}
             >
                 {/* Delivery address */}
@@ -150,49 +157,51 @@ export default function OrderSummaryScreen() {
 
             {/* Footer */}
             <View style={styles.footer}>
-                {/* Payment method trigger */}
-                <Pressable
-                    style={styles.paymentSelector}
-                    onPress={() => sheetRef.current?.snapToIndex(0)}
-                >
-                    <View style={styles.paymentSelectorLeft}>
-                        <View style={styles.paymentSelectorIconWrap}>
+                <View style={[styles.footerInner, isWide && styles.tabletFooterInner]}>
+                    {/* Payment method trigger */}
+                    <Pressable
+                        style={styles.paymentSelector}
+                        onPress={() => sheetRef.current?.snapToIndex(0)}
+                    >
+                        <View style={styles.paymentSelectorLeft}>
+                            <View style={styles.paymentSelectorIconWrap}>
+                                <Ionicons
+                                    name={selectedPaymentIcon}
+                                    size={18}
+                                    color={theme.colors.primary[500]}
+                                />
+                            </View>
+                            <View style={styles.paymentSelectorTexts}>
+                                <Text style={styles.paymentSelectorSub}>PAY USING</Text>
+                                <Text style={styles.paymentSelectorTitle} numberOfLines={1}>
+                                    {selectedPaymentLabel}
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.paymentSelectorRight}>
+                            <Text style={styles.changeText}>Change</Text>
                             <Ionicons
-                                name={selectedPaymentIcon}
+                                name="chevron-up"
                                 size={18}
                                 color={theme.colors.primary[500]}
                             />
                         </View>
-                        <View style={styles.paymentSelectorTexts}>
-                            <Text style={styles.paymentSelectorSub}>PAY USING</Text>
-                            <Text style={styles.paymentSelectorTitle} numberOfLines={1}>
-                                {selectedPaymentLabel}
-                            </Text>
-                        </View>
-                    </View>
-                    <View style={styles.paymentSelectorRight}>
-                        <Text style={styles.changeText}>Change</Text>
-                        <Ionicons
-                            name="chevron-up"
-                            size={18}
-                            color={theme.colors.primary[500]}
-                        />
-                    </View>
-                </Pressable>
+                    </Pressable>
 
-                <View style={styles.footerRow}>
-                    <Text style={styles.footerLabel}>
-                        {totalItems} item{totalItems > 1 ? "s" : ""}
-                    </Text>
-                    <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
+                    <View style={styles.footerRow}>
+                        <Text style={styles.footerLabel}>
+                            {totalItems} item{totalItems > 1 ? "s" : ""}
+                        </Text>
+                        <Text style={styles.footerTotal}>₹{total.toFixed(2)}</Text>
+                    </View>
+                    <Button
+                        title={isSubmitting ? "Placing Order..." : "Place Order"}
+                        size="lg"
+                        loading={isSubmitting}
+                        disabled={isSubmitting || isCalculatingBill}
+                        onPress={handlePlaceOrder}
+                    />
                 </View>
-                <Button
-                    title={isSubmitting ? "Placing Order..." : "Place Order"}
-                    size="lg"
-                    loading={isSubmitting}
-                    disabled={isSubmitting || isCalculatingBill}
-                    onPress={handlePlaceOrder}
-                />
             </View>
 
             {/* Standalone Payment Method Bottom Sheet */}
@@ -250,11 +259,23 @@ const styles = StyleSheet.create({
     spacer: {
         height: theme.spacing[2],
     },
+    tabletContent: {
+        maxWidth: 640,
+        width: "100%",
+        alignSelf: "center",
+    },
     footer: {
         padding: theme.spacing[5],
         borderTopWidth: 1,
         borderTopColor: theme.colors.border.light,
         backgroundColor: theme.colors.surface.primary,
+    },
+    footerInner: {
+        width: "100%",
+    },
+    tabletFooterInner: {
+        maxWidth: 640,
+        alignSelf: "center",
     },
     paymentSelector: {
         flexDirection: "row",

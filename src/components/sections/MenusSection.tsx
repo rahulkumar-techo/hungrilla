@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList, ListRenderItem } from "@shopify/flash-list";
 
@@ -32,43 +32,30 @@ interface Props {
 // Spacing token for gaps between items
 const GAP = theme.layout.cardGap;
 
-/**
- * MenuSection Component
- *
- * Highly optimized section displaying menu cards using Shopify FlashList:
- * - Mobile devices: 1 column full-width card layout
- * - Tablet devices: 3 columns grid layout
- *
- * Includes header with title & "See All" action, loading skeletons,
- * and FlashList recycling optimizations (`estimatedItemSize`, `getItemType`, memoized callbacks).
- */
-const MOBILE_SKELETONS = [1];
-const TABLET_SKELETONS = [1, 2, 3];
-
 interface MenuItemRowProps {
   item: Menu;
-  isTablet: boolean;
+  isMultiColumn: boolean;
   restaurantId?: string;
   restaurantName?: string;
-  onMenuPress?: (menu: Menu) => void;
+  onMenuPress?: () => void;
 }
 
 const MenuItemRow = memo(function MenuItemRow({
   item,
-  isTablet,
+  isMultiColumn,
   restaurantId,
   restaurantName,
   onMenuPress,
 }: MenuItemRowProps) {
   const handlePress = useCallback(() => {
-    onMenuPress?.(item);
-  }, [item, onMenuPress]);
+    onMenuPress?.();
+  }, [onMenuPress]);
 
   return (
     <View
       style={[
         styles.itemWrapper,
-        isTablet && {
+        isMultiColumn && {
           marginHorizontal: GAP / 2,
         },
       ]}
@@ -92,16 +79,22 @@ function MenuSection({
   onSeeAll,
   loading = false,
 }: Props) {
-  // Detect whether the current device is a tablet or mobile screen
-  const { isTablet } = useDeviceType();
+  const { width, isSmallMobile, isTablet, isDesktop } = useDeviceType();
 
-  // Grid layout configuration: 3 columns on tablets, 1 column on mobile
-  const numColumns = isTablet ? 3 : 1;
+  // Compute adaptive column count: 2 cards on tablet/large screens, 1 card on mobiles
+  const numColumns = useMemo(() => {
+    if (width >= 600) return 2;
+    return 1;
+  }, [width]);
+
+  const isMultiColumn = numColumns > 1;
+
+  const skeletonList = useMemo(() => {
+    return Array.from({ length: numColumns * 2 }, (_, i) => i + 1);
+  }, [numColumns]);
 
   // Data source: dummy array during loading, actual menu list otherwise
-  const listData = loading
-    ? (isTablet ? TABLET_SKELETONS : MOBILE_SKELETONS)
-    : menus;
+  const listData = loading ? skeletonList : menus;
 
   /**
    * Memoized render function for menu items & skeleton loaders.
@@ -113,7 +106,7 @@ function MenuSection({
           <View
             style={[
               styles.itemWrapper,
-              isTablet && {
+              isMultiColumn && {
                 marginHorizontal: GAP / 2,
               },
             ]}
@@ -126,14 +119,14 @@ function MenuSection({
       return (
         <MenuItemRow
           item={item as Menu}
-          isTablet={isTablet}
+          isMultiColumn={isMultiColumn}
           restaurantId={restaurantId}
           restaurantName={restaurantName}
-          onMenuPress={onMenuPress}
+          onMenuPress={() => onMenuPress?.(item as Menu)}
         />
       );
     },
-    [loading, isTablet, restaurantId, restaurantName, onMenuPress]
+    [loading, isMultiColumn, restaurantId, restaurantName, onMenuPress]
   );
 
   /**
@@ -164,7 +157,13 @@ function MenuSection({
   return (
     <View style={styles.container}>
       {/* Section Header with Title and optional 'See All' action */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          isSmallMobile && styles.headerSmall,
+          (isTablet || isDesktop) && styles.headerTablet,
+        ]}
+      >
         <Text style={styles.title}>{title}</Text>
 
         {onSeeAll && !loading && (
@@ -174,18 +173,20 @@ function MenuSection({
         )}
       </View>
 
-      {/* Optimized FlashList */}
+      {/* Optimized FlashList with responsive column grid */}
       <FlashList
-        // Re-mounts FlashList when switching device layout between 1 and 3 columns
         key={`menu-flashlist-cols-${numColumns}`}
         data={listData}
         numColumns={numColumns}
-        scrollEnabled={false} // Nested inside parent ScrollView; prevents nested scrolling conflicts
+        scrollEnabled={false}
         getItemType={getItemType}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
         ItemSeparatorComponent={ItemSeparator}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          isMultiColumn && styles.multiColumnContent,
+        ]}
         showsVerticalScrollIndicator={false}
       />
     </View>
@@ -206,6 +207,13 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[4],
     marginHorizontal: 12,
   },
+  headerSmall: {
+    marginHorizontal: 8,
+    marginBottom: theme.spacing[3],
+  },
+  headerTablet: {
+    marginHorizontal: 16,
+  },
   title: {
     fontFamily: theme.typography.family.bold,
     fontSize: theme.typography.size.md,
@@ -220,13 +228,14 @@ const styles = StyleSheet.create({
     paddingTop: GAP / 2,
     paddingBottom: theme.spacing[6],
   },
+  multiColumnContent: {
+    paddingHorizontal: 8,
+  },
   separator: {
     height: GAP,
   },
   itemWrapper: {
     flex: 1,
-    marginHorizontal: 12,
+    marginHorizontal: 10,
   },
 });
-
-

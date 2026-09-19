@@ -92,7 +92,7 @@ const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen centerContentOnTablet>
         <ScreenHeader title="Current Orders" />
         <LoadingView />
       </Screen>
@@ -101,7 +101,7 @@ const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
 
   if (isError) {
     return (
-      <Screen>
+      <Screen centerContentOnTablet>
         <ScreenHeader title="Current Orders" />
         <ErrorView />
       </Screen>
@@ -109,7 +109,7 @@ const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
   }
 
   return (
-    <Screen>
+    <Screen centerContentOnTablet>
       <ScreenHeader title="Current Orders" />
 
       <FlashList

@@ -1,6 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
-  Dimensions,
   ImageBackground,
   ImageSourcePropType,
   StyleSheet,
@@ -14,8 +13,7 @@ import Animated, {
   withSpring,
   Easing,
 } from "react-native-reanimated";
-
-const { width } = Dimensions.get("window");
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 export interface OfferCardProps {
   title: string;
@@ -34,11 +32,29 @@ export default function OfferCard({
   image,
   accentColor = "#16A34A",
 }: OfferCardProps) {
+  const { width, isSmallMobile, isTablet, isDesktop } = useDeviceType();
+
+  const cardWidth = useMemo(() => {
+    if (isDesktop) return 360;
+    if (isTablet) return Math.min(width * 0.42, 380);
+    if (isSmallMobile) return Math.max(width * 0.82, 260);
+    return Math.min(width * 0.76, 320);
+  }, [width, isSmallMobile, isTablet, isDesktop]);
+
+  const cardHeight = useMemo(() => {
+    if (isTablet || isDesktop) return 160;
+    if (isSmallMobile) return 138;
+    return 145;
+  }, [isSmallMobile, isTablet, isDesktop]);
+
   const fade = useSharedValue(0);
   const translate = useSharedValue(16);
 
   useEffect(() => {
-    fade.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.ease) });
+    fade.value = withTiming(1, {
+      duration: 450,
+      easing: Easing.out(Easing.ease),
+    });
     translate.value = withSpring(0, {
       damping: 18,
       stiffness: 100,
@@ -52,7 +68,13 @@ export default function OfferCard({
   }));
 
   return (
-    <Animated.View style={[styles.container, animatedStyle]}>
+    <Animated.View
+      style={[
+        styles.container,
+        { width: cardWidth, height: cardHeight },
+        animatedStyle,
+      ]}
+    >
       <ImageBackground
         source={image}
         resizeMode="cover"
@@ -60,9 +82,23 @@ export default function OfferCard({
         imageStyle={styles.imageRadius}
       >
         <View style={styles.content}>
-          <Text style={styles.title}>{title}</Text>
+          <Text
+            style={[
+              styles.title,
+              isSmallMobile && styles.titleSmall,
+              (isTablet || isDesktop) && styles.titleTablet,
+            ]}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
 
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Text
+            style={[styles.subtitle, isSmallMobile && styles.subtitleSmall]}
+            numberOfLines={2}
+          >
+            {subtitle}
+          </Text>
 
           <View
             style={[
@@ -79,6 +115,7 @@ export default function OfferCard({
                   color: accentColor,
                 },
               ]}
+              numberOfLines={1}
             >
               {couponCode}
             </Text>
@@ -86,7 +123,6 @@ export default function OfferCard({
 
           <View style={styles.footer}>
             <Text style={styles.clock}>🕒</Text>
-
             <Text style={styles.valid}>{validTill}</Text>
           </View>
         </View>
@@ -94,12 +130,9 @@ export default function OfferCard({
     </Animated.View>
   );
 }
-const CARD_WIDTH = width * 0.75;
 
 const styles = StyleSheet.create({
   container: {
-    width: CARD_WIDTH,
-    height: 145,
     borderRadius: 20,
     overflow: "hidden",
     marginRight: 14,
@@ -108,7 +141,7 @@ const styles = StyleSheet.create({
   image: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
   },
 
   imageRadius: {
@@ -116,23 +149,37 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    width: "55%",
+    width: "60%",
   },
 
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "900",
     color: "#111827",
     letterSpacing: -0.5,
   },
 
+  titleSmall: {
+    fontSize: 18,
+  },
+
+  titleTablet: {
+    fontSize: 26,
+  },
+
   subtitle: {
     marginTop: 2,
-    marginBottom: 10,
+    marginBottom: 8,
     fontSize: 12,
     lineHeight: 16,
     color: "#475569",
     fontWeight: "600",
+  },
+
+  subtitleSmall: {
+    fontSize: 11,
+    lineHeight: 14,
+    marginBottom: 6,
   },
 
   coupon: {
@@ -141,8 +188,8 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderRadius: 8,
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: "rgba(255,255,255,0.55)",
+    paddingVertical: 4,
+    backgroundColor: "rgba(255,255,255,0.75)",
   },
 
   couponText: {
@@ -154,7 +201,7 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 8,
   },
 
   clock: {

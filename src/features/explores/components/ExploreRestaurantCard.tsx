@@ -1,8 +1,10 @@
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
 
 import type { Restaurant } from "../explore.types";
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 type Props = {
     restaurant: Restaurant;
@@ -49,6 +51,14 @@ export function ExploreRestaurantCard({
     onPress,
     onFavoritePress,
 }: Props) {
+    const { isSmallMobile, isTablet, isDesktop } = useDeviceType();
+
+    const cardWidth = useMemo(() => {
+        if (isSmallMobile) return 255;
+        if (isTablet || isDesktop) return 320;
+        return 285;
+    }, [isSmallMobile, isTablet, isDesktop]);
+
     const {
         name,
         cuisine,
@@ -62,7 +72,10 @@ export function ExploreRestaurantCard({
     } = restaurant;
 
     return (
-        <Pressable style={styles.card} onPress={onPress}>
+        <Pressable
+            style={[styles.card, { width: cardWidth }]}
+            onPress={onPress}
+        >
             <View style={styles.imageContainer}>
                 <Image
                     source={{ uri: bannerImage }}
@@ -120,7 +133,6 @@ export function ExploreRestaurantCard({
 
 const styles = StyleSheet.create({
     card: {
-        width: 285,
         backgroundColor: "#FFF",
         borderRadius: 18,
         overflow: "hidden",
@@ -132,7 +144,7 @@ const styles = StyleSheet.create({
 
     image: {
         width: "100%",
-        height: 180,
+        height: 170,
     },
 
     badge: {

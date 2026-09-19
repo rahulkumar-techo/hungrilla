@@ -5,25 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useCart } from "@/store/cart.store";
 import { theme } from "@/themes";
-
-/**
- * `CartAnimation` — kept as the export name for backward compatibility with
- * existing call sites (`<CartAnimation ref={...} count={...} onPress={...} />`).
- *
- * Previously: a draggable, animated floating cart FAB (react-native-reanimated
- * + react-native-gesture-handler) with a confetti burst, pulse ring, bump/wiggle
- * feedback, and a numeric badge, fired whenever `count` increased.
- *
- * Now: no animation, no gestures, no confetti. Renders a static, non-draggable
- * full-width bar pinned to the bottom of the screen (matching Swiggy/Zomato-style
- * "N items added → Continue"), with an optional coupon-unlock strip above it.
- * No decorative container background/shadow — only the functional pill/badge
- * colors remain. Hidden entirely when the cart is empty.
- *
- * `addItem()` on the ref is kept as a no-op so any caller still invoking it
- * (from the old confetti-trigger flow) doesn't crash — it has nothing to
- * animate anymore.
- */
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 export type CartAnimationRef = {
   /** No-op, kept only so existing ref.current?.addItem() calls don't break. */
@@ -42,6 +24,7 @@ type CartAnimationProps = {
 const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
   ({ count, onPress, unlockedDiscount = 0 }, ref) => {
     const items = useCart((s) => s.items) ?? [];
+    const { isSmallMobile, isTablet, isDesktop } = useDeviceType();
 
     // Ref API preserved but inert — nothing left to animate/trigger.
     useImperativeHandle(ref, () => ({ addItem: () => {} }), []);
@@ -50,10 +33,17 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
 
     // Show up to 3 distinct item thumbnails, stacked/overlapping.
     const previewImages = items.slice(0, 3);
+    const isWide = isTablet || isDesktop;
+
+    const thumbSize = isSmallMobile ? 36 : 44;
+    const thumbOffset = isSmallMobile ? 18 : 22;
 
     return (
-      <View style={styles.wrapper} pointerEvents="box-none">
-        <View style={styles.card}>
+      <View
+        style={[styles.wrapper, isWide && styles.wrapperTablet]}
+        pointerEvents="box-none"
+      >
+        <View style={[styles.card, isWide && styles.cardTablet]}>
           {/* Coupon unlock strip — only shown when a discount is actually unlocked */}
           {unlockedDiscount > 0 && (
             <View style={styles.couponRow}>
@@ -70,26 +60,59 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
           )}
 
           {/* Continue pill */}
-          <Pressable style={styles.continuePill} onPress={onPress}>
-            <View style={styles.thumbStack}>
+          <Pressable
+            style={[styles.continuePill, isSmallMobile && styles.continuePillSmall]}
+            onPress={onPress}
+          >
+            <View
+              style={[
+                styles.thumbStack,
+                {
+                  width: thumbSize + thumbOffset * (previewImages.length > 0 ? previewImages.length - 1 : 0),
+                  height: thumbSize,
+                },
+              ]}
+            >
               {previewImages.map((item, index) => (
                 <Image
                   key={item.id}
                   source={{ uri: item.image }}
-                  style={[styles.thumb, { left: index * 22, zIndex: previewImages.length - index }]}
+                  style={[
+                    styles.thumb,
+                    {
+                      width: thumbSize,
+                      height: thumbSize,
+                      borderRadius: thumbSize / 2,
+                      left: index * thumbOffset,
+                      zIndex: previewImages.length - index,
+                    },
+                  ]}
                   contentFit="cover"
                   transition={100}
                 />
               ))}
             </View>
 
-            <Text style={styles.continueText}>
+            <Text
+              style={[
+                styles.continueText,
+                isSmallMobile && styles.continueTextSmall,
+              ]}
+              numberOfLines={1}
+            >
               {count} {count === 1 ? "item" : "items"} added
             </Text>
 
             <View style={styles.continueRight}>
-              <Text style={styles.continueLabel}>Continue</Text>
-              <Ionicons name="chevron-forward" size={20} color={theme.colors.white} />
+              <Text
+                style={[
+                  styles.continueLabel,
+                  isSmallMobile && styles.continueLabelSmall,
+                ]}
+              >
+                Continue
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color={theme.colors.white} />
             </View>
           </Pressable>
         </View>
@@ -99,8 +122,6 @@ const CartAnimation = forwardRef<CartAnimationRef, CartAnimationProps>(
 );
 
 CartAnimation.displayName = "CartAnimation";
-
-const THUMB_SIZE = 44;
 
 const styles = StyleSheet.create({
   wrapper: {
@@ -112,9 +133,18 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 
-  // No background/shadow/elevation/radius here — purely a layout wrapper.
+  wrapperTablet: {
+    alignItems: "center",
+    bottom: 12,
+  },
+
   card: {
     width: "100%",
+  },
+
+  cardTablet: {
+    maxWidth: 600,
+    alignSelf: "center",
   },
 
   couponRow: {
@@ -155,8 +185,8 @@ const styles = StyleSheet.create({
 
   continuePill: {
     margin: 8,
-    height: 64,
-    borderRadius: 16,
+    height: 60,
+    borderRadius: 18,
     backgroundColor: theme.colors.primary[500],
     flexDirection: "row",
     alignItems: "center",
@@ -168,17 +198,19 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
 
+  continuePillSmall: {
+    height: 52,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    margin: 6,
+  },
+
   thumbStack: {
-    width: THUMB_SIZE + 22 * 2,
-    height: THUMB_SIZE,
     justifyContent: "center",
   },
 
   thumb: {
     position: "absolute",
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: THUMB_SIZE / 2,
     borderWidth: 2,
     borderColor: theme.colors.primary[500],
   },
@@ -187,8 +219,13 @@ const styles = StyleSheet.create({
     flex: 1,
     color: theme.colors.white,
     fontFamily: theme.typography.family.bold,
-    fontSize: 18,
-    marginLeft: 4,
+    fontSize: 16,
+    marginLeft: 8,
+  },
+
+  continueTextSmall: {
+    fontSize: 14,
+    marginLeft: 6,
   },
 
   continueRight: {
@@ -200,7 +237,11 @@ const styles = StyleSheet.create({
   continueLabel: {
     color: theme.colors.white,
     fontFamily: theme.typography.family.bold,
-    fontSize: 16,
+    fontSize: 15,
+  },
+
+  continueLabelSmall: {
+    fontSize: 13,
   },
 });
 

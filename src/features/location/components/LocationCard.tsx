@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity, View, ActivityIndicator, Dimensions } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
 import React, { useEffect } from "react";
 import Animated, {
   useSharedValue,
@@ -9,9 +9,7 @@ import Animated, {
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, spacing, radius, typography, icon, shadow, button } from "@/themes";
 import { useLocation } from "../hooks/Usecustomerlocation";
-
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+import { useDeviceType } from "@/hooks/useDeviceType";
 
 interface LocationCardProps {
   label?: string;
@@ -30,9 +28,11 @@ export default function LocationCard({
   onCurrentLocationPress,
 }: LocationCardProps) {
   const { isLoading, refreshLocation, location } = useLocation();
+  const { width, isSmallMobile, isTablet, isDesktop } = useDeviceType();
 
-  // 🟢 Radar pulse: rings start at the icon and spread outward to ~50% of the
-  // screen width, fading as they expand — like radiation ripples.
+  const radarSize = Math.min(Math.max(width * 0.45, 160), 220);
+
+  // 🟢 Radar pulse: rings start at the icon and spread outward, fading as they expand.
   const scale = useSharedValue(0.2);
   const opacityVal = useSharedValue(0.7);
 
@@ -63,64 +63,81 @@ export default function LocationCard({
     }
   };
 
+  const isWide = isTablet || isDesktop;
+
   return (
     <View style={styles.container}>
-
       {/* 🟢 TOP SECTION: Immersive Large Icon & Interactive Radar Pulsing Rings */}
       <View style={styles.heroSection}>
-        <View style={styles.radarWrapper}>
-          <Animated.View style={[styles.pulseRing, pulseStyle]} />
-          <Animated.View style={[styles.pulseRing, pulseStyleDelayed]} />
+        <View style={[styles.radarWrapper, { width: radarSize, height: radarSize }]}>
+          <Animated.View
+            style={[
+              styles.pulseRing,
+              { width: radarSize, height: radarSize },
+              pulseStyle,
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.pulseRing,
+              { width: radarSize, height: radarSize },
+              pulseStyleDelayed,
+            ]}
+          />
           <View style={styles.largeIconContainer}>
             <Ionicons name="location" size={icon["2xl"]} color={colors.primary[500]} />
           </View>
         </View>
-        <Text style={styles.heroTitle}>Where should we deliver?</Text>
-        <Text style={styles.heroSubtitle}>
+        <Text style={[styles.heroTitle, isSmallMobile && styles.heroTitleSmall]}>
+          Where should we deliver?
+        </Text>
+        <Text style={[styles.heroSubtitle, isWide && styles.heroSubtitleWide]}>
           Please share your exact live coordinates or select a manual address profile to continue checking out.
         </Text>
       </View>
 
       {/* 🟢 BOTTOM SECTION: Full Floating Sheet Container Box Layout */}
-      <View style={styles.sheetCard}>
-        <TouchableOpacity
-          activeOpacity={0.75}
-          onPress={onPress}
-          style={styles.addressRow}
-        >
-          <View style={styles.pinWrapper}>
-            <Ionicons name="navigate-circle" size={icon.md} color={colors.primary[500]} />
-          </View>
-
-          <View style={styles.textWrapper}>
-            <Text style={styles.label}>{label}</Text>
-            <Text style={styles.address} numberOfLines={2}>
-              {isLoading ? "Reading device hardware parameters..." : address || "No delivery address chosen yet"}
-            </Text>
-          </View>
-
-          <Ionicons name="chevron-forward" size={icon.sm} color={colors.text.tertiary} />
-        </TouchableOpacity>
-
-        {/* 🟢 LARGE DIRECT TARGET CALL TO ACTION BUTTON */}
-        <TouchableOpacity
-          style={[styles.locateMeButton, isLoading && styles.disabledButton]}
-          onPress={handleShareLiveLocation}
-          activeOpacity={0.75}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <View style={styles.actionInnerStack}>
-              <ActivityIndicator size="small" color={colors.white} />
-              <Text style={styles.locateText}>Syncing GPS Data...</Text>
+      <View style={[styles.sheetCardWrapper, isWide && styles.sheetCardWrapperTablet]}>
+        <View style={styles.sheetCard}>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={onPress}
+            style={styles.addressRow}
+          >
+            <View style={styles.pinWrapper}>
+              <Ionicons name="navigate-circle" size={icon.md} color={colors.primary[500]} />
             </View>
-          ) : (
-            <View style={styles.actionInnerStack}>
-              <Ionicons name="locate" size={icon.sm} color={colors.white} style={styles.btnIcon} />
-              <Text style={styles.locateText}>Share Current Live Location</Text>
+
+            <View style={styles.textWrapper}>
+              <Text style={styles.label}>{label}</Text>
+              <Text style={styles.address} numberOfLines={2}>
+                {isLoading ? "Reading device hardware parameters..." : address || "No delivery address chosen yet"}
+              </Text>
             </View>
-          )}
-        </TouchableOpacity>
+
+            <Ionicons name="chevron-forward" size={icon.sm} color={colors.text.tertiary} />
+          </TouchableOpacity>
+
+          {/* 🟢 LARGE DIRECT TARGET CALL TO ACTION BUTTON */}
+          <TouchableOpacity
+            style={[styles.locateMeButton, isLoading && styles.disabledButton]}
+            onPress={handleShareLiveLocation}
+            activeOpacity={0.75}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <View style={styles.actionInnerStack}>
+                <ActivityIndicator size="small" color={colors.white} />
+                <Text style={styles.locateText}>Syncing GPS Data...</Text>
+              </View>
+            ) : (
+              <View style={styles.actionInnerStack}>
+                <Ionicons name="locate" size={icon.sm} color={colors.white} style={styles.btnIcon} />
+                <Text style={styles.locateText}>Share Current Live Location</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -140,8 +157,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[6],
   },
   radarWrapper: {
-    width: SCREEN_WIDTH * 0.5,
-    height: SCREEN_WIDTH * 0.5,
     justifyContent: "center",
     alignItems: "center",
     overflow: "visible",
@@ -149,8 +164,6 @@ const styles = StyleSheet.create({
   },
   pulseRing: {
     position: "absolute",
-    width: SCREEN_WIDTH * 0.5,
-    height: SCREEN_WIDTH * 0.5,
     borderRadius: radius.full,
     backgroundColor: colors.primary[100],
   },
@@ -171,12 +184,26 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: spacing[3],
   },
+  heroTitleSmall: {
+    fontSize: typography.size.xl,
+    lineHeight: typography.lineHeight.xl,
+  },
   heroSubtitle: {
     fontFamily: typography.family.regular,
     fontSize: typography.size.md,
     lineHeight: typography.lineHeight.md,
     color: colors.text.secondary,
     textAlign: "center",
+  },
+  heroSubtitleWide: {
+    maxWidth: 500,
+  },
+  sheetCardWrapper: {
+    width: "100%",
+  },
+  sheetCardWrapperTablet: {
+    maxWidth: 600,
+    alignSelf: "center",
   },
   sheetCard: {
     backgroundColor: colors.surface.primary,

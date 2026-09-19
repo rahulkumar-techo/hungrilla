@@ -3,10 +3,16 @@ import { create } from "zustand";
 import { authApi } from "@/features/auth/api/authApi";
 import { secureStorage } from "@/lib/secureStorage";
 import { authSession } from "@/lib/auth-session";
+import storage from "@/lib/storage";
 import { setupApiClient, setLoggingOut } from "@/apis/client";
 import { queryClient } from "@/apis/query-client";
 import { connectSocket, disconnectSocket } from "@/apis/socket";
 import type { Socket } from "socket.io-client";
+import { useCart } from "@/store/cart.store";
+import { useFavorites } from "@/store/favorites.store";
+import { useAddressStore } from "@/store/address.store";
+import { useOrder } from "@/store/order.store";
+import { useNotificationStore } from "@/features/notification/store/notification.store";
 
 export type UserRole = "customer";
 
@@ -129,13 +135,28 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
       // Clean up active Socket.IO connection on logout
       disconnectSocket();
 
-      // Clear both tokens and cached user profile from disk
-      await Promise.all([
+      // Reset all in-memory Zustand store states
+      try {
+        useCart.getState().clearCart();
+        useFavorites.getState().clearFavorites();
+        useOrder.getState().clearOrders();
+        useAddressStore.getState().setSelectedAddress(null);
+        useNotificationStore.getState().reset();
+      } catch (e) {
+        console.warn("[useUserStore] Failed to reset in-memory stores on logout:", e);
+      }
+
+      // Clear hardware secure tokens/user, authSession, and all AsyncStorage data from disk
+      await Promise.allSettled([
         secureStorage.removeTokens(),
         secureStorage.removeUser(),
         authSession.clear(),
+        storage.clearAll(),
       ]);
+
+      // Completely clear React Query cache so no previous user query results linger
       queryClient.clear();
+
       set({ ...initialState, isHydrated: true });
     } finally {
       setLoggingOut(false);

@@ -70,7 +70,7 @@ export default function AddressList() {
   );
 
   return (
-    <Screen safeArea={["bottom","top"]}>
+    <Screen centerContentOnTablet safeArea={["bottom","top"]}>
       <ScreenHeader title="Delivery Address" />
 
       <ScrollView
@@ -119,11 +119,13 @@ export default function AddressList() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button
-          title="Add New Address"
-          size="lg"
-          onPress={() => router.push("/addresses/newAddress")}
-        />
+        <View style={styles.footerInner}>
+          <Button
+            title="Add New Address"
+            size="lg"
+            onPress={() => router.push("/addresses/newAddress")}
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -167,5 +169,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border.light,
     backgroundColor: theme.colors.surface.primary,
+  },
+  footerInner: {
+    maxWidth: 640,
+    width: "100%",
+    alignSelf: "center",
   },
 });

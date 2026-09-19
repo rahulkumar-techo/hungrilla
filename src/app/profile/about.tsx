@@ -14,7 +14,7 @@ const ListDivider = () => <View style={styles.divider} />;
 
 export default function AboutScreen() {
   return (
-    <Screen>
+    <Screen centerContentOnTablet>
       <ScreenHeader title="About" />
       
       {/* Container wrapper ensures FlashList layout boundaries remain strict */}
