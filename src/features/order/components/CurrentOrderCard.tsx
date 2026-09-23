@@ -12,7 +12,8 @@ import {
 } from "@/themes";
 import type { UserOrderQueryOrder } from "../order.types";
 import { useLiveStatusUpdate } from "../hooks";
-import OrderDetailBottomSheet, {
+import {
+  OrderDetailBottomSheet,
   OrderDetailBottomSheetRef,
 } from "./OrderDetailBottomSheet";
 
@@ -92,9 +93,18 @@ const CurrentOrderCard = React.memo(function CurrentOrderCard({
   const estimatedReadyAt =
     order.estimatedReadyAt || (order as any).estimatedDeliveryTime || null;
 
+  const [hasMountedSheet, setHasMountedSheet] = React.useState(false);
+
   const handleOpenSheet = useCallback(() => {
-    sheetRef.current?.present();
-  }, []);
+    if (!hasMountedSheet) {
+      setHasMountedSheet(true);
+      requestAnimationFrame(() => {
+        sheetRef.current?.present();
+      });
+    } else {
+      sheetRef.current?.present();
+    }
+  }, [hasMountedSheet]);
 
   return (
     <>
@@ -194,18 +204,20 @@ const CurrentOrderCard = React.memo(function CurrentOrderCard({
         </View>
       </Pressable>
 
-      {/* ─── FULL ORDER DETAILS BOTTOM SHEET ─── */}
-      <OrderDetailBottomSheet
-        ref={sheetRef}
-        order={order}
-        title={title}
-        placedAt={placedAt}
-        cancelled={cancelled}
-        outForDelivery={outForDelivery}
-        verificationOtp={verificationOtp}
-        estimatedReadyAt={estimatedReadyAt}
-        onTrackOrder={onTrackOrder}
-      />
+      {/* ─── LAZY LOADED ORDER DETAILS BOTTOM SHEET ─── */}
+      {hasMountedSheet && (
+        <OrderDetailBottomSheet
+          ref={sheetRef}
+          order={order}
+          title={title}
+          placedAt={placedAt}
+          cancelled={cancelled}
+          outForDelivery={outForDelivery}
+          verificationOtp={verificationOtp}
+          estimatedReadyAt={estimatedReadyAt}
+          onTrackOrder={onTrackOrder}
+        />
+      )}
     </>
   );
 });

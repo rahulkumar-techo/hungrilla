@@ -70,12 +70,6 @@ const ProfileOrderHistoryScreen = () => {
 
     const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
 
-    useFocusEffect(
-        React.useCallback(() => {
-            refetch();
-        }, [refetch])
-    );
-
     const orders = useMemo(() => data?.orders ?? [], [data]);
     const [filter, setFilter] = useState<StatusFilter>("all");
 

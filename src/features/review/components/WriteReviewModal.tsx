@@ -1,6 +1,6 @@
 import { theme } from "@/themes";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -89,8 +89,7 @@ export const WriteReviewModal = ({
         "Thank You! 🎉",
         "Your review has been submitted successfully."
       );
-      setReviewText("");
-      onClose();
+      handleClose();
     } catch (error: any) {
       Alert.alert(
         "Submission Error",
@@ -164,10 +163,10 @@ export const WriteReviewModal = ({
       transparent
       animationType="slide"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <View style={styles.backdrop}>
-        <Pressable style={styles.overlayPressable} onPress={onClose} />
+        <Pressable style={styles.overlayPressable} onPress={handleClose} />
         <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
@@ -175,7 +174,7 @@ export const WriteReviewModal = ({
               <Text style={styles.title}>Write a Review</Text>
               <Text style={styles.subtitle}>{restaurantName}</Text>
             </View>
-            <Pressable onPress={onClose} style={styles.closeBtn}>
+            <Pressable onPress={handleClose} style={styles.closeBtn}>
               <Ionicons
                 name="close"
                 size={22}

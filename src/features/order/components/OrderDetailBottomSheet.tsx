@@ -15,11 +15,10 @@ import {
 } from "@gorhom/bottom-sheet";
 import { useRouter } from "expo-router";
 
-import { colors, theme } from "@/themes";
+import { colors } from "@/themes";
 import type { UserOrderQueryOrder } from "../order.types";
 import { formatExactTime } from "../hooks";
-import { useCancelOrder, useReorder } from "../hooks/useOrderLifecycle";
-import { useCart } from "@/store/cart.store";
+import { useCancelOrder } from "../hooks/useOrderLifecycle";
 import { styles } from "./OrderDetailBottomSheet.styles";
 import { OrderDetailSummary } from "./OrderDetailSummary";
 import { OrderDetailDeliveryInfo } from "./OrderDetailDeliveryInfo";
@@ -63,9 +62,6 @@ export const OrderDetailBottomSheet = forwardRef<
   const snapPoints = useMemo(() => ["82%"], []);
 
   const { mutate: cancelOrder, isPending: isCancelling } = useCancelOrder();
-  const { mutate: reorder, isPending: isReordering } = useReorder();
-  const addItem = useCart((s) => s.addItem);
-  const clearCart = useCart((s) => s.clearCart);
 
   const present = useCallback(() => {
     sheetRef.current?.present();
@@ -114,41 +110,6 @@ export const OrderDetailBottomSheet = forwardRef<
       ]
     );
   }, [cancelOrder, isCancelling, order.id, dismiss]);
-
-  const handleReorder = useCallback(() => {
-    reorder(order.id, {
-      onSuccess: (res) => {
-        clearCart();
-        const restaurantId = order.restaurantId ?? order.id;
-        const items = res?.data?.availableItems || order.items || [];
-        items.forEach((item: any) => {
-          addItem({
-            id: String(item.id || item.menuId),
-            name: item.name,
-            price: item.price,
-            restaurantId,
-            restaurantName: order.restaurantId ?? "Restaurant",
-          });
-        });
-        dismiss();
-        router.push("/(tabs)/cart" as any);
-      },
-      onError: () => {
-        clearCart();
-        order.items?.forEach((item) => {
-          addItem({
-            id: String(item.id),
-            name: item.name,
-            price: item.price,
-            restaurantId: order.restaurantId ?? order.id,
-            restaurantName: order.restaurantId ?? "Restaurant",
-          });
-        });
-        dismiss();
-        router.push("/(tabs)/cart" as any);
-      },
-    });
-  }, [reorder, order, clearCart, addItem, dismiss, router]);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (

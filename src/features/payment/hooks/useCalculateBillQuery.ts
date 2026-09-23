@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { checkoutApi, type BillCalculationResult, type CalculateBillRequest } from "@/apis/checkout.api";
 import type { CartItem } from "@/store/cart.store";
@@ -61,22 +62,34 @@ export function useCalculateBillQuery(params: UseCalculateBillParams) {
   const { items, address, couponCode, tip = 0, restaurantId } = params;
 
   const restId = restaurantId || items[0]?.restaurantId || "rest-default";
-  const itemsPayload = items.map((i) => ({
-    id: i.id,
-    name: i.name,
-    price: i.price,
-    quantity: i.quantity,
-  }));
+  const itemsPayload = useMemo(
+    () =>
+      items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        price: i.price,
+        quantity: i.quantity,
+      })),
+    [items]
+  );
 
-  const queryKeyParams = {
-    restaurantId: restId,
-    items: items.map((i) => `${i.id}:${i.quantity}:${i.price}`).join(","),
-    couponCode: couponCode || "",
-    tip,
-    addressId: address?.id || "",
-    lat: address?.lat ?? 0,
-    lng: address?.lng ?? 0,
-  };
+  const itemsKey = useMemo(
+    () => items.map((i) => `${i.id}:${i.quantity}:${i.price}`).join(","),
+    [items]
+  );
+
+  const queryKeyParams = useMemo(
+    () => ({
+      restaurantId: restId,
+      items: itemsKey,
+      couponCode: couponCode || "",
+      tip,
+      addressId: address?.id || "",
+      lat: address?.lat ?? 0,
+      lng: address?.lng ?? 0,
+    }),
+    [restId, itemsKey, couponCode, tip, address?.id, address?.lat, address?.lng]
+  );
 
   return useQuery<BillCalculationResult, Error>({
     queryKey: checkoutKeys.bill(queryKeyParams),

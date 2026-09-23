@@ -41,90 +41,102 @@ const GRADIENT_LOCATIONS = [0, 0.12, 0.84, 1] as const
 // ---------------------------------------------------------------------------
 // High-Quality Food SVG Icons
 // ---------------------------------------------------------------------------
-const PizzaIcon = memo(() => (
-  <Svg viewBox="0 0 100 100" width="100%" height="100%">
-    <Path d="M50 8 L92 82 A48 48 0 0 1 8 82 Z" fill="#F2B33D" />
-    <Path d="M50 8 L92 82 A48 48 0 0 1 8 82 Z" fill="none" stroke="#D89425" strokeWidth={3} />
-    <Path d="M14 74 A44 44 0 0 1 86 74" fill="#E8C46B" stroke="#D2A94C" strokeWidth={2} />
-    <Circle cx={42} cy={52} r={7} fill="#D8452B" />
-    <Circle cx={62} cy={42} r={6} fill="#D8452B" />
-    <Circle cx={55} cy={66} r={6.5} fill="#D8452B" />
-    <Circle cx={34} cy={66} r={5} fill="#6E9C4A" />
-    <Circle cx={66} cy={60} r={4.5} fill="#6E9C4A" />
-    <Circle cx={50} cy={36} r={4.5} fill="#6E9C4A" />
-  </Svg>
-))
+const PizzaIcon = memo(function PizzaIcon() {
+  return (
+    <Svg viewBox="0 0 100 100" width="100%" height="100%">
+      <Path d="M50 8 L92 82 A48 48 0 0 1 8 82 Z" fill="#F2B33D" />
+      <Path d="M50 8 L92 82 A48 48 0 0 1 8 82 Z" fill="none" stroke="#D89425" strokeWidth={3} />
+      <Path d="M14 74 A44 44 0 0 1 86 74" fill="#E8C46B" stroke="#D2A94C" strokeWidth={2} />
+      <Circle cx={42} cy={52} r={7} fill="#D8452B" />
+      <Circle cx={62} cy={42} r={6} fill="#D8452B" />
+      <Circle cx={55} cy={66} r={6.5} fill="#D8452B" />
+      <Circle cx={34} cy={66} r={5} fill="#6E9C4A" />
+      <Circle cx={66} cy={60} r={4.5} fill="#6E9C4A" />
+      <Circle cx={50} cy={36} r={4.5} fill="#6E9C4A" />
+    </Svg>
+  );
+});
 
-const BurgerIcon = memo(() => (
-  <Svg viewBox="0 0 100 100" width="100%" height="100%">
-    <Path d="M18 44 Q50 18 82 44 L82 50 L18 50 Z" fill="#E3A544" />
-    <Ellipse cx={50} cy={44} rx={26} ry={4} fill="#F2C878" opacity={0.7} />
-    <Rect x={16} y={52} width={68} height={8} rx={4} fill="#7FA84A" />
-    <Rect x={16} y={61} width={68} height={10} rx={4} fill="#B23A2E" />
-    <Rect x={16} y={72} width={68} height={9} rx={4} fill="#8A5A32" />
-    <Path d="M16 82 Q50 96 84 82 L84 87 Q50 100 16 87 Z" fill="#D68A3C" />
-    <Circle cx={34} cy={30} r={1.8} fill="#F6E7C8" />
-    <Circle cx={50} cy={26} r={1.8} fill="#F6E7C8" />
-    <Circle cx={66} cy={30} r={1.8} fill="#F6E7C8" />
-    <Circle cx={42} cy={34} r={1.8} fill="#F6E7C8" />
-    <Circle cx={58} cy={34} r={1.8} fill="#F6E7C8" />
-  </Svg>
-))
+const BurgerIcon = memo(function BurgerIcon() {
+  return (
+    <Svg viewBox="0 0 100 100" width="100%" height="100%">
+      <Path d="M18 44 Q50 18 82 44 L82 50 L18 50 Z" fill="#E3A544" />
+      <Ellipse cx={50} cy={44} rx={26} ry={4} fill="#F2C878" opacity={0.7} />
+      <Rect x={16} y={52} width={68} height={8} rx={4} fill="#7FA84A" />
+      <Rect x={16} y={61} width={68} height={10} rx={4} fill="#B23A2E" />
+      <Rect x={16} y={72} width={68} height={9} rx={4} fill="#8A5A32" />
+      <Path d="M16 82 Q50 96 84 82 L84 87 Q50 100 16 87 Z" fill="#D68A3C" />
+      <Circle cx={34} cy={30} r={1.8} fill="#F6E7C8" />
+      <Circle cx={50} cy={26} r={1.8} fill="#F6E7C8" />
+      <Circle cx={66} cy={30} r={1.8} fill="#F6E7C8" />
+      <Circle cx={42} cy={34} r={1.8} fill="#F6E7C8" />
+      <Circle cx={58} cy={34} r={1.8} fill="#F6E7C8" />
+    </Svg>
+  );
+});
 
-const BiryaniIcon = memo(() => (
-  <Svg viewBox="0 0 100 100" width="100%" height="100%">
-    <Path d="M14 52 Q50 40 86 52 L80 78 Q50 88 20 78 Z" fill="#C97B2E" />
-    <Path d="M14 52 Q50 40 86 52 Q50 64 14 52 Z" fill="#EFC27A" />
-    <Ellipse cx={38} cy={48} rx={3} ry={1.6} fill="#B54A2A" />
-    <Ellipse cx={55} cy={45} rx={3} ry={1.6} fill="#B54A2A" />
-    <Ellipse cx={63} cy={52} rx={3} ry={1.6} fill="#5C8A3C" />
-    <Ellipse cx={45} cy={53} rx={3} ry={1.6} fill="#D8A62E" />
-    <Ellipse cx={30} cy={53} rx={3} ry={1.6} fill="#5C8A3C" />
-    <Path d="M12 52 Q50 66 88 52 L86 56 Q50 70 14 56 Z" fill="#B5691F" />
-  </Svg>
-))
+const BiryaniIcon = memo(function BiryaniIcon() {
+  return (
+    <Svg viewBox="0 0 100 100" width="100%" height="100%">
+      <Path d="M14 52 Q50 40 86 52 L80 78 Q50 88 20 78 Z" fill="#C97B2E" />
+      <Path d="M14 52 Q50 40 86 52 Q50 64 14 52 Z" fill="#EFC27A" />
+      <Ellipse cx={38} cy={48} rx={3} ry={1.6} fill="#B54A2A" />
+      <Ellipse cx={55} cy={45} rx={3} ry={1.6} fill="#B54A2A" />
+      <Ellipse cx={63} cy={52} rx={3} ry={1.6} fill="#5C8A3C" />
+      <Ellipse cx={45} cy={53} rx={3} ry={1.6} fill="#D8A62E" />
+      <Ellipse cx={30} cy={53} rx={3} ry={1.6} fill="#5C8A3C" />
+      <Path d="M12 52 Q50 66 88 52 L86 56 Q50 70 14 56 Z" fill="#B5691F" />
+    </Svg>
+  );
+});
 
-const DessertIcon = memo(() => (
-  <Svg viewBox="0 0 100 100" width="100%" height="100%">
-    <Rect x={30} y={52} width={40} height={34} rx={4} fill="#6B3A22" />
-    <Rect x={30} y={52} width={40} height={10} fill="#8A4E2C" />
-    <Path d="M28 52 Q50 20 72 52 Q50 44 28 52 Z" fill="#F2C6D8" />
-    <Circle cx={50} cy={30} r={7} fill="#E8536E" />
-    <Rect x={47} y={16} width={4} height={12} rx={2} fill="#6B8A4A" />
-    <Ellipse cx={50} cy={86} rx={22} ry={4} fill="#4A2716" opacity={0.4} />
-  </Svg>
-))
+const DessertIcon = memo(function DessertIcon() {
+  return (
+    <Svg viewBox="0 0 100 100" width="100%" height="100%">
+      <Rect x={30} y={52} width={40} height={34} rx={4} fill="#6B3A22" />
+      <Rect x={30} y={52} width={40} height={10} fill="#8A4E2C" />
+      <Path d="M28 52 Q50 20 72 52 Q50 44 28 52 Z" fill="#F2C6D8" />
+      <Circle cx={50} cy={30} r={7} fill="#E8536E" />
+      <Rect x={47} y={16} width={4} height={12} rx={2} fill="#6B8A4A" />
+      <Ellipse cx={50} cy={86} rx={22} ry={4} fill="#4A2716" opacity={0.4} />
+    </Svg>
+  );
+});
 
-const DrinkIcon = memo(() => (
-  <Svg viewBox="0 0 100 100" width="100%" height="100%">
-    <Path d="M30 22 L70 22 L64 88 Q50 94 36 88 Z" fill="#F2A93C" />
-    <Path d="M30 22 L70 22 L67 38 L33 38 Z" fill="#F8D080" />
-    <Rect x={46} y={4} width={6} height={26} rx={3} fill="#E85C4A" transform="rotate(12 49 17)" />
-    <Rect x={34} y={50} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.85} />
-    <Rect x={46} y={60} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.7} />
-    <Rect x={38} y={70} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.6} />
-  </Svg>
-))
+const DrinkIcon = memo(function DrinkIcon() {
+  return (
+    <Svg viewBox="0 0 100 100" width="100%" height="100%">
+      <Path d="M30 22 L70 22 L64 88 Q50 94 36 88 Z" fill="#F2A93C" />
+      <Path d="M30 22 L70 22 L67 38 L33 38 Z" fill="#F8D080" />
+      <Rect x={46} y={4} width={6} height={26} rx={3} fill="#E85C4A" transform="rotate(12 49 17)" />
+      <Rect x={34} y={50} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.85} />
+      <Rect x={46} y={60} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.7} />
+      <Rect x={38} y={70} width={6} height={6} rx={1.5} fill="#FFFFFF" opacity={0.6} />
+    </Svg>
+  );
+});
 
-const RollIcon = memo(() => (
-  <Svg viewBox="0 0 100 100" width="100%" height="100%">
-    <Ellipse cx={50} cy={50} rx={18} ry={42} fill="#E8B04A" transform="rotate(70 50 50)" />
-    <Ellipse
-      cx={50}
-      cy={50}
-      rx={18}
-      ry={42}
-      fill="none"
-      stroke="#C98A2E"
-      strokeWidth={3}
-      transform="rotate(70 50 50)"
-    />
-    <Ellipse cx={30} cy={60} rx={9} ry={20} fill="#F4D89A" transform="rotate(70 30 60)" />
-    <Circle cx={42} cy={42} r={3} fill="#6E9C4A" />
-    <Circle cx={55} cy={52} r={3} fill="#D8452B" />
-    <Circle cx={48} cy={62} r={3} fill="#6E9C4A" />
-  </Svg>
-))
+const RollIcon = memo(function RollIcon() {
+  return (
+    <Svg viewBox="0 0 100 100" width="100%" height="100%">
+      <Ellipse cx={50} cy={50} rx={18} ry={42} fill="#E8B04A" transform="rotate(70 50 50)" />
+      <Ellipse
+        cx={50}
+        cy={50}
+        rx={18}
+        ry={42}
+        fill="none"
+        stroke="#C98A2E"
+        strokeWidth={3}
+        transform="rotate(70 50 50)"
+      />
+      <Ellipse cx={30} cy={60} rx={9} ry={20} fill="#F4D89A" transform="rotate(70 30 60)" />
+      <Circle cx={42} cy={42} r={3} fill="#6E9C4A" />
+      <Circle cx={55} cy={52} r={3} fill="#D8452B" />
+      <Circle cx={48} cy={62} r={3} fill="#6E9C4A" />
+    </Svg>
+  );
+});
 
 // ---------------------------------------------------------------------------
 // Deals Data Definition
@@ -320,13 +332,18 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Run initial animation on mount
+  // Run initial animation after the first paint frame to avoid competing with screen transition
   useEffect(() => {
-    animateIn();
+    const frame = requestAnimationFrame(() => {
+      animateIn();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [animateIn]);
 
   // Auto-slide loop every 3.2 seconds
   useEffect(() => {
+    let slideTimeout: ReturnType<typeof setTimeout> | undefined;
+
     const timer = setInterval(() => {
       if (isTransitioning.current) return;
       isTransitioning.current = true;
@@ -337,14 +354,17 @@ const HomeScreenBannerAnimations: React.FC<HomeScreenBannerAnimationsProps> = ({
       iconScale.value = withTiming(0.4, { duration: 200, easing: Easing.in(Easing.quad) });
       badgeScale.value = withTiming(0.2, { duration: 180 });
 
-      setTimeout(() => {
+      slideTimeout = setTimeout(() => {
         setActiveIndex((prev) => (prev + 1) % DEALS.length);
         isTransitioning.current = false;
         animateIn();
       }, 220);
     }, 3200);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (slideTimeout) clearTimeout(slideTimeout);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animateIn]);
 

@@ -95,7 +95,7 @@ Customer jab delivered order complete hone par restaurant, food aur delivery par
 ### 1.2 List Restaurant Reviews (Customer View)
 Customer app mein kisi restaurant ke reviews aur ratings dekhne ke liye:
 
-- **Method / URL:** `GET /api/restaurants/:id/reviews`
+- **Method / URL:** `GET /api/restaurants/rest-99df9227/reviews`
 - **Auth Role:** Public (No token required)
 - **Response Body (`200 OK`):**
   ```json

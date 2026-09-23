@@ -17,33 +17,40 @@ export function useSocket() {
   const getSocketConnection = useUserStore((state) => state.getSocketConnection);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
 
+  const activeSocketRef = useRef<Socket | null>(null);
+
   useEffect(() => {
     let isMounted = true;
+    let handleConnect: (() => void) | null = null;
+    let handleDisconnect: (() => void) | null = null;
 
-    // Connect socket if authenticated
     if (isAuthenticated) {
       getSocketConnection().then((activeSocket) => {
         if (!isMounted || !activeSocket) return;
 
+        activeSocketRef.current = activeSocket;
         setSocket(activeSocket);
         setIsConnected(activeSocket.connected);
 
-        // Update connection state on connect / disconnect
-        const handleConnect = () => isMounted && setIsConnected(true);
-        const handleDisconnect = () => isMounted && setIsConnected(false);
+        handleConnect = () => {
+          if (isMounted) setIsConnected(true);
+        };
+        handleDisconnect = () => {
+          if (isMounted) setIsConnected(false);
+        };
 
         activeSocket.on("connect", handleConnect);
         activeSocket.on("disconnect", handleDisconnect);
-
-        return () => {
-          activeSocket.off("connect", handleConnect);
-          activeSocket.off("disconnect", handleDisconnect);
-        };
       });
     }
 
     return () => {
       isMounted = false;
+      const currentSocket = activeSocketRef.current;
+      if (currentSocket) {
+        if (handleConnect) currentSocket.off("connect", handleConnect);
+        if (handleDisconnect) currentSocket.off("disconnect", handleDisconnect);
+      }
     };
   }, [isAuthenticated, getSocketConnection]);
 

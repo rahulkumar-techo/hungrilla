@@ -123,7 +123,14 @@ export default function OrderConfirmedCard({
                 router.replace("/profile/orders");
             }
         });
-    const handleBackHome = onBackHome ?? (() => router.replace(ROUTES.TABS.HOME));
+    const handleBackHome =
+        onBackHome ??
+        (() => {
+            if (router.canDismiss()) {
+                router.dismissAll();
+            }
+            router.navigate(ROUTES.TABS.HOME);
+        });
 
     // No order to render a bill from yet.
     if (!order) {

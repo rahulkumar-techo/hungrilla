@@ -93,7 +93,18 @@ export default function OrderSummaryScreen() {
     }
 
     return (
-        <Screen safeArea={["bottom", "top"]}>
+        <Screen
+            safeArea={["bottom", "top"]}
+            overlay={
+                <PaymentMethodBottomSheet
+                    ref={sheetRef}
+                    selectedMethod={method}
+                    onSelectMethod={setMethod}
+                    cardTrailingText={cardTrailingText}
+                    availablePaymentMethods={availablePaymentMethods}
+                />
+            }
+        >
             <ScreenHeader title="Order Summary" />
 
             <ScrollView
@@ -198,20 +209,11 @@ export default function OrderSummaryScreen() {
                         title={isSubmitting ? "Placing Order..." : "Place Order"}
                         size="lg"
                         loading={isSubmitting}
-                        disabled={isSubmitting || isCalculatingBill}
+                        disabled={isSubmitting}
                         onPress={handlePlaceOrder}
                     />
                 </View>
             </View>
-
-            {/* Standalone Payment Method Bottom Sheet */}
-            <PaymentMethodBottomSheet
-                ref={sheetRef}
-                selectedMethod={method}
-                onSelectMethod={setMethod}
-                cardTrailingText={cardTrailingText}
-                availablePaymentMethods={availablePaymentMethods}
-            />
         </Screen>
     );
 }

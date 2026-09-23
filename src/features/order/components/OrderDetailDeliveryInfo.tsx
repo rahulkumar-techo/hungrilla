@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors } from "@/themes";
 import type { UserOrderQueryOrder } from "../order.types";

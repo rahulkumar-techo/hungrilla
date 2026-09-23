@@ -1,6 +1,5 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/features/profile/components/ScreenHeader";
@@ -14,33 +13,21 @@ const ListDivider = () => <View style={styles.divider} />;
 
 export default function AboutScreen() {
   return (
-    <Screen centerContentOnTablet>
+    <Screen scroll centerContentOnTablet contentContainerStyle={styles.content}>
       <ScreenHeader title="About" />
-      
-      {/* Container wrapper ensures FlashList layout boundaries remain strict */}
-      <View style={styles.listWrapper}>
-        <FlashList
-          data={ABOUT_ITEMS}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          ListHeaderComponent={<AppInfoCard />}
-          
-          // 2. Applied layout styling to the actual scrollable sheet area
-          contentContainerStyle={styles.content}
-          
-          
-          renderItem={({ item }) => (
+      <AppInfoCard />
+      <View style={styles.card}>
+        {ABOUT_ITEMS.map((item, index) => (
+          <React.Fragment key={item.id}>
             <AboutCard
               title={item.title}
               description={item.description}
               icon={item.icon}
               onPress={() => {}}
             />
-          )}
-
-          // 4. Fixed: Created hair-line separations with 0 structural layout gap
-          ItemSeparatorComponent={ListDivider}
-        />
+            {index < ABOUT_ITEMS.length - 1 && <ListDivider />}
+          </React.Fragment>
+        ))}
       </View>
     </Screen>
   );

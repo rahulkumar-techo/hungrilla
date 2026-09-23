@@ -75,11 +75,11 @@ export interface CalculateBillResponse {
  */
 export interface CartValidateRequest {
   restaurantId: string;
-  items: Array<{
+  items: {
     id: string | number;
     variantId?: string;
     quantity: number;
-  }>;
+  }[];
 }
 
 export interface UnavailableCartItem {

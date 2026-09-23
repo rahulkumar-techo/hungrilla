@@ -26,14 +26,14 @@ import Screen from "@/components/layout/Screen";
 import MenuDetailsSkeleton from "@/components/skeleton/MenuDetailsSkeleton";
 import CartAnimation from "@/components/ui/CartAnimation";
 import { MenuItemCustomizationModal, useMenu } from "@/features/menus";
-import RestaurantBanner from "@/features/restaurant/components/RestaurantBanner";
+import { RestaurantBanner } from "@/features/restaurant/components/RestaurantBanner";
 import RestaurantDetailsItems from "@/features/restaurant/components/RestaurantDetailsItems";
 import RestaurantMenusSection from "@/features/restaurant/components/RestaurantMenusSection";
 import {
   useRestaurantDetails,
   useRestaurantMenus,
 } from "@/features/restaurant/hook/useRestaurantQuery";
-import ReviewCard from "@/features/review/components/ReviewCard";
+import { ReviewCard } from "@/features/review/components/ReviewCard";
 import { ReviewScoreBanner } from "@/features/review/components/ReviewScoreBanner";
 import { WriteReviewModal } from "@/features/review/components/WriteReviewModal";
 import {

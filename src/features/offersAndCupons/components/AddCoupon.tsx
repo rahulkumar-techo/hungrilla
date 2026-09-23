@@ -1,6 +1,6 @@
 // src/features/offersAndCupons/components/AddCoupon.tsx
 import Ionicons from "@react-native-vector-icons/ionicons";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -55,18 +55,12 @@ export default function AddCouponCard({
 
   const [rotation] = useState(new Animated.Value(0));
 
-  // Sync with external applied code
-  useEffect(() => {
-    if (appliedCode && appliedDiscount > 0) {
-      setLocalApplied({ code: appliedCode, discount: appliedDiscount });
-    } else if (!appliedCode) {
-      setLocalApplied(null);
-    }
-  }, [appliedCode, appliedDiscount]);
-
-  const activeApplied = appliedCode
-    ? { code: appliedCode, discount: appliedDiscount }
-    : localApplied;
+  const activeApplied =
+    appliedCode !== undefined
+      ? appliedCode && appliedDiscount > 0
+        ? { code: appliedCode, discount: appliedDiscount }
+        : null
+      : localApplied;
 
   const toggleExpanded = (next: boolean) => {
     setExpanded(next);

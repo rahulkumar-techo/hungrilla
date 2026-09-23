@@ -20,13 +20,10 @@ type StackScreenOptions = NonNullable<
 export const screenTransition: StackScreenOptions = {
   headerShown: false,
   animation: "slide_from_right",
-//   animationDuration: 180,
+  animationDuration: 180,
   gestureEnabled: true,
   gestureDirection: "horizontal",
- 
-
-   // Performance Boosters
-  freezeOnBlur: true, // Suspends rendering of hidden screens to save CPU/RAM
+    // freezeOnBlur: true,
   contentStyle: {
     backgroundColor: theme.colors.background.primary,
   },

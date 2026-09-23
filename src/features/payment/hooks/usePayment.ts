@@ -17,8 +17,6 @@ import { useOrderPayloadBuilder } from "./useOrderPayloadBuilder";
 import { useCalculateBillQuery, buildFallbackBill } from "./useCalculateBillQuery";
 import { usePaymentMethodsQuery } from "./usePaymentMethodsQuery";
 
-export { PAYMENT_METHODS } from "../types";
-
 export function usePayment() {
   const router = useRouter();
 
@@ -45,7 +43,7 @@ export function usePayment() {
   const { data: paymentMethodsData, isLoading: isLoadingPaymentMethods } = usePaymentMethodsQuery();
 
   // Local State
-  const [method, setMethod] = useState<PaymentMethod>("UPI");
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("UPI");
   const [stage, setStage] = useState<PaymentStage>("idle");
 
   // Dynamic Backend Bill Calculation via /api/checkout/calculate-bill
@@ -74,26 +72,26 @@ export function usePayment() {
   const total = effectiveBill.grandTotal;
   const discount = effectiveBill.couponDiscount || couponValidationDiscount;
 
-  // Auto-select first active payment method if currently selected is disabled on backend
-  useEffect(() => {
-    if (paymentMethodsData?.methods && paymentMethodsData.methods.length > 0) {
-      const currentOption = paymentMethodsData.methods.find(
-        (m) => m.id.toLowerCase() === method.toLowerCase()
-      );
-      if (currentOption && !currentOption.isEnabled) {
-        const firstEnabled = paymentMethodsData.methods.find((m) => m.isEnabled);
-        if (firstEnabled) {
-          const mappedMethod: PaymentMethod =
-            firstEnabled.id.toLowerCase() === "cod"
-              ? "COD"
-              : firstEnabled.id.toLowerCase() === "card"
-              ? "Card"
-              : "UPI";
-          setMethod(mappedMethod);
-        }
+  // Auto-resolve enabled payment method
+  const method: PaymentMethod = useMemo(() => {
+    if (!paymentMethodsData?.methods || paymentMethodsData.methods.length === 0) {
+      return selectedMethod;
+    }
+    const currentOption = paymentMethodsData.methods.find(
+      (m) => m.id.toLowerCase() === selectedMethod.toLowerCase()
+    );
+    if (currentOption && !currentOption.isEnabled) {
+      const firstEnabled = paymentMethodsData.methods.find((m) => m.isEnabled);
+      if (firstEnabled) {
+        return firstEnabled.id.toLowerCase() === "cod"
+          ? "COD"
+          : firstEnabled.id.toLowerCase() === "card"
+          ? "Card"
+          : "UPI";
       }
     }
-  }, [paymentMethodsData, method]);
+    return selectedMethod;
+  }, [paymentMethodsData, selectedMethod]);
 
   // Navigation effect for card entry
   useEffect(() => {
@@ -153,32 +151,40 @@ export function usePayment() {
 
     if (method === "Card" && !validateCard()) return;
 
-    // 1. Verify real-time stock
-    const isStockValid = await validateCartStock(items);
-    if (!isStockValid) return;
+    setStage("placing_order");
 
-    // 2. Build full order payload with backend calculated bill
-    const payload = buildPayload({
-      profile,
-      address,
-      items,
-      subtotal,
-      total,
-      method,
-      couponCode,
-      discount,
-      bill: effectiveBill,
-    });
-    if (!payload) return;
-
-    // 3. Process COD vs Online Gateway
-    if (method === "COD") {
-      submitOrder(payload);
-      return;
-    }
-
-    setStage("processing_payment");
     try {
+      // 1. Verify real-time stock
+      const isStockValid = await validateCartStock(items);
+      if (!isStockValid) {
+        setStage("idle");
+        return;
+      }
+
+      // 2. Build full order payload with backend calculated bill
+      const payload = buildPayload({
+        profile,
+        address,
+        items,
+        subtotal,
+        total,
+        method,
+        couponCode,
+        discount,
+        bill: effectiveBill,
+      });
+      if (!payload) {
+        setStage("idle");
+        return;
+      }
+
+      // 3. Process COD vs Online Gateway
+      if (method === "COD") {
+        submitOrder(payload);
+        return;
+      }
+
+      setStage("processing_payment");
       const result = await processGatewayPayment(method, card);
 
       if (!result.success) {
@@ -235,7 +241,7 @@ export function usePayment() {
     codLimit: paymentMethodsData?.codLimit,
     isLoadingPaymentMethods,
     method,
-    setMethod,
+    setMethod: setSelectedMethod,
 
     // Card Form
     card,

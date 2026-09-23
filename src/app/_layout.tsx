@@ -4,14 +4,14 @@ import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 
 import { QueryProvider } from "@/providers/QueryProvider";
 import { useUserStore } from "@/store/user.store";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import ReplaceCartModal from "@/features/cart/components/ReplaceCartModal";
-import GlobalDeliveryReviewModal from "@/features/review/components/GlobalDeliveryReviewModal";
+import { GlobalDeliveryReviewModal } from "@/features/review/components/GlobalDeliveryReviewModal";
 import HungrillaSplash from "@/components/HungrillaSplash";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
 
@@ -21,7 +21,14 @@ import { usePushNotifications } from '@/features/notification/hooks/usePushNotif
 import { useNotificationListener } from '@/features/notification/hooks/useNotificationListener';
 import { useNotificationNavigation } from '@/features/notification/hooks/useNotificationNavigation';
 import { enableScreens } from 'react-native-screens';
-import screenTransition from "@/utils/transitions";
+import { screenTransition } from "@/utils/transitions";
+import { useScreenProfiler } from "@/hooks/usePerformanceMonitor";
+
+// Global navigation monitor tracking screen transition times in development mode
+function NavigationPerformanceMonitor() {
+    useScreenProfiler();
+    return null;
+}
 
 // Keep the native splash screen visible while we bootstrap.
 void SplashScreen.preventAutoHideAsync();
@@ -80,12 +87,14 @@ export default function RootLayout() {
                         <SafeAreaProvider>
                             <View style={{ flex: 1, backgroundColor: theme.colors.background.primary }}>
                                 <StatusBar style="dark" />
+                                <NavigationPerformanceMonitor />
                                 <Stack
                                     screenOptions={screenTransition}
                                 >
                                     <Stack.Screen name="index" options={{ gestureEnabled: false }} />
                                     <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
                                     <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
+                                    <Stack.Screen name="orderConfirmed" options={{ gestureEnabled: false }} />
                                 </Stack>
                                 {/* replace Item if rest_id not matched */}
                                 <ReplaceCartModal />

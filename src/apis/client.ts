@@ -12,8 +12,6 @@ import type { AuthTokens } from "@/features/auth/api/authApi";
 const API_BASE = process.env.EXPO_PUBLIC_API_URL;
 const REFRESH_URL = "/auth/refresh";
 
-console.log(API_BASE)
-
 /** Timestamp (ms) of the last refresh attempt. Module-level so it persists across interceptor invocations. */
 let lastRefreshAttempt = 0;
 const REFRESH_COOLDOWN_MS = 5000;
@@ -241,11 +239,13 @@ api.interceptors.response.use(
 
       // Wake up and execute all stalled queries holding inside the wait-list array
       if (!isLoggingOut) {
+        lastRefreshAttempt = 0; // Reset cooldown after successful rotation
         flushQueue(null, newTokens.accessToken);
       }
 
       return api(originalRequest); // Transparently fulfill initial user request data
     } catch (refreshError) {
+      lastRefreshAttempt = Date.now(); // Stamp cooldown on failure to prevent hammering
       // Tear down the backlog of queries if the refresh key is dead/revoked on the DB layer
       flushQueue(refreshError);
 

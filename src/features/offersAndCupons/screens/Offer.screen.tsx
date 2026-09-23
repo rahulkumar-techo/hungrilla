@@ -27,6 +27,17 @@ const ACCENT_COLORS = [
   "#15803D",
 ];
 
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+function calculateDaysLeft(validTill?: string): number {
+  if (!validTill) return 7;
+  const expiry = new Date(validTill).getTime();
+  if (Number.isNaN(expiry)) return 7;
+  const diff = expiry - Date.now();
+  const days = Math.ceil(diff / MS_PER_DAY);
+  return Math.max(0, days);
+}
+
 export default function OfferScreen() {
   const { data: offers = [], isLoading, isRefetching, refetch, error } = useOffers();
   const cartItems = useCart((s) => s.items);
@@ -39,13 +50,6 @@ export default function OfferScreen() {
   const onRefresh = useCallback(() => {
     refetch();
   }, [refetch]);
-
-  const calculateDaysLeft = (validTill?: string): number => {
-    if (!validTill) return 7;
-    const diff = new Date(validTill).getTime() - Date.now();
-    const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-    return Math.max(0, days);
-  };
 
   const offersList = Array.isArray(offers) ? offers : [];
 

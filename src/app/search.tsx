@@ -12,7 +12,7 @@ import {
 } from "react-native";
 
 import Screen from "@/components/layout/Screen";
-import SearchedListCard from "@/components/cards/SearchedListCard";
+import { SearchedListCard } from "@/components/cards/SearchedListCard";
 import SearchBar from "@/components/ui/SearchBar";
 import {
   useRestaurants,
@@ -59,8 +59,8 @@ export default function SearchScreen() {
   const { data: searchResults, isLoading: isSearching } = useSearchAll(search);
 
   // Trending default lists when query is empty
-  const { data: defaultRestaurants, isLoading: isLoadingRest } = useRestaurants();
-  const { data: defaultMenus, isLoading: isLoadingMenus } = useSearchMenus();
+  const { data: defaultRestaurants } = useRestaurants();
+  const { data: defaultMenus } = useSearchMenus();
 
   // Navigation handlers
   const handleDishPress = (dish: Menu) => {
@@ -130,8 +130,6 @@ export default function SearchScreen() {
 
     return res;
   }, [search, searchResults, selectedFilter]);
-
-  const hasResults = sections.some((s) => s.data.length > 0);
 
   const renderSectionItem = ({ item }: { item: SearchSectionItem }) => {
     if (item.type === "dish" && item.rawDish) {

@@ -52,6 +52,11 @@ export function useCustomerOrderSocket(options: UseCustomerOrderSocketOptions = 
       }));
 
       // Update React Query caches synchronously so all screens see fresh data immediately
+      queryClient.setQueryData(["orders", "detail", order.id], (old: any) => ({
+        ...(old || {}),
+        data: { ...(old?.data || {}), ...order },
+      }));
+
       queryClient.setQueryData(["order", order.id], (old: any) => ({
         ...(old || {}),
         ...(order || {}),
@@ -64,10 +69,6 @@ export function useCustomerOrderSocket(options: UseCustomerOrderSocketOptions = 
           ...order,
         },
       }));
-
-      // Invalidate relevant order lists
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["orderHistory"] });
 
       // Trigger status changed callback
       if (envelope.eventType === "status_changed" || order.orderStatus) {

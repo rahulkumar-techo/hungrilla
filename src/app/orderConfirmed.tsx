@@ -25,7 +25,10 @@ const OrderConfirmedScreen = () => {
     }, []); // Empty array ensures execution runs exactly once on mount
 
     const handleBackHome = useCallback(() => {
-        router.replace(ROUTES.TABS.HOME);
+        if (router.canDismiss()) {
+            router.dismissAll();
+        }
+        router.navigate(ROUTES.TABS.HOME);
     }, [router]);
 
     useEffect(() => {
@@ -48,11 +51,18 @@ const OrderConfirmedScreen = () => {
         );
     }
 
-    // Wrap parsing logic in a try-catch blocks to prevent screen crashing on malformed strings
-    let orderDetail;
+    // Safely parse and validate order structure
+    let orderDetail: any = null;
     try {
-        orderDetail = JSON.parse(order);
+        const parsed = JSON.parse(order);
+        if (parsed && typeof parsed === "object") {
+            orderDetail = parsed;
+        }
     } catch {
+        orderDetail = null;
+    }
+
+    if (!orderDetail) {
         return (
             <Screen>
                 <Text>Invalid order data format received.</Text>

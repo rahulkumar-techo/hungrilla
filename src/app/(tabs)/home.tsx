@@ -292,6 +292,28 @@ export default function Home() {
     return list;
   }, [menus, selectedCategory, isVegOnly, selectedFilters]);
 
+  // Defer full menu rendering after initial frame to keep navigation transition instant (<50ms)
+  const [renderAllMenus, setRenderAllMenus] = useState(false);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        setRenderAllMenus(true);
+      }, 0);
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  const visibleMenus = useMemo(() => {
+    if (renderAllMenus) return filteredMenus;
+    return filteredMenus.slice(0, 6);
+  }, [filteredMenus, renderAllMenus]);
+
   const openMenuDetails = useCallback(
     (menu: (typeof menus)[number]) => {
       if (menu.image) {
@@ -304,17 +326,27 @@ export default function Home() {
 
   // ── Side effects ────────────────────────────────────────────────────
 
-  // Prefetch menu item images so cards don't pop in blank while scrolling.
+  const prefetchedUrls = useRef<Set<string>>(new Set());
+
+  // Prefetch menu images with a short delay so it doesn't block screen transition
   useEffect(() => {
-    const imageUrls = menus.map((menu) => menu.image).filter(Boolean);
-    if (imageUrls.length > 0) {
-      void ExpoImage.prefetch(imageUrls, "memory-disk");
-    }
+    const timer = setTimeout(() => {
+      const allUrls = menus.map((menu) => menu.image).filter(Boolean) as string[];
+      const newUrls = allUrls.filter((url) => !prefetchedUrls.current.has(url));
+      if (newUrls.length > 0) {
+        newUrls.forEach((url) => prefetchedUrls.current.add(url));
+        void ExpoImage.prefetch(newUrls, "memory-disk");
+      }
+    }, 600);
+    return () => clearTimeout(timer);
   }, [menus]);
 
-  // Re-sync backend location if the device has moved meaningfully.
+  // Re-sync backend location with a delay so native GPS calls don't compete with screen transition
   useEffect(() => {
-    syncIfLocationChanged(userLocation);
+    const timer = setTimeout(() => {
+      syncIfLocationChanged(userLocation);
+    }, 1200);
+    return () => clearTimeout(timer);
   }, [syncIfLocationChanged, userLocation]);
 
   const liveOffers = useMemo(() => {
@@ -354,11 +386,16 @@ export default function Home() {
   useEffect(() => {
     if (liveOffers.length <= 1) return;
     const interval = setInterval(() => {
+      if (!offersListRef.current) return;
       offersIndexRef.current = (offersIndexRef.current + 1) % liveOffers.length;
-      offersListRef.current?.scrollToIndex({
-        index: offersIndexRef.current,
-        animated: true,
-      });
+      try {
+        offersListRef.current.scrollToIndex({
+          index: offersIndexRef.current,
+          animated: true,
+        });
+      } catch {
+        // Safe catch if layout is measuring
+      }
     }, 4000);
 
     return () => clearInterval(interval);
@@ -468,7 +505,7 @@ export default function Home() {
 
       <MenuSection
         title={selectedCategory === "all" ? "ALL RESTAURANTS" : selectedCategory}
-        menus={filteredMenus}
+        menus={visibleMenus}
         onMenuPress={openMenuDetails}
         loading={isLoading}
       />

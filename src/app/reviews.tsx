@@ -1,4 +1,4 @@
-import ReviewScreen from "@/features/review/screens/Review.screen";
+import { ReviewScreen } from "@/features/review/screens/Review.screen";
 
 const ReviewsPage = () => {
   return <ReviewScreen />;

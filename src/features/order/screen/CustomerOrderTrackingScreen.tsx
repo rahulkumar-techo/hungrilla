@@ -71,26 +71,6 @@ const TRACKING_STEPS: TrackingStep[] = [
 ];
 
 /**
- * Normalizes backend order status string to match stepper step indices
- */
-const getStatusStepIndex = (status?: string | null): number => {
-  if (!status) return 0;
-  const s = status.toLowerCase().trim().replace(/[\s-]+/g, "_");
-  if (s === "delivered" || s === "completed" || s === "done") return 4;
-  if (
-    s === "out_for_delivery" ||
-    s === "on_the_way" ||
-    s === "picked_up" ||
-    s === "delivering"
-  ) {
-    return 3;
-  }
-  if (s === "ready" || s === "ready_for_pickup") return 2;
-  if (s === "preparing" || s === "cooking" || s === "accepted") return 1;
-  return 0; // "placed", "pending", "confirmed"
-};
-
-/**
  * CustomerOrderTrackingScreen
  *
  * Real-time Order Tracking Screen for Customers.
@@ -152,8 +132,7 @@ export default function CustomerOrderTrackingScreen() {
   }, [
     isDelivered,
     orderId,
-    order?.id,
-    order?.restaurantId,
+    order,
     rawOrderId,
     hasBeenPrompted,
     openReviewModal,
@@ -161,8 +140,7 @@ export default function CustomerOrderTrackingScreen() {
 
   const { mutate: cancelOrder, isPending: isCancelling } = useCancelOrder();
   const { mutate: reorder, isPending: isReordering } = useReorder();
-  const { mutate: updateInstructions, isPending: isUpdatingInstructions } =
-    useUpdateDeliveryInstructions();
+  const { mutate: updateInstructions } = useUpdateDeliveryInstructions();
 
   const handleCall = useCallback((phone?: string) => {
     if (!phone) return;
@@ -256,8 +234,8 @@ export default function CustomerOrderTrackingScreen() {
     const activeId = orderId || rawOrderId;
     if (!activeId) return;
 
-    Alert.prompt
-      ? Alert.prompt(
+    if (Alert.prompt) {
+      Alert.prompt(
         "Delivery Instructions",
         "Add gate code, contactless delivery note, or landmark instructions:",
         [
@@ -274,14 +252,16 @@ export default function CustomerOrderTrackingScreen() {
           },
         ],
         "plain-text"
-      )
-      : updateInstructions({
+      );
+    } else {
+      updateInstructions({
         orderId: activeId,
         data: {
           deliveryInstructions: "Please leave at door and avoid ringing bell",
           contactless: true,
         },
       });
+    }
   }, [orderId, rawOrderId, updateInstructions]);
 
   const handleBack = useCallback(() => {

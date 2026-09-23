@@ -11,7 +11,6 @@ import MethodRow from "@/features/payment/components/payment-method/MethodDrow";
 import StepHeader from "@/features/payment/components/StepHeader";
 import { usePayment } from "@/features/payment/hooks/usePayment";
 import { theme } from "@/themes";
-import type { PaymentMethod } from "@/store/order.store";
 
 type CheckoutStatus = "idle" | "placing_order" | "processing_payment";
 

@@ -39,6 +39,14 @@ class ExpoNotificationService {
                 lightColor: '#FF6B00',
                 lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
             });
+
+            await Notifications.setNotificationChannelAsync('orders', {
+                name: 'Order Updates',
+                importance: Notifications.AndroidImportance.HIGH,
+                vibrationPattern: [0, 300, 200, 300],
+                lightColor: '#FF6B00',
+                lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+            });
         }
 
         // Only checks silently — never prompts the user on app boot.

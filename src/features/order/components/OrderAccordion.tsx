@@ -93,7 +93,10 @@ const OrderAccordion = memo(function OrderAccordion({
     [order.items]
   );
   const orderDate = useMemo(() => formatOrderDate(order.createdAt), [order.createdAt]);
-  const invoice = useMemo(() => buildInvoice(order), [order]);
+  const invoice = useMemo(
+    () => (expanded ? buildInvoice(order) : null),
+    [expanded, order]
+  );
 
   return (
     <View style={styles.container}>
@@ -108,7 +111,7 @@ const OrderAccordion = memo(function OrderAccordion({
         onPress={toggleAccordion}
       />
 
-     {expanded && displayActionBtn ? (
+      {expanded && displayActionBtn && invoice ? (
         <View style={styles.content}>
           <View style={styles.section}>
             <Invoice

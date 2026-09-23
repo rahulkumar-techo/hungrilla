@@ -73,7 +73,6 @@ export const useCart = create<CartState>()(
 
       addItem: (newItem) => {
         const { items, restaurantId } = get();
-        console.log(  JSON.stringify({ newItem, items, restaurantId }, null, 2), "addItem called with");
 
         const hasCartRestaurant = restaurantId != null && restaurantId !== "";
         const hasNewRestaurant = newItem.restaurantId != null && newItem.restaurantId !== "";
@@ -97,7 +96,6 @@ export const useCart = create<CartState>()(
 
         const added = { ...newItem, quantity: 1 };
 
-        console.log(JSON.stringify(added, null, 2), "added item in cart store");
         set({
           items: [...items, added],
           restaurantId: newItem.restaurantId,
@@ -199,8 +197,10 @@ export function getItemCount(state: CartState, itemId: string): number {
  * Convenience hook that returns cart totals.
  */
 export function useCartTotals() {
-  return useCart((state) => ({
-    totalItems: getTotalItems(state),
-    totalPrice: getTotalPrice(state),
-  }));
+  const totalItems = useCart((state) => getTotalItems(state));
+  const totalPrice = useCart((state) => getTotalPrice(state));
+  return {
+    totalItems,
+    totalPrice,
+  };
 }

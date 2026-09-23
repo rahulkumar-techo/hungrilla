@@ -153,7 +153,7 @@ export interface CancelOrderResponse {
 export interface ReorderResponse {
   originalOrderId: string;
   availableItems: OrderItem[];
-  unavailableItems: Array<{ id: number | string; name: string; reason: string }>;
+  unavailableItems: { id: number | string; name: string; reason: string }[];
   canReorderDirectly: boolean;
 }
 
@@ -180,13 +180,13 @@ export interface OrderInvoiceResponse {
     phone: string;
     address: string;
   };
-  items: Array<{
+  items: {
     name: string;
     quantity: number;
     unitPrice: number;
     taxRate: number;
     total: number;
-  }>;
+  }[];
   taxSummary: InvoiceTaxSummary;
   deliveryCharge: number;
   packagingCharge: number;
