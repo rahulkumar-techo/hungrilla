@@ -14,9 +14,11 @@ function scheduleAfterPaint(callback: () => void): () => void {
   };
 }
 
+let isColdLaunchComplete = false;
+
 // Format timing log with emoji indicator based on threshold
 function logTiming(
-  category: "Navigation" | "Action" | "Modal" | "BottomSheet" | "Task",
+  category: "Navigation" | "Cold Launch" | "Action" | "Modal" | "BottomSheet" | "Task",
   name: string,
   durationMs: number,
   thresholdMs: number,
@@ -54,14 +56,23 @@ export function useScreenProfiler(customName?: string, thresholdMs = 150) {
   useEffect(() => {
     if (!__DEV__) return;
     const start = performance.now();
+    const isInitialColdLaunch = !isColdLaunchComplete;
 
     const cancel = scheduleAfterPaint(() => {
       const duration = performance.now() - start;
-      logTiming("Navigation", screenName, duration, thresholdMs);
+      // Cold launch includes bundle load, store hydration, and splash dismiss (higher threshold)
+      const effectiveThreshold = isInitialColdLaunch ? 500 : thresholdMs;
+      const category = isInitialColdLaunch ? "Cold Launch" : "Navigation";
+
+      logTiming(category, screenName, duration, effectiveThreshold);
+
+      if (pathname === "/home" || pathname.includes("(tabs)")) {
+        isColdLaunchComplete = true;
+      }
     });
 
     return cancel;
-  }, [screenName, thresholdMs]);
+  }, [screenName, thresholdMs, pathname]);
 }
 
 /**

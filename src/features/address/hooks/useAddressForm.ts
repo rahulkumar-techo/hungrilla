@@ -102,9 +102,6 @@ export function useAddressForm() {
     const validate = () => {
         const next: Record<string, string> = {};
 
-        if (!receiverName.trim()) next.receiverName = "Name is required";
-        if (!/^\d{10}$/.test(receiverPhone.trim())) next.receiverPhone = "Enter a valid 10-digit phone";
-
         if (!label) next.label = "Label is required";
         if (!addressLine.trim()) next.addressLine = "Address is required";
         if (!city.trim()) next.city = "City is required";
