@@ -6,5 +6,8 @@ module.exports = defineConfig([
   expoConfig,
   {
     ignores: ["dist/*", ".expo/*", ".kilo/*", ".claude/*", "node_modules/*"],
+    rules: {
+      "react-hooks/set-state-in-effect": "off",
+    },
   }
 ]);

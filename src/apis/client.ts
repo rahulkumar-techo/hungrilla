@@ -9,7 +9,8 @@ import { authSession } from "@/lib/auth-session";
 import { secureStorage } from "@/lib/secureStorage";
 import type { AuthTokens } from "@/features/auth/api/authApi";
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL;
+const RAW_API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://hungrilla.com";
+const API_BASE = RAW_API_BASE.replace(/\/api\/?$/, "").replace(/\/$/, "");
 const REFRESH_URL = "/auth/refresh";
 
 /** Timestamp (ms) of the last refresh attempt. Module-level so it persists across interceptor invocations. */

@@ -14,6 +14,7 @@ import ReplaceCartModal from "@/features/cart/components/ReplaceCartModal";
 import { GlobalDeliveryReviewModal } from "@/features/review/components/GlobalDeliveryReviewModal";
 import HungrillaSplash from "@/components/HungrillaSplash";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
+import { OfflineBanner } from "@/components/ui/OfflineBanner";
 
 import { theme } from "@/themes";
 import soundService from "@/services/sound.service";
@@ -93,13 +94,16 @@ export default function RootLayout() {
                                 >
                                     <Stack.Screen name="index" options={{ gestureEnabled: false }} />
                                     <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
-                                    <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
+                                    <Stack.Screen name="(auth)" options={{ gestureEnabled: false, animation: "fade" }} />
                                     <Stack.Screen name="orderConfirmed" options={{ gestureEnabled: false }} />
+                                    <Stack.Screen name="search" />
                                 </Stack>
                                 {/* replace Item if rest_id not matched */}
                                 <ReplaceCartModal />
                                 {/* Global Post-Delivery Rate & Review Modal */}
                                 <GlobalDeliveryReviewModal />
+                                {/* Global  Offline Network Banner */}
+                                <OfflineBanner />
                                 {!customAnimDone && (
                                     <HungrillaSplash
                                         isAppReady={appReady}

@@ -52,8 +52,14 @@ export interface ValidateCouponRequest {
   /** Coupon code entered by the customer */
   code: string;
 
+  /** Cart items total (subtotal) required by the backend to check min order amount */
+  subtotal?: number;
+
   /** Current cart subtotal + delivery fee before discount */
-  cartTotal: number;
+  cartTotal?: number;
+
+  /** Delivery fee if applicable */
+  deliveryCharge?: number;
 
   /** Restaurant ID where the coupon is being applied */
   restaurantId?: string;
@@ -148,11 +154,12 @@ export const offerApi = {
    * @param   payload restaurantId and subtotal
    */
   async getCoupons(payload: CouponPayload): Promise<CouponResponse> {
+    const params: Record<string, any> = {};
+    if (payload.restaurantId) params.restaurantId = payload.restaurantId;
+    if (payload.subtotal !== undefined) params.subtotal = payload.subtotal;
+
     const { data } = await api.get<CouponResponse>("/coupons/available", {
-      params: {
-        restaurantId: payload.restaurantId,
-        subtotal: payload.subtotal,
-      },
+      params,
     });
     return data;
   },

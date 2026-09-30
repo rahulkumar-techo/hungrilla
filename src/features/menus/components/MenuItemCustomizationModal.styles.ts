@@ -168,4 +168,39 @@ export const styles = StyleSheet.create({
     fontFamily: theme.typography.family.bold,
     color: "#FFFFFF",
   },
+  emptyVariantsBox: {
+    paddingVertical: 32,
+    paddingHorizontal: 20,
+    alignItems: "center",
+    gap: 10,
+  },
+  emptyVariantsTitle: {
+    fontSize: 16,
+    fontFamily: theme.typography.family.bold,
+    color: "#1F2937",
+    marginTop: 4,
+  },
+  emptyVariantsSubtitle: {
+    fontSize: 13,
+    fontFamily: theme.typography.family.regular,
+    color: "#6B7280",
+    textAlign: "center",
+    lineHeight: 18,
+    paddingHorizontal: 12,
+  },
+  baseItemPricePill: {
+    backgroundColor: colors.primary[50],
+    borderWidth: 1,
+    borderColor: colors.primary[200],
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginTop: 8,
+  },
+  baseItemPriceText: {
+    fontSize: 13,
+    fontFamily: theme.typography.family.bold,
+    color: colors.primary[600],
+  },
 });
+

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -39,53 +39,81 @@ export default function MenuItemCustomizationModal({
   const { data: variantsData, isLoading } = useMenuVariants(menu?.id, visible);
   const { handleAdd } = useAddToCart();
 
-  // Fallback default sizes & crusts if API hasn't populated custom variants
+  // Dynamic sizes / variants from API (NO hardcoded fallback)
   const availableSizes: MenuSizeVariant[] = useMemo(() => {
     if (variantsData?.sizes && variantsData.sizes.length > 0) {
       return variantsData.sizes;
     }
-    return [
-      { id: "sz-reg", name: "Regular", price: menu.price, isDefault: true },
-      { id: "sz-med", name: "Medium", price: Math.round(menu.price * 1.4) },
-      { id: "sz-lrg", name: "Large", price: Math.round(menu.price * 1.8) },
-    ];
+    if (variantsData?.variants && variantsData.variants.length > 0) {
+      return variantsData.variants.map((v, index) => ({
+        id: String(v.id ?? v.variantId ?? `var-${index}`),
+        name: String(v.name ?? v.title ?? `Option ${index + 1}`),
+        price: Number(v.price ?? v.basePrice ?? menu.price),
+        isDefault: Boolean(v.isDefault ?? index === 0),
+      }));
+    }
+    return [];
   }, [variantsData, menu.price]);
 
+  // Dynamic crusts / bases from API (NO hardcoded fallback)
   const availableCrusts: MenuBaseVariant[] = useMemo(() => {
     if (variantsData?.crusts && variantsData.crusts.length > 0) {
       return variantsData.crusts;
     }
-    return [
-      { id: "cr-pan", name: "Classic Pan", price: 0, isDefault: true },
-      { id: "cr-thin", name: "Thin Crust", price: 30 },
-      { id: "cr-cheese", name: "Cheese Burst", price: 75 },
-    ];
+    return [];
   }, [variantsData]);
 
-  const addonGroups = variantsData?.addonGroups ?? [
-    {
-      id: "grp-addons",
-      title: "Popular Add-ons",
-      minSelect: 0,
-      maxSelect: 4,
-      isRequired: false,
-      addons: [
-        { id: "add-cheese", name: "Extra Cheese", price: 49 },
-        { id: "add-jalapenos", name: "Spicy Jalapenos", price: 29 },
-        { id: "add-olives", name: "Black Olives", price: 35 },
-        { id: "add-dip", name: "Cheesy Dip", price: 25 },
-      ],
-    },
-  ];
+  // Dynamic add-ons from API (NO hardcoded fallback)
+  const addonGroups = useMemo(() => {
+    if (variantsData?.addonGroups && variantsData.addonGroups.length > 0) {
+      return variantsData.addonGroups;
+    }
+    if (variantsData?.addons && variantsData.addons.length > 0) {
+      return [
+        {
+          id: "grp-addons",
+          title: "Custom Add-ons",
+          minSelect: 0,
+          maxSelect: variantsData.addons.length,
+          isRequired: false,
+          addons: variantsData.addons.map((a, index) => ({
+            id: String(a.id ?? a.addonId ?? `addon-${index}`),
+            name: String(a.name ?? a.title ?? `Addon ${index + 1}`),
+            price: Number(a.price ?? 0),
+            isAvailable: a.isAvailable ?? true,
+          })),
+        },
+      ];
+    }
+    return [];
+  }, [variantsData]);
 
-  // Selection states initialized when modal mounts
-  const [selectedSize, setSelectedSize] = useState<MenuSizeVariant>(
-    () => availableSizes.find((s) => s.isDefault) || availableSizes[0]
-  );
-  const [selectedCrust, setSelectedCrust] = useState<MenuBaseVariant>(
-    () => availableCrusts.find((c) => c.isDefault) || availableCrusts[0]
-  );
+  const hasVariants =
+    availableSizes.length > 0 || availableCrusts.length > 0 || addonGroups.length > 0;
+
+  // Selection states
+  const [selectedSize, setSelectedSize] = useState<MenuSizeVariant | null>(null);
+  const [selectedCrust, setSelectedCrust] = useState<MenuBaseVariant | null>(null);
   const [selectedAddons, setSelectedAddons] = useState<MenuAddon[]>([]);
+
+  // Update selection when availableSizes or availableCrusts change
+  useEffect(() => {
+    if (availableSizes.length > 0) {
+      const defaultSize = availableSizes.find((s) => s.isDefault) || availableSizes[0];
+      setSelectedSize(defaultSize);
+    } else {
+      setSelectedSize(null);
+    }
+  }, [availableSizes]);
+
+  useEffect(() => {
+    if (availableCrusts.length > 0) {
+      const defaultCrust = availableCrusts.find((c) => c.isDefault) || availableCrusts[0];
+      setSelectedCrust(defaultCrust);
+    } else {
+      setSelectedCrust(null);
+    }
+  }, [availableCrusts]);
 
   const toggleAddon = (addon: MenuAddon, maxSelect: number) => {
     Vibration.vibrate(25);
@@ -103,27 +131,45 @@ export default function MenuItemCustomizationModal({
 
   // Dynamic price calculation
   const calculatedTotal = useMemo(() => {
+    if (!hasVariants) {
+      return menu.price;
+    }
     const sizePrice = selectedSize?.price ?? menu.price;
     const crustPrice = selectedCrust?.price ?? 0;
     const addonsPrice = selectedAddons.reduce((sum, a) => sum + (a.price || 0), 0);
     return sizePrice + crustPrice + addonsPrice;
-  }, [selectedSize, selectedCrust, selectedAddons, menu.price]);
+  }, [hasVariants, selectedSize, selectedCrust, selectedAddons, menu.price]);
 
   const handleAddToCart = () => {
     Vibration.vibrate(50);
     soundService.playClick();
 
+    if (!hasVariants) {
+      handleAdd({
+        id: String(menu.id),
+        name: menu.name,
+        price: menu.price,
+        image: menu.image,
+        restaurantId: menu.restaurantId,
+        restaurantName: menu.restaurantId || "Restaurant",
+      });
+      onClose();
+      return;
+    }
+
     const customizationTag = [
       selectedSize?.name,
-      selectedCrust?.name !== "Classic Pan" ? selectedCrust?.name : null,
+      selectedCrust?.name,
       ...selectedAddons.map((a) => a.name),
     ]
       .filter(Boolean)
       .join(", ");
 
+    const itemName = customizationTag ? `${menu.name} (${customizationTag})` : menu.name;
+
     handleAdd({
       id: `${menu.id}-${selectedSize?.id || "default"}`,
-      name: `${menu.name} (${customizationTag})`,
+      name: itemName,
       price: calculatedTotal,
       image: menu.image,
       restaurantId: menu.restaurantId,
@@ -134,6 +180,7 @@ export default function MenuItemCustomizationModal({
   };
 
   if (!visible) return null;
+
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -156,38 +203,51 @@ export default function MenuItemCustomizationModal({
               <ActivityIndicator size="small" color={colors.primary[500]} />
               <Text style={styles.loadingText}>Fetching customization options...</Text>
             </View>
+          ) : !hasVariants ? (
+            <View style={styles.emptyVariantsBox}>
+              <Ionicons name="cube-outline" size={44} color={colors.text.tertiary ?? "#9CA3AF"} />
+              <Text style={styles.emptyVariantsTitle}>No Variants Available</Text>
+              <Text style={styles.emptyVariantsSubtitle}>
+                This item has no customizable options. You can add it directly to your cart at the standard price.
+              </Text>
+              <View style={styles.baseItemPricePill}>
+                <Text style={styles.baseItemPriceText}>Standard Price: ₹{menu.price}</Text>
+              </View>
+            </View>
           ) : (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
-              {/* 1. Size Selection */}
-              <View style={styles.section}>
-                <View style={styles.sectionHeadingRow}>
-                  <Text style={styles.sectionTitle}>Select Size</Text>
-                  <Text style={styles.requiredBadge}>REQUIRED</Text>
+              {/* 1. Size / Option Selection */}
+              {availableSizes.length > 0 && (
+                <View style={styles.section}>
+                  <View style={styles.sectionHeadingRow}>
+                    <Text style={styles.sectionTitle}>Select Size / Option</Text>
+                    <Text style={styles.requiredBadge}>REQUIRED</Text>
+                  </View>
+                  {availableSizes.map((size) => {
+                    const isSelected = selectedSize?.id === size.id;
+                    return (
+                      <TouchableOpacity
+                        key={size.id}
+                        style={[styles.optionRow, isSelected && styles.optionRowSelected]}
+                        onPress={() => setSelectedSize(size)}
+                        activeOpacity={0.7}
+                      >
+                        <View style={styles.optionLeft}>
+                          <Ionicons
+                            name={isSelected ? "radio-button-on" : "radio-button-off"}
+                            size={20}
+                            color={isSelected ? colors.primary[500] : "#9CA3AF"}
+                          />
+                          <Text style={[styles.optionLabel, isSelected && styles.optionLabelBold]}>
+                            {size.name}
+                          </Text>
+                        </View>
+                        <Text style={styles.optionPrice}>₹{size.price}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
-                {availableSizes.map((size) => {
-                  const isSelected = selectedSize?.id === size.id;
-                  return (
-                    <TouchableOpacity
-                      key={size.id}
-                      style={[styles.optionRow, isSelected && styles.optionRowSelected]}
-                      onPress={() => setSelectedSize(size)}
-                      activeOpacity={0.7}
-                    >
-                      <View style={styles.optionLeft}>
-                        <Ionicons
-                          name={isSelected ? "radio-button-on" : "radio-button-off"}
-                          size={20}
-                          color={isSelected ? colors.primary[500] : "#9CA3AF"}
-                        />
-                        <Text style={[styles.optionLabel, isSelected && styles.optionLabelBold]}>
-                          {size.name}
-                        </Text>
-                      </View>
-                      <Text style={styles.optionPrice}>₹{size.price}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              )}
 
               {/* 2. Crust / Base Selection */}
               {availableCrusts.length > 0 && (

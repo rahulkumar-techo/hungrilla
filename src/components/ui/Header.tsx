@@ -16,9 +16,7 @@ import Animated, {
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 import { theme } from "@/themes";
-import { useHungrillaWeather, WeatherStatus } from "@/hooks/useHungrillaWeather";
-import { useUserStore } from "@/store/user.store";
-
+import { getTimeOfDayInfo, TimeOfDayInfo } from "@/hooks/useHungrillaWeather";
 
 interface HeaderProps {
   userName: string;
@@ -42,105 +40,20 @@ const DEFAULT_PROMOS = [
 type HeaderItem =
   | { type: "LOCATION"; text: string; subLabel: string }
   | { type: "GREETING"; text: string; subLabel: string }
-  | { type: "WEATHER"; text: string; subLabel: string }
+  | { type: "HIGHLIGHT"; text: string; subLabel: string }
   | { type: "PROMO"; text: string; subLabel: string };
-
-function getTimeOfDayInfo() {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) {
-    return {
-      greeting: "Good Morning",
-      defaultTagline: "Good Morning! Perfect time for breakfast 🥐☕",
-    };
-  }
-  if (hour >= 12 && hour < 17) {
-    return {
-      greeting: "Good Afternoon",
-      defaultTagline: "Good Afternoon! Enjoy a satisfying lunch 🍛",
-    };
-  }
-  if (hour >= 17 && hour < 21) {
-    return {
-      greeting: "Good Evening",
-      defaultTagline: "Good Evening! Time for snacks & hot chai ☕",
-    };
-  }
-  return {
-    greeting: "Good Night",
-    defaultTagline: "Late night cravings? Order dinner & desserts 🍕",
-  };
-}
-
-function getWeatherIconInfo(weather: WeatherStatus | null) {
-  const hour = new Date().getHours();
-  const isNight = hour >= 21 || hour < 5;
-
-  if (weather?.isRaining) {
-    return {
-      iconName: "rainy-outline" as const,
-      color: "#2563EB",
-      bg: "#EFF6FF",
-      title: "Monsoon Rain 🌧️",
-      recommendation:
-        "It's raining outside! Perfect for hot chai, crispy pakodas & warm breakfast ☕🥐",
-    };
-  }
-  if (weather?.temperature && weather.temperature >= 33) {
-    return {
-      iconName: "sunny-outline" as const,
-      color: "#D97706",
-      bg: "#FEF3C7",
-      title: "Sunny & Warm ☀️",
-      recommendation:
-        "Beat the heat with refreshing ice-creams, smoothies & cold beverages 🥤🍦",
-    };
-  }
-  if (weather?.temperature && weather.temperature <= 18) {
-    return {
-      iconName: "snow-outline" as const,
-      color: "#0284C7",
-      bg: "#E0F2FE",
-      title: "Cool Breeze 🥣",
-      recommendation:
-        "Cool weather outside! Warm up with hot soup, tea & spicy biryani 🍲",
-    };
-  }
-  if (isNight) {
-    return {
-      iconName: "moon-outline" as const,
-      color: "#7C3AED",
-      bg: "#F3E8FF",
-      title: "Clear Night 🌙",
-      recommendation:
-        "Enjoy a relaxed evening meal or midnight snacks & desserts 🍕",
-    };
-  }
-  return {
-    iconName: "cloudy-outline" as const,
-    color: "#0D9488",
-    bg: "#CCFBF1",
-    title: "Pleasant Weather 🌤️",
-    recommendation:
-      "Great weather to enjoy your favorite meals from top restaurants 🍔",
-  };
-}
 
 function Header({
   userName,
   location,
-  wantNotification=false,
+  wantNotification = false,
   notificationCount = 0,
   onLocationPress,
   onNotificationPress,
 }: HeaderProps) {
-  const userLat = useUserStore((s) => s.user?.currentLocation?.lat);
-  const userLng = useUserStore((s) => s.user?.currentLocation?.lng);
-  const { weather } = useHungrillaWeather(userLat, userLng);
-
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false);
 
-  const timeInfo = useMemo(() => getTimeOfDayInfo(), []);
-  const weatherInfo = useMemo(() => getWeatherIconInfo(weather), [weather]);
+  const timeInfo: TimeOfDayInfo = useMemo(() => getTimeOfDayInfo(), []);
 
   // Rotational Timeline configuration
   const rotationalTimeline = useMemo((): HeaderItem[] => {
@@ -151,21 +64,12 @@ function Header({
         subLabel: "HUNGRILLA",
         text: `${timeInfo.greeting}, ${userName || "User"} 👋`,
       },
+      {
+        type: "HIGHLIGHT",
+        subLabel: timeInfo.subLabel,
+        text: timeInfo.message,
+      },
     ];
-
-    if (weather?.message) {
-      timeline.push({
-        type: "WEATHER",
-        subLabel: "WEATHER & TEMP",
-        text: `${weather.temperature ? `${weather.temperature}°C · ` : ""}${weather.message}`,
-      });
-    } else {
-      timeline.push({
-        type: "WEATHER",
-        subLabel: "WEATHER & HIGHLIGHTS",
-        text: `${timeInfo.defaultTagline}`,
-      });
-    }
 
     DEFAULT_PROMOS.forEach((promo) => {
       timeline.push({
@@ -176,7 +80,7 @@ function Header({
     });
 
     return timeline;
-  }, [location, userName, weather, timeInfo]);
+  }, [location, userName, timeInfo]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const currentItem = rotationalTimeline[activeIndex] || rotationalTimeline[0];
@@ -236,18 +140,16 @@ function Header({
         >
           <View style={styles.subLabelRow}>
             <Text style={styles.subLabel}>{currentItem.subLabel}</Text>
-            {weather && (
-              <View style={[styles.weatherPill, { backgroundColor: weatherInfo.bg }]}>
-                <Ionicons
-                  name={weatherInfo.iconName}
-                  size={12}
-                  color={weatherInfo.color}
-                />
-                <Text style={[styles.weatherPillText, { color: weatherInfo.color }]}>
-                  {weather.temperature}°C
-                </Text>
-              </View>
-            )}
+            <View style={[styles.weatherPill, { backgroundColor: timeInfo.bg }]}>
+              <Ionicons
+                name={timeInfo.iconName}
+                size={12}
+                color={timeInfo.color}
+              />
+              <Text style={[styles.weatherPillText, { color: timeInfo.color }]}>
+                {timeInfo.greeting}
+              </Text>
+            </View>
           </View>
 
           <Animated.View style={[styles.titleWrapper, animatedTitleStyle]}>
@@ -260,11 +162,11 @@ function Header({
               />
             )}
 
-            {currentItem.type === "WEATHER" && (
+            {currentItem.type === "HIGHLIGHT" && (
               <Ionicons
-                name={weatherInfo.iconName}
+                name={timeInfo.iconName}
                 size={18}
-                color={weatherInfo.color}
+                color={timeInfo.color}
                 style={styles.iconSpacer}
               />
             )}
@@ -273,7 +175,7 @@ function Header({
               numberOfLines={1}
               style={[
                 styles.mainTitle,
-                (currentItem.type === "PROMO" || currentItem.type === "WEATHER") &&
+                (currentItem.type === "PROMO" || currentItem.type === "HIGHLIGHT") &&
                 styles.promoHighlight,
               ]}
             >
@@ -310,8 +212,6 @@ function Header({
             </View>
           )}
         </Pressable>}
-
-
       </View>
 
       {/* Premium Bottom Sheet Info Modal */}
@@ -338,7 +238,7 @@ function Header({
                   size={20}
                   color={theme.colors.primary[500]}
                 />
-                <Text style={styles.sheetTitle}>Today&apos;s Info &amp; Highlights</Text>
+                <Text style={styles.sheetTitle}>Today&apos;s Highlights</Text>
               </View>
 
               <Pressable
@@ -357,11 +257,11 @@ function Header({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.sheetScrollContent}
             >
-              {/* Weather & Greeting Highlight Card */}
+              {/* Greeting Highlight Card */}
               <View
                 style={[
                   styles.highlightCard,
-                  { backgroundColor: weatherInfo.bg },
+                  { backgroundColor: timeInfo.bg },
                 ]}
               >
                 <View style={styles.highlightHeaderRow}>
@@ -372,9 +272,9 @@ function Header({
                     ]}
                   >
                     <Ionicons
-                      name={weatherInfo.iconName}
+                      name={timeInfo.iconName}
                       size={26}
-                      color={weatherInfo.color}
+                      color={timeInfo.color}
                     />
                   </View>
 
@@ -385,11 +285,10 @@ function Header({
                     <Text
                       style={[
                         styles.weatherBadgeText,
-                        { color: weatherInfo.color },
+                        { color: timeInfo.color },
                       ]}
                     >
-                      {weatherInfo.title}
-                      {weather?.temperature ? ` · ${weather.temperature}°C` : ""}
+                      {timeInfo.subLabel}
                     </Text>
                   </View>
                 </View>
@@ -402,7 +301,7 @@ function Header({
                     style={styles.recommendationIcon}
                   />
                   <Text style={styles.recommendationText}>
-                    {weatherInfo.recommendation}
+                    {timeInfo.recommendation}
                   </Text>
                 </View>
               </View>

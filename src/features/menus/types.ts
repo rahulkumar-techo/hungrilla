@@ -94,11 +94,34 @@ export interface MenuAddonGroup {
   addons: MenuAddon[];
 }
 
-export interface MenuVariantsResponse {
-  menuId: number | string;
-  name: string;
-  basePrice: number;
-  sizes: MenuSizeVariant[];
-  crusts?: MenuBaseVariant[];
-  addonGroups: MenuAddonGroup[];
+export interface RawVariantItem {
+  id?: string | number;
+  variantId?: string | number;
+  name?: string;
+  title?: string;
+  price?: number;
+  basePrice?: number;
+  isDefault?: boolean;
 }
+
+export interface RawAddonItem {
+  id?: string | number;
+  addonId?: string | number;
+  name?: string;
+  title?: string;
+  price?: number;
+  isAvailable?: boolean;
+}
+
+export interface MenuVariantsResponse {
+  menuItemId?: number | string;
+  menuId?: number | string;
+  name?: string;
+  basePrice?: number;
+  variants?: RawVariantItem[];
+  addons?: RawAddonItem[];
+  sizes?: MenuSizeVariant[];
+  crusts?: MenuBaseVariant[];
+  addonGroups?: MenuAddonGroup[];
+}
+

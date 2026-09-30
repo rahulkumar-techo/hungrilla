@@ -92,7 +92,7 @@ export default function CustomerOrderTrackingScreen() {
   // 1. REST Query fallback
   const rawOrderId = params.orderId || "";
   const { data: queryRes, isLoading: isQueryLoading, refetch } = useOrderDetail(rawOrderId);
-  const serverOrder = queryRes?.data as any;
+  const serverOrder = ((queryRes as any)?.order || queryRes?.data || (queryRes as any)?.data?.order || queryRes || null) as any;
 
   // 2. Live Socket Integration via useLiveStatusUpdate
   const {
@@ -113,20 +113,30 @@ export default function CustomerOrderTrackingScreen() {
   const openReviewModal = useReviewModalStore((s) => s.openReviewModal);
   const hasBeenPrompted = useReviewModalStore((s) => s.hasBeenPrompted);
 
+  const activeStatus = String(
+    order?.orderStatus ||
+    (order as any)?.status ||
+    (order as any)?.order_status ||
+    serverOrder?.orderStatus ||
+    serverOrder?.status ||
+    ""
+  ).toLowerCase().trim();
+
   const isDelivered =
     currentStep === 4 ||
-    order?.orderStatus?.toLowerCase() === "delivered" ||
-    order?.orderStatus?.toLowerCase() === "completed";
+    activeStatus === "delivered" ||
+    activeStatus === "completed" ||
+    activeStatus === "done";
 
   // Trigger Global Review Modal automatically once order transitions to DELIVERED
   useEffect(() => {
-    const activeId = String(orderId || order?.id || rawOrderId);
+    const activeId = String(orderId || order?.id || serverOrder?.id || rawOrderId || "");
     if (isDelivered && activeId && !hasBeenPrompted(activeId)) {
       openReviewModal({
         orderId: activeId,
-        restaurantId: String(order?.restaurantId || (order as any)?.restaurant_id || ""),
-        restaurantName: String((order as any)?.restaurantName || "Restaurant"),
-        orderStatus: order?.orderStatus || "DELIVERED",
+        restaurantId: String(order?.restaurantId || (order as any)?.restaurant_id || serverOrder?.restaurantId || serverOrder?.restaurant_id || ""),
+        restaurantName: String((order as any)?.restaurantName || serverOrder?.restaurantName || "Restaurant"),
+        orderStatus: order?.orderStatus || (order as any)?.status || "DELIVERED",
       });
     }
   }, [
@@ -134,6 +144,7 @@ export default function CustomerOrderTrackingScreen() {
     orderId,
     order,
     rawOrderId,
+    serverOrder,
     hasBeenPrompted,
     openReviewModal,
   ]);

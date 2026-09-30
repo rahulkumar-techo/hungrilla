@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useCustomerOrderSocket } from "./useCustomerOrderSocket";
+import { useOrderDetail } from "./useOrder.hooks";
 import { NotificationNewPayload, SocketOrderPayload } from "@/utils/socketEvents";
 
 export interface UseLiveStatusUpdateOptions<T = any> {
@@ -189,12 +190,27 @@ export function useLiveStatusUpdate<T extends { id?: string; orderStatus?: any; 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const clearToast = useCallback(() => setToastMessage(null), []);
 
-  // 3. Connect to Customer Order Socket
+  // 3. REST Polling Fallback when socket is disconnected or to ensure real-time accuracy
+  const { data: polledRes } = useOrderDetail(orderId, {
+    enabled: Boolean(orderId),
+    refetchInterval: (query) => {
+      const current = (query?.state?.data as any)?.order || (query?.state?.data as any)?.data || baseOrder || liveOrder;
+      const st = (current?.orderStatus || "").toLowerCase().trim();
+      const isTerminal = st === "delivered" || st === "completed" || st === "done" || st === "cancelled" || st === "rejected";
+      if (isTerminal) return false;
+      // Fast poll (every 4s) when websocket is not connected
+      return isConnected ? 25000 : 4000;
+    },
+  });
+
+  const polledOrder = ((polledRes as any)?.order || polledRes?.data || (polledRes as any)?.data?.order || polledRes || null) as (T & SocketOrderPayload) | null;
+
+  // 4. Connect to Customer Order Socket
   const {
     liveOrder,
     isConnected,
     otpCode: socketOtp,
-    partnerLocation,
+    partnerLocation: socketPartnerLocation,
     latestNotification,
   } = useCustomerOrderSocket({
     orderId,
@@ -218,21 +234,33 @@ export function useLiveStatusUpdate<T extends { id?: string; orderStatus?: any; 
     },
   });
 
-  // 4. Merged order data: live socket properties take precedence over initial/server order
+  // 5. Merged order data: live socket properties > polled REST data > initial/server order
   const order = useMemo(() => {
-    if (!baseOrder && !liveOrder) return null;
+    if (!baseOrder && !liveOrder && !polledOrder) return null;
     return {
       ...(baseOrder || {}),
+      ...(polledOrder || {}),
       ...(liveOrder || {}),
     } as T & SocketOrderPayload;
-  }, [baseOrder, liveOrder]);
+  }, [baseOrder, polledOrder, liveOrder]);
+
+  const partnerLocation = socketPartnerLocation || order?.partnerCurrentLocation;
 
   // 5. Derived state helpers
-  const orderStatus = (order?.orderStatus || liveOrder?.orderStatus || baseOrder?.orderStatus || "") as string;
+  const rawStatus =
+    order?.orderStatus ||
+    (order as any)?.status ||
+    (order as any)?.order_status ||
+    liveOrder?.orderStatus ||
+    (liveOrder as any)?.status ||
+    baseOrder?.orderStatus ||
+    (baseOrder as any)?.status ||
+    "";
+  const orderStatus = String(rawStatus);
   const currentStep = useMemo(() => getOrderStatusStepIndex(orderStatus), [orderStatus]);
   const isCancelled = useMemo(() => isOrderStatusCancelled(orderStatus), [orderStatus]);
   const isOutForDelivery = useMemo(() => isOrderStatusOutForDelivery(orderStatus), [orderStatus]);
-  const isDelivered = currentStep === 4;
+  const isDelivered = currentStep === 4 || orderStatus.toLowerCase().trim() === "delivered" || orderStatus.toLowerCase().trim() === "completed";
   const effectiveOtp = socketOtp || order?.deliveryVerificationCode || null;
 
   return {

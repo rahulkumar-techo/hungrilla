@@ -47,6 +47,7 @@
 - [x] `POST /api/orders` &mdash; Create and place customer order without `customerLocation`/`customerCurrentLocation` (`orderApi.createOrder`)
 - [x] `GET /api/orders/user/:userId` &mdash; Fetch user order list and history (`orderApi.getUserOrders`)
 - [x] `GET /api/orders/:id` &mdash; Fetch single order status and live details (`orderApi.getOrder`)
+- [x] `GET /api/orders/:id/tracking-route` &mdash; Fetch live delivery route, rider GPS, and waypoints (`orderApi.getTrackingRoute`)
 - [x] `POST /api/orders/:id/cancel` &mdash; Cancel order with reason (`orderApi.cancelOrder`)
 - [x] `POST /api/orders/:id/reorder` &mdash; 1-click reorder items from past orders (`orderApi.reorder`)
 - [x] `GET /api/orders/:id/invoice` &mdash; Fetch and generate customer tax invoice (`orderApi.getOrderInvoice`)

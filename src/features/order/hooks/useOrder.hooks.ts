@@ -39,13 +39,20 @@ export const orderKeys = {
 // Queries
 // =========================
 // get All customer order details
-export const useUserOrders = (userId: string, options?: { enabled?: boolean }) => {
+export const useUserOrders = (
+  userId: string,
+  options?: {
+    enabled?: boolean;
+    refetchInterval?: number | false | ((query: any) => number | false);
+  }
+) => {
   // Backend returns { orders: [...] } wrapped in ApiResponse
   return useQuery<ApiResponse<UserOrderQueryOrder[]>, Error>({
     queryKey: orderKeys.user(userId),
     queryFn: () => orderApi.getUserOrders<UserOrderQueryOrder[]>(userId),
     enabled: options?.enabled !== false && !!userId,
-    staleTime: 1000 * 30,
+    staleTime: 1000 * 15,
+    refetchInterval: options?.refetchInterval,
     refetchOnMount: true,
     refetchOnReconnect: true,
   });
@@ -60,23 +67,54 @@ export const usePartnerOrders = (partnerId: string) => {
   });
 };
 
-export const useOrderHistory = (userId: string) => {
+export const useOrderHistory = (
+  userId: string,
+  options?: {
+    enabled?: boolean;
+    refetchInterval?: number | false | ((query: any) => number | false);
+  }
+) => {
   // Backend returns { orders: [...] } wrapped in ApiResponse
   return useQuery<ApiResponse<UserOrderQueryOrder[]>, Error>({
     queryKey: orderKeys.user(userId),
     queryFn: () => orderApi.getUserOrders<UserOrderQueryOrder[]>(userId),
-    enabled: !!userId,
-    staleTime: 1000 * 30,
+    enabled: options?.enabled !== false && !!userId,
+    staleTime: 1000 * 15,
+    refetchInterval: options?.refetchInterval,
     refetchOnMount: true,
     refetchOnReconnect: true,
   });
 };
 
-export const useOrderDetail = (orderId: string) => {
+export const useOrderDetail = (
+  orderId: string,
+  options?: {
+    enabled?: boolean;
+    refetchInterval?: number | false | ((query: any) => number | false);
+  }
+) => {
   return useQuery<ApiResponse<OrderResponse>, Error>({
     queryKey: orderKeys.detail(orderId),
     queryFn: () => orderApi.getOrder<OrderResponse>(orderId),
-    enabled: !!orderId,
+    enabled: options?.enabled !== false && !!orderId,
+    refetchInterval: options?.refetchInterval,
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+  });
+};
+
+export const useTrackingRoute = (
+  orderId: string,
+  options?: {
+    enabled?: boolean;
+    refetchInterval?: number | false | ((query: any) => number | false);
+  }
+) => {
+  return useQuery<ApiResponse<any>, Error>({
+    queryKey: [...orderKeys.detail(orderId), "tracking-route"],
+    queryFn: () => orderApi.getTrackingRoute(orderId),
+    enabled: options?.enabled !== false && !!orderId,
+    refetchInterval: options?.refetchInterval,
   });
 };
 

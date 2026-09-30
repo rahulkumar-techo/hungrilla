@@ -1,113 +1,100 @@
-import { useEffect, useState } from "react";
-
 export interface WeatherStatus {
-  temperature: number;
-  isRaining: boolean;
+  temperature?: number;
+  isRaining?: boolean;
   message: string;
   bannerColor: string;
 }
 
-interface OpenMeteoResponse {
-  current: {
-    temperature_2m: number;
-    rain: number;
-    weather_code: number;
+export interface TimeOfDayInfo {
+  greeting: string;
+  subLabel: string;
+  message: string;
+  tagline: string;
+  recommendation: string;
+  iconName: "sunny-outline" | "restaurant-outline" | "cafe-outline" | "moon-outline";
+  color: string;
+  bg: string;
+  bannerColor: string;
+}
+
+/**
+ * Calculates current time of day greeting and food recommendation purely on device clock.
+ * No external weather APIs or network requests needed.
+ */
+export function getTimeOfDayInfo(): TimeOfDayInfo {
+  const hour = new Date().getHours();
+
+  // Morning: 5:00 AM - 11:59 AM
+  if (hour >= 5 && hour < 12) {
+    return {
+      greeting: "Good Morning",
+      subLabel: "BREAKFAST SPECIALS",
+      message: "Good Morning! Perfect time for fresh breakfast & hot chai 🥐☕",
+      tagline: "Start your day with healthy breakfast, parathas & hot coffee ☕",
+      recommendation: "Breakfast specials are live! Enjoy hot idli, dosas, parathas & coffee 🥐",
+      iconName: "sunny-outline",
+      color: "#D97706",
+      bg: "#FEF3C7",
+      bannerColor: "#FFFBEB",
+    };
+  }
+
+  // Afternoon: 12:00 PM - 4:59 PM
+  if (hour >= 12 && hour < 17) {
+    return {
+      greeting: "Good Afternoon",
+      subLabel: "LUNCH SPECIALS",
+      message: "Good Afternoon! Enjoy a satisfying lunch & cooling drinks 🍛🥗",
+      tagline: "Time for a power lunch! Delicious thalis, biryani & bowls 🍲",
+      recommendation: "Lunch is served! Order hot biryanis, curries, meals & cool drinks 🍛",
+      iconName: "restaurant-outline",
+      color: "#EA580C",
+      bg: "#FFEDD5",
+      bannerColor: "#FFF7ED",
+    };
+  }
+
+  // Evening: 5:00 PM - 8:59 PM
+  if (hour >= 17 && hour < 21) {
+    return {
+      greeting: "Good Evening",
+      subLabel: "SNACKS & CHAI",
+      message: "Good Evening! Time for crispy evening snacks & hot chai ☕🥪",
+      tagline: "Evening cravings? Enjoy samosas, momos, rolls & fresh tea 🥪",
+      recommendation: "Snack time! Treat yourself to crispy rolls, chaat, momos & tea ☕",
+      iconName: "cafe-outline",
+      color: "#0D9488",
+      bg: "#CCFBF1",
+      bannerColor: "#F0FDFA",
+    };
+  }
+
+  // Night: 9:00 PM - 4:59 AM
+  return {
+    greeting: "Good Night",
+    subLabel: "DINNER & CRAVINGS",
+    message: "Late night cravings? Order hot dinner, pizza & desserts 🍕🍰",
+    tagline: "Satisfy your late night cravings with comfort food & sweet treats 🍨",
+    recommendation: "Late night kitchen open! Order piping hot pizzas, rolls & desserts 🍕",
+    iconName: "moon-outline",
+    color: "#7C3AED",
+    bg: "#F3E8FF",
+    bannerColor: "#FAF5FF",
   };
 }
 
-export function useHungrillaWeather(lat?: number, lon?: number) {
-  const [weather, setWeather] = useState<WeatherStatus | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      return;
-    }
-
-    const fetchWeather = async () => {
-      setLoading(true);
-
-      try {
-        const response = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,rain,weather_code`
-        );
-
-        if (!response.ok) {
-          throw new Error(`Weather API Error: ${response.status}`);
-        }
-
-        const data: OpenMeteoResponse = await response.json();
-
-        const temperature = data.current.temperature_2m;
-        const rain = data.current.rain;
-        const weatherCode = data.current.weather_code;
-
-        let weatherData: WeatherStatus = {
-          temperature,
-          isRaining: false,
-          message: "Hungry? Order your favorite meal now! 🍔",
-          bannerColor: "#FFFFFF",
-        };
-
-        if (weatherCode >= 95) {
-          weatherData = {
-            temperature,
-            isRaining: true,
-            message:
-              "⛈️ Thunderstorm outside! Stay safe—we'll deliver to your doorstep.",
-            bannerColor: "#FECACA",
-          };
-        } else if (
-          rain > 0 ||
-          (weatherCode >= 51 && weatherCode <= 67) ||
-          (weatherCode >= 80 && weatherCode <= 82)
-        ) {
-          weatherData = {
-            temperature,
-            isRaining: true,
-            message:
-              "🌧️ It's raining! Perfect weather for hot chai & crispy snacks.",
-            bannerColor: "#DBEAFE",
-          };
-        } else if (temperature >= 35) {
-          weatherData = {
-            temperature,
-            isRaining: false,
-            message:
-              "☀️ Beat the heat with refreshing drinks & desserts.",
-            bannerColor: "#FEF3C7",
-          };
-        } else if (temperature <= 18) {
-          weatherData = {
-            temperature,
-            isRaining: false,
-            message:
-              "🥣 Cold outside? Warm up with soup or biryani.",
-            bannerColor: "#F3F4F6",
-          };
-        } else if (temperature >= 22 && temperature <= 30) {
-          weatherData = {
-            temperature,
-            isRaining: false,
-            message:
-              "🌤️ Perfect weather to enjoy your favorite meal!",
-            bannerColor: "#ECFCCB",
-          };
-        }
-
-        setWeather(weatherData);
-      } catch (error) {
-        console.error("Weather fetch failed:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchWeather();
-  }, [lat, lon]);
+/**
+ * Clean, synchronous time-of-day food highlight hook.
+ * Replaces external Open-Meteo weather API with zero network overhead.
+ */
+export function useHungrillaWeather(_lat?: number, _lon?: number) {
+  const timeInfo = getTimeOfDayInfo();
 
   return {
-    weather,
-    loading,
+    weather: {
+      message: timeInfo.message,
+      bannerColor: timeInfo.bannerColor,
+    },
+    loading: false,
   };
 }

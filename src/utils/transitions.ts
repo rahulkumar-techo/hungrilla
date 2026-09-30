@@ -19,11 +19,11 @@ type StackScreenOptions = NonNullable<
  */
 export const screenTransition: StackScreenOptions = {
   headerShown: false,
-  animation: "slide_from_right",
+  animation: "none",
   animationDuration: 180,
   gestureEnabled: true,
   gestureDirection: "horizontal",
-    // freezeOnBlur: true,
+  freezeOnBlur: true,
   contentStyle: {
     backgroundColor: theme.colors.background.primary,
   },

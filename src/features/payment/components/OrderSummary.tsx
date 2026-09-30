@@ -6,6 +6,7 @@ import Card from "@/components/cards/Card";
 import { theme } from "@/themes";
 import type { CartItem } from "@/store/cart.store";
 import type { BillCalculationResult } from "@/apis/checkout.api";
+import { useUserStore } from "@/store/user.store";
 
 interface OrderSummaryProps {
   items: CartItem[];
@@ -29,14 +30,15 @@ export default function OrderSummary({
   // Use backend calculated values if provided, else fallback gracefully
   const itemTotal = bill?.itemTotal ?? items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const finalDeliveryFee = bill?.deliveryCharge ?? deliveryFee;
-  const finalDiscount = bill?.couponDiscount ?? discount;
+  const finalDiscount = Math.max(bill?.couponDiscount || 0, discount || 0);
   const packagingFee = bill?.packagingCharge ?? 0;
   const platformFee = bill?.platformFee ?? 0;
   const surgeFee = bill?.surgeFee ?? 0;
   const taxBreakdown = bill?.taxBreakdown;
   const totalTax = taxBreakdown?.totalTax ?? 0;
   const finalGrandTotal = bill?.grandTotal ?? total ?? Math.max(0, itemTotal + finalDeliveryFee + totalTax + packagingFee + platformFee + surgeFee - finalDiscount);
-  const totalSavings = bill?.totalSavings ?? finalDiscount;
+  const totalSavings = Math.max(bill?.totalSavings || 0, finalDiscount, discount);
+  const user = useUserStore((s) => s.user);
 
   return (
     <Card style={styles.card}>
@@ -99,7 +101,9 @@ export default function OrderSummary({
       {finalDiscount > 0 && (
         <View style={styles.row}>
           <View style={styles.labelWithTag}>
-            <Text style={styles.label}>Coupon Discount</Text>
+            <Text style={styles.label}>
+              Coupon Discount{couponCode ? ` (${couponCode})` : ""}
+            </Text>
             {Boolean(couponCode) && (
               <View style={styles.couponTag}>
                 <Text style={styles.couponTagText}>{couponCode}</Text>
@@ -165,7 +169,8 @@ export default function OrderSummary({
         <View style={styles.savingsBanner}>
           <Ionicons name="sparkles" size={16} color="#16A34A" />
           <Text style={styles.savingsText}>
-            Hurray! You saved ₹{totalSavings.toFixed(2)} on this order.
+            {user?.name}! You saved ₹{totalSavings.toFixed(2)} on this order
+            {couponCode ? ` with ${couponCode}` : ""}.
           </Text>
         </View>
       )}

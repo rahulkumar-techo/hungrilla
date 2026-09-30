@@ -5,22 +5,19 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { theme } from "@/themes";
 
-import { Menu } from "@/features/menus";
+import { Menu, MenuItemCustomizationModal } from "@/features/menus";
 import RestaurantMenuBottomSheet, { RestaurantMenuBottomSheetRef } from "./RestaurantMenuBottomSheet";
 import RestaurantMenuCard from "./RestaurantMenuCard";
-import RestaurantMenuSeparator from "./RestaurantMenuSeparator";
 
 type Props = {
     menus: Menu[];
+    onCustomize?: (menu: Menu) => void;
 };
 
-export default function RestaurantMenusSection({ menus }: Props) {
-    // Was useRef<BottomSheetModal> — now typed against our own imperative
-    // handle since this no longer depends on @gorhom/bottom-sheet at all.
-    // Note: BottomSheetModalProvider is no longer required anywhere in the
-    // tree for this component (that was only needed for the gorhom library).
+export default function RestaurantMenusSection({ menus, onCustomize }: Props) {
     const sheetRef = useRef<RestaurantMenuBottomSheetRef>(null);
     const [selectedMenu, setSelectedMenu] = useState<Menu | null>(null);
+    const [customizingMenu, setCustomizingMenu] = useState<Menu | null>(null);
 
     const availableMenus = useMemo(() => menus.filter((item) => item.isAvailable), [menus]);
 
@@ -29,13 +26,32 @@ export default function RestaurantMenusSection({ menus }: Props) {
         sheetRef.current?.present();
     }, []);
 
-    const handleAddToCart = useCallback((menu: Menu) => {
+    const handleAddToCart = useCallback((_menu: Menu) => {
         sheetRef.current?.dismiss();
     }, []);
 
+    const handleCustomizeItem = useCallback(
+        (menu: Menu) => {
+            if (onCustomize) {
+                onCustomize(menu);
+            } else {
+                setCustomizingMenu(menu);
+            }
+        },
+        [onCustomize]
+    );
+
     const renderItem = useCallback(
-        ({ item }: { item: Menu }) => <RestaurantMenuCard item={item} onPress={handleCardPress} />,
-        [handleCardPress]
+        ({ item }: { item: Menu }) => (
+            <View style={styles.cardItemWrapper}>
+                <RestaurantMenuCard
+                    item={item}
+                    onPress={handleCardPress}
+                    onCustomize={handleCustomizeItem}
+                />
+            </View>
+        ),
+        [handleCardPress, handleCustomizeItem]
     );
 
     if (availableMenus.length === 0) {
@@ -61,13 +77,21 @@ export default function RestaurantMenusSection({ menus }: Props) {
                 renderItem={renderItem}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={RestaurantMenuSeparator}
             />
 
             <RestaurantMenuBottomSheet ref={sheetRef} menu={selectedMenu} onAddToCart={handleAddToCart} />
+
+            {customizingMenu && (
+                <MenuItemCustomizationModal
+                    visible={Boolean(customizingMenu)}
+                    onClose={() => setCustomizingMenu(null)}
+                    menu={customizingMenu}
+                />
+            )}
         </>
     );
 }
+
 
 const styles = StyleSheet.create({
     header: {
@@ -111,4 +135,7 @@ const styles = StyleSheet.create({
         color: theme.colors.text.secondary,
         paddingHorizontal: theme.spacing[6],
     },
-});
+    cardItemWrapper: {
+        marginBottom: theme.spacing[3],
+    },
+});

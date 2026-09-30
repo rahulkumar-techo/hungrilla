@@ -503,13 +503,13 @@ export default memo(HomeScreenBannerAnimations);
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-    paddingBottom: 6,
+    paddingBottom: 0,
   },
   promoContainer: {
     width: '100%',
     height: BANNER_HEIGHT,
-    marginTop: 4,
-    marginBottom: 4,
+    marginTop: 2,
+    marginBottom: 0,
     backgroundColor: 'transparent',
   },
   promoContent: {

@@ -20,7 +20,7 @@ import { usePaymentMethodsQuery } from "./usePaymentMethodsQuery";
 export function usePayment() {
   const router = useRouter();
 
-  // Stores & Context
+  // Stores & Context 
   const items = useCart((s) => s.items);
   const profile = useUserStore((s) => s.user);
   const totalItems = useCart((s) => getTotalItems(s));
@@ -63,14 +63,29 @@ export function usePayment() {
 
   // Effective Bill (uses backend API result, with robust fallback)
   const effectiveBill = useMemo(() => {
-    if (calculatedBill) return calculatedBill;
+    if (calculatedBill) {
+      const activeDiscount = Math.max(
+        calculatedBill.couponDiscount || 0,
+        couponValidationDiscount || 0
+      );
+      if (activeDiscount > (calculatedBill.couponDiscount || 0)) {
+        const diff = activeDiscount - (calculatedBill.couponDiscount || 0);
+        return {
+          ...calculatedBill,
+          couponDiscount: activeDiscount,
+          totalSavings: (calculatedBill.totalSavings || 0) + diff,
+          grandTotal: Math.max(0, calculatedBill.grandTotal - diff),
+        };
+      }
+      return calculatedBill;
+    }
     return buildFallbackBill(items, couponValidationDiscount, 0);
   }, [calculatedBill, items, couponValidationDiscount]);
 
   const subtotal = effectiveBill.itemTotal;
   const deliveryFee = effectiveBill.deliveryCharge;
   const total = effectiveBill.grandTotal;
-  const discount = effectiveBill.couponDiscount || couponValidationDiscount;
+  const discount = Math.max(effectiveBill.couponDiscount || 0, couponValidationDiscount || 0);
 
   // Auto-resolve enabled payment method
   const method: PaymentMethod = useMemo(() => {
@@ -107,11 +122,21 @@ export function usePayment() {
   // Coupon Handlers
   const applyCoupon = useCallback(
     async (code: string): Promise<number> => {
+      if (!items || items.length === 0 || subtotal <= 0) {
+        throw new Error("Please add items to your cart before applying a coupon.");
+      }
       const cartTotal = subtotal + deliveryFee;
-      const appliedDiscount = await validateCoupon(code, cartTotal);
+      const restaurantId = items[0]?.restaurantId || undefined;
+      const appliedDiscount = await validateCoupon({
+        code,
+        subtotal,
+        cartTotal,
+        deliveryCharge: deliveryFee,
+        restaurantId,
+      });
       return appliedDiscount;
     },
-    [subtotal, deliveryFee, validateCoupon]
+    [items, subtotal, deliveryFee, validateCoupon]
   );
 
   // Order Submission

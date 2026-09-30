@@ -3,11 +3,14 @@ import { io, Socket } from "socket.io-client";
 // Resolve WebSocket server URL (strip any trailing /api or trailing slash as per docs)
 const RAW_URL =
   process.env.EXPO_PUBLIC_SOCKET_URL ||
-  process.env.EXPO_SOCKET_URL ||
   process.env.EXPO_PUBLIC_API_URL ||
   "https://bnservice.online";
 
-const SOCKET_URL = RAW_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
+const SOCKET_URL = RAW_URL
+  .replace(/^ws:\/\//i, "http://")
+  .replace(/^wss:\/\//i, "https://")
+  .replace(/\/api\/?$/, "")
+  .replace(/\/$/, "");
 
 let socket: Socket | null = null;
 let connectionPromise: Promise<Socket> | null = null;
@@ -30,16 +33,25 @@ export const connectSocket = async (token: string): Promise<Socket> => {
 
   connectionPromise = (async () => {
     try {
+      const rawToken = formattedToken.replace(/^Bearer\s+/i, "");
+
       if (!socket) {
         socket = io(SOCKET_URL, {
           path: "/socket.io",
           auth: {
             token: formattedToken,
+            accessToken: rawToken,
           },
-          transports: ["websocket", "polling"],
+          query: {
+            token: formattedToken,
+          },
+          extraHeaders: {
+            Authorization: formattedToken,
+          },
+          transports: ["polling", "websocket"],
           reconnection: true,
-          reconnectionAttempts: 10,
-          reconnectionDelay: 1500,
+          reconnectionAttempts: 5,
+          reconnectionDelay: 2000,
           autoConnect: false,
         });
 
@@ -51,11 +63,33 @@ export const connectSocket = async (token: string): Promise<Socket> => {
           console.log("[Socket] Disconnected:", reason);
         });
 
-        socket.on("connect_error", (error) => {
-          console.warn("[Socket] Connection error:", error.message);
+        socket.on("connect_error", (error: any) => {
+          const detail =
+            error?.data?.message ||
+            error?.description ||
+            error?.context?.statusText ||
+            error?.message ||
+            "Unknown socket connection error";
+
+          console.warn(`[Socket] Connection error: ${detail}`);
+
+          // If server rejects authentication or token is invalid, stop auto-reconnection loop
+          if (
+            detail.includes("server error") ||
+            detail.includes("Authentication") ||
+            detail.includes("token") ||
+            detail.includes("jwt") ||
+            detail.includes("Unauthorized")
+          ) {
+            socket?.disconnect();
+          }
         });
       } else {
-        socket.auth = { token: formattedToken };
+        socket.auth = { token: formattedToken, accessToken: rawToken };
+        if ((socket as any).io?.opts) {
+          (socket as any).io.opts.query = { token: formattedToken };
+          (socket as any).io.opts.extraHeaders = { Authorization: formattedToken };
+        }
       }
 
       if (!socket.connected) {

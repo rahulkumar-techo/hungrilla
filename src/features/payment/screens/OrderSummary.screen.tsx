@@ -24,6 +24,7 @@ export default function OrderSummaryScreen() {
     const {
         items,
         address,
+        subtotal,
         deliveryFee,
         total,
         totalItems,
@@ -148,6 +149,8 @@ export default function OrderSummaryScreen() {
                     <AddCouponCard
                         appliedCode={couponCode}
                         appliedDiscount={discount}
+                        subtotal={subtotal}
+                        restaurantId={items[0]?.restaurantId}
                         onApply={applyCoupon}
                         onRemove={removeCoupon}
                         isLoading={isValidatingCoupon}

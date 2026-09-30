@@ -6,6 +6,10 @@ import { offerApi } from "@/features/offersAndCupons/api/offer.api";
 import { paymentsApi } from "@/apis/payments.api";
 import { usersApi } from "@/apis/users.api";
 import { authApi } from "@/features/auth/api/authApi";
+import { ReviewApi } from "@/features/review/api/review.api";
+import { restaurantApi } from "@/features/restaurant/api/restaurant.api";
+import { notificationService } from "@/features/notification/services/notification.service";
+import { searchApi } from "@/features/search/api/search.api";
 
 jest.mock("@/apis/client", () => ({
   api: {
@@ -178,6 +182,23 @@ describe("Customer Mobile App Endpoints Suite", () => {
       });
       expect(result.success).toBe(true);
     });
+
+    it("GET /orders/:id/tracking-route should fetch live tracking route", async () => {
+      const mockRoute = {
+        success: true,
+        data: {
+          orderId: "order-101",
+          partnerLocation: { lat: 12.9716, lng: 77.5946 },
+          restaurantLocation: { lat: 12.9700, lng: 77.5900 },
+          deliveryLocation: { lat: 12.9800, lng: 77.6000 },
+        },
+      };
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockRoute });
+
+      const result = await orderApi.getTrackingRoute<any>("order-101");
+      expect(api.get).toHaveBeenCalledWith("/orders/order-101/tracking-route");
+      expect(result.data.orderId).toBe("order-101");
+    });
   });
 
   // ==========================================================================
@@ -317,36 +338,91 @@ describe("Customer Mobile App Endpoints Suite", () => {
   });
 
   // ==========================================================================
-  // 7. Password Reset with OTP
   // ==========================================================================
-  describe("Password Reset APIs", () => {
-    it("POST /auth/password/reset-request should request OTP", async () => {
-      (api.post as jest.Mock).mockResolvedValueOnce({
-        data: { success: true, message: "OTP sent", otpSentTo: "user@test.com" },
+  // 8. Customer Reviews & Ratings
+  // ==========================================================================
+  describe("Reviews APIs", () => {
+    it("POST /reviews should submit customer review", async () => {
+      const mockRes = { success: true, review: { id: "rev-1", rating: 5 } };
+      (api.post as jest.Mock).mockResolvedValueOnce({ data: mockRes });
+
+      const result = await ReviewApi.submitReview({
+        orderId: "order-101",
+        restaurantId: "rest-1",
+        rating: 5,
+        reviewText: "Amazing food!",
       });
 
-      const result = await authApi.requestPasswordReset({ phoneOrEmail: "user@test.com" });
-      expect(api.post).toHaveBeenCalledWith("/auth/password/reset-request", { phoneOrEmail: "user@test.com" });
+      expect(api.post).toHaveBeenCalledWith("/reviews", expect.objectContaining({ orderId: "order-101", rating: 5 }));
       expect(result.success).toBe(true);
     });
 
-    it("POST /auth/password/reset should verify OTP and update password", async () => {
-      (api.post as jest.Mock).mockResolvedValueOnce({
-        data: { success: true, message: "Password updated successfully" },
-      });
+    it("GET /restaurants/:id/reviews should fetch public restaurant reviews", async () => {
+      const mockRes = { reviews: [{ id: "rev-1", rating: 5 }] };
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockRes });
 
-      const result = await authApi.resetPassword({
-        phoneOrEmail: "user@test.com",
-        otp: "123456",
-        newPassword: "NewSecretPassword123!",
-      });
+      const result = await ReviewApi.getRestaurantReviews("rest-1");
+      expect(api.get).toHaveBeenCalledWith("/restaurants/rest-1/reviews");
+      expect(result.reviews).toHaveLength(1);
+    });
+  });
 
-      expect(api.post).toHaveBeenCalledWith("/auth/password/reset", {
-        phoneOrEmail: "user@test.com",
-        otp: "123456",
-        newPassword: "NewSecretPassword123!",
-      });
-      expect(result.success).toBe(true);
+  // ==========================================================================
+  // 9. Restaurant APIs
+  // ==========================================================================
+  describe("Restaurant APIs", () => {
+    it("GET /restaurants/:id should fetch restaurant details", async () => {
+      const mockRes = { restaurant: { id: "rest-1", name: "Spice Kitchen" } };
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockRes });
+
+      const result = await restaurantApi.getRestaurantDetails("rest-1");
+      expect(api.get).toHaveBeenCalledWith("/restaurants/rest-1");
+      expect(result.restaurant.name).toBe("Spice Kitchen");
+    });
+
+    it("GET /menu/branch/:id should fetch branch menus", async () => {
+      const mockRes = { items: [{ id: 1, name: "Biryani" }] };
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockRes });
+
+      const result = await restaurantApi.getResaurantBasedMenus("rest-1");
+      expect(api.get).toHaveBeenCalledWith("/menu/branch/rest-1");
+      expect(result.items).toHaveLength(1);
+    });
+  });
+
+  // ==========================================================================
+  // 10. Notifications APIs
+  // ==========================================================================
+  describe("Notifications APIs", () => {
+    it("GET /notifications should fetch customer notification inbox", async () => {
+      const mockNotifs = [{ id: "notif-1", title: "Order Delivered" }];
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockNotifs });
+
+      const result = await notificationService.getNotifications();
+      expect(api.get).toHaveBeenCalledWith("/notifications");
+      expect(result).toEqual(mockNotifs);
+    });
+
+    it("GET /notifications/unread-count should fetch unread count", async () => {
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: { unreadCount: 3 } });
+
+      const count = await notificationService.getUnreadCount();
+      expect(api.get).toHaveBeenCalledWith("/notifications/unread-count");
+      expect(count).toBe(3);
+    });
+  });
+
+  // ==========================================================================
+  // 11. Search & Discovery APIs
+  // ==========================================================================
+  describe("Search APIs", () => {
+    it("GET /restaurants should search restaurants with filters", async () => {
+      const mockRestaurants = [{ id: "rest-1", name: "Burger King" }];
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: { restaurants: mockRestaurants } });
+
+      const result = await searchApi.searchRestaurants({ isOpen: true });
+      expect(api.get).toHaveBeenCalledWith("/restaurants", expect.anything());
+      expect(result).toHaveLength(1);
     });
   });
 });

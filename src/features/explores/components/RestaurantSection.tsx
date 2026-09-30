@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { FlashList, ListRenderItem } from "@shopify/flash-list";
 import { memo, useCallback } from "react";
 import { StyleSheet, Text, TextStyle, View } from "react-native";
@@ -9,6 +10,7 @@ import { ExploreRestaurantCard } from "./ExploreRestaurantCard";
 interface Props {
   title: string;
   data: Restaurant[];
+  onPressItem?: (item: Restaurant) => void;
 }
 
 const Separator = memo(() => (
@@ -17,15 +19,33 @@ const Separator = memo(() => (
 
 Separator.displayName = "RestaurantSectionSeparator";
 
-function RestaurantSection({ title, data }: Props) {
+function RestaurantSection({ title, data, onPressItem }: Props) {
+  const router = useRouter();
+
+  const handlePress = useCallback(
+    (item: Restaurant) => {
+      if (onPressItem) {
+        onPressItem(item);
+      } else {
+        router.push({
+          pathname: `/menu/[id]`,
+          params: { id: item.id, rest_id_fromExplore: item.id },
+        });
+      }
+    },
+    [onPressItem, router]
+  );
+
   const renderItem = useCallback<ListRenderItem<Restaurant>>(
     ({ item }) => (
       <ExploreRestaurantCard
         restaurant={item}
+        onPress={() => handlePress(item)}
       />
     ),
-    []
+    [handlePress]
   );
+
 
   return (
     <View style={styles.container}>

@@ -84,4 +84,19 @@ describe("menuApi", () => {
     await expect(menuApi.deleteMenu(7)).resolves.toBeUndefined();
     expect(mockApi.delete).toHaveBeenCalledWith("/menu/7");
   });
+
+  it("returns variants data from getMenuVariants", async () => {
+    const mockVariants = {
+      menuItemId: 13,
+      name: "Pizza Combo",
+      basePrice: 350,
+      variants: [],
+      addons: [],
+    };
+    mockApi.get.mockResolvedValueOnce({ data: { success: true, data: mockVariants } });
+
+    await expect(menuApi.getMenuVariants(13)).resolves.toEqual(mockVariants);
+    expect(mockApi.get).toHaveBeenCalledWith("/menu/13/variants");
+  });
 });
+

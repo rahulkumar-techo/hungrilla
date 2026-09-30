@@ -1,25 +1,25 @@
 {
   "build": {
-    "prototype": {
+    "development": {
+      "distribution": "internal",
+      "developmentClient": true
+    },
+
+    "production-test": {
       "distribution": "internal",
       "developmentClient": false,
       "android": {
-        "buildType": "apk",
-        "gradleCommand": ":app:assembleRelease"
+        "buildType": "apk"
       }
     },
+
     "production": {
       "distribution": "store",
       "developmentClient": false,
       "autoIncrement": true
-    },
-    "production-apk": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
     }
   },
+
   "cli": {
     "appVersionSource": "remote"
   }

@@ -1,300 +1,193 @@
-import React, { memo, useState } from "react";
-import { GestureResponderEvent, Pressable, Share, StyleSheet, Text, Vibration, View } from "react-native";
+import React, { memo } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
-import Ionicons from "@react-native-vector-icons/ionicons";
 
 import { theme } from "@/themes";
-import { getItemCount, useCart } from "@/store/cart.store";
 import { Menu } from "@/features/menus";
 import AddMenuBtn from "@/components/buttons/AddMenuBtn";
 
 type Props = {
-    item: Menu;
-    onPress: (item: Menu) => void;
+  item: Menu;
+  onPress?: (item: Menu) => void;
+  onCustomize?: (item: Menu) => void;
 };
 
-// Fields your `Menu` type may not have yet — read defensively so this
-// compiles today and picks up real data the moment the API adds them.
-const getReorderPercent = (item: Menu): number | null =>
-    (item as any).reorderPercentage ?? ((item as any).isHighlyReordered ? 80 : null);
+function RestaurantMenuCard({ item, onPress, onCustomize }: Props) {
+  const available = item.isAvailable && item.stock > 0;
+  const isVeg = item.vegOrNonVeg === "Veg";
 
-const isSpicy = (item: Menu): boolean => (item as any).isSpicy ?? false;
-const isCustomisable = (item: Menu): boolean => (item as any).isCustomisable ?? false;
+  const handleCardPress = () => {
+    if (onPress) {
+      onPress(item);
+    }
+  };
 
-function RestaurantMenuCard({ item, onPress }: Props) {
-    const [saved, setSaved] = useState(false);
-    const available = item.isAvailable && item.stock > 0;
-    const reorderPercent = getReorderPercent(item);
-    const spicy = isSpicy(item);
-    const customisable = isCustomisable(item);
-    const quantity = useCart((s) => getItemCount(s, String(item.id)));
+  const handleCustomize = () => {
+    if (onCustomize) {
+      onCustomize(item);
+    } else if (onPress) {
+      onPress(item);
+    }
+  };
 
-    const [expanded, setExpanded] = useState(false);
+  return (
+    <Pressable
+      onPress={handleCardPress}
+      style={({ pressed }) => [styles.featuredItemCard, pressed && styles.pressed]}
+    >
+      {/* Left Details Column */}
+      <View style={styles.featuredItemLeft}>
+        {/* Veg / Non-Veg Indicator Icon & Category / Bestseller Tag */}
+        <View style={styles.tagRow}>
+          <View
+            style={[
+              styles.vegIconBox,
+              {
+                borderColor: isVeg
+                  ? theme.colors.success[500]
+                  : theme.colors.danger[500],
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.vegIconDot,
+                {
+                  backgroundColor: isVeg
+                    ? theme.colors.success[500]
+                    : theme.colors.danger[500],
+                },
+              ]}
+            />
+          </View>
 
-    const shareMenu = async (e: GestureResponderEvent) => {
-        e.stopPropagation();
-        Vibration.vibrate(80);
+          <View style={styles.bestsellerTag}>
+            <Text style={styles.bestsellerText}>
+              {item.category || "Popular"}
+            </Text>
+          </View>
+        </View>
 
-        // This formats a standard web link, but passes your custom app scheme as a direct action parameter
-        const itemUrl = `https://bnservice.online/dish/${item.id}`;
+        {/* Title & Description */}
+        <Text style={styles.itemTitle} numberOfLines={2}>
+          {item.name}
+        </Text>
+        {!!item.description && (
+          <Text style={styles.itemDescription} numberOfLines={2}>
+            {item.description}
+          </Text>
+        )}
 
-        try {
-            await Share.share({
-                message: `Check out this delicious ${item.name} on Hungrilla!\n${itemUrl}`,
-                title: `Share ${item.name}`,
-            });
-        } catch (error) {
-            console.error("Failed to execute native share workflow:", error);
-        }
-    };
+        {/* Price & Add Button Row */}
+        <View style={styles.itemBottomRow}>
+          <Text style={styles.itemPrice}>₹{item.price}</Text>
+          <AddMenuBtn
+            item={item}
+            available={available}
+            layout="inline"
+            isCustomisable={true}
+            onPressCustomize={handleCustomize}
+          />
+        </View>
+      </View>
 
-
-
-    return (
-        <Pressable
-            onPress={() => onPress(item)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        >
-            {/* ---- Left: text column ---- */}
-            <View style={styles.left}>
-                <View style={styles.iconRow}>
-                    <View
-                        style={[
-                            styles.vegBox,
-                            { borderColor: item.vegOrNonVeg === "Veg" ? theme.colors.success[500] : theme.colors.danger[500] },
-                        ]}
-                    >
-                        <Ionicons
-                            name="triangle"
-                            size={8}
-                            color={item.vegOrNonVeg === "Veg" ? theme.colors.success[500] : theme.colors.danger[500]}
-                        />
-                    </View>
-                    {spicy && <Text style={styles.spicyEmoji}>🌶️</Text>}
-                </View>
-
-                <Text style={styles.name} numberOfLines={2}>
-                    {item.name}
-                </Text>
-
-                {reorderPercent !== null && (
-                    <View style={styles.reorderRow}>
-                        <View style={styles.reorderTrack}>
-                            <View style={[styles.reorderFill, { width: `${reorderPercent}%` }]} />
-                        </View>
-                        <Text style={styles.reorderText}>Highly reordered</Text>
-                    </View>
-                )}
-
-                <Text style={styles.price}>₹{item.price}</Text>
-
-                {quantity > 0 && (
-                    <View style={styles.quantityBadge}>
-                        <Text style={styles.quantityText}>{quantity}</Text>
-                    </View>
-                )}
-
-                {!!item.description && (
-                    <Text style={styles.description} numberOfLines={expanded ? undefined : 2}>
-                        {item.description}
-                        {!expanded && (
-                            <Text style={styles.more} onPress={() => setExpanded(true)}>
-                                {"…more"}
-                            </Text>
-                        )}
-                    </Text>
-                )}
-
-                <View style={styles.actionRow}>
-                    <Pressable
-                        style={styles.iconBtn}
-                        hitSlop={8}
-                        onPress={() => setSaved((s) => !s)}
-                        accessibilityRole="button"
-                        accessibilityLabel={saved ? "Remove bookmark" : "Bookmark item"}
-                    >
-                        <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={18} color={theme.colors.text.secondary} />
-                    </Pressable>
-
-                    <Pressable
-                        style={styles.iconBtn}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel="Share item"
-
-                        onPress={shareMenu}
-                    >
-                        <Ionicons name="arrow-redo-outline" size={18} color={theme.colors.text.secondary} />
-                    </Pressable>
-                </View>
-            </View>
-
-            {/* ---- Right: image + floating ADD button ---- */}
-            <View style={styles.right}>
-                <View style={styles.imageWrap}>
-                    <Image
-                        source={{ uri: item.image }}
-                        contentFit="cover"
-                        cachePolicy="memory-disk"
-                        transition={200}
-                        style={styles.image}
-                    />
-
-                    <AddMenuBtn item={item} available={available} />
-                </View>
-
-                {customisable && available && <Text style={styles.customisable}>customisable</Text>}
-            </View>
-        </Pressable>
-    );
+      {/* Right: Food Image */}
+      <View style={styles.featuredItemRight}>
+        <Image
+          source={{ uri: item.image }}
+          style={styles.featuredImage}
+          contentFit="cover"
+          transition={150}
+          cachePolicy="memory-disk"
+        />
+      </View>
+    </Pressable>
+  );
 }
 
 export default memo(RestaurantMenuCard);
 
-const IMAGE_SIZE = 132;
-
 const styles = StyleSheet.create({
-    row: {
-        flexDirection: "row",
-        paddingVertical: theme.spacing[4],
-        gap: theme.spacing[3],
-    },
-
-    pressed: {
-        opacity: 0.85,
-    },
-
-    left: {
-        flex: 1,
-        paddingRight: theme.spacing[2],
-    },
-
-    iconRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: theme.spacing[2],
-        marginBottom: theme.spacing[2],
-    },
-
-    vegBox: {
-        width: 16,
-        height: 16,
-        borderRadius: 3,
-        borderWidth: 1.5,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-
-    spicyEmoji: {
-        fontSize: 14,
-    },
-
-    name: {
-        fontSize: 20,
-        fontWeight: "700",
-        color: theme.colors.text.primary,
-        marginBottom: theme.spacing[2],
-    },
-
-    reorderRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: theme.spacing[2],
-        marginBottom: theme.spacing[2],
-    },
-
-    reorderTrack: {
-        width: 64,
-        height: 5,
-        borderRadius: theme.radius.full,
-        backgroundColor: theme.colors.border.light,
-        overflow: "hidden",
-    },
-
-    reorderFill: {
-        height: "100%",
-        backgroundColor: theme.colors.success[500],
-        borderRadius: theme.radius.full,
-    },
-
-    reorderText: {
-        fontSize: 13,
-        color: theme.colors.text.secondary,
-        fontWeight: "500",
-    },
-
-    price: {
-        fontSize: 18,
-        fontWeight: "800",
-        color: theme.colors.text.primary,
-        marginBottom: theme.spacing[2],
-    },
-
-    description: {
-        fontSize: 14,
-        lineHeight: 20,
-        color: theme.colors.text.secondary,
-        marginBottom: theme.spacing[3],
-    },
-
-    more: {
-        fontWeight: "700",
-        color: theme.colors.text.primary,
-    },
-
-    actionRow: {
-        flexDirection: "row",
-        gap: theme.spacing[3],
-    },
-
-    iconBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: theme.colors.border.light,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-
-    right: {
-        width: IMAGE_SIZE,
-        alignItems: "center",
-    },
-
-    imageWrap: {
-        width: IMAGE_SIZE,
-        height: IMAGE_SIZE,
-    },
-
-    image: {
-        width: IMAGE_SIZE,
-        height: IMAGE_SIZE,
-        borderRadius: 16,
-    },
-
-    quantityBadge: {
-        position: "absolute",
-        top: -4,
-        right: -4,
-        backgroundColor: theme.colors.primary[500],
-        borderRadius: 10,
-        minWidth: 20,
-        height: 20,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 4,
-    },
-
-    quantityText: {
-        fontSize: 11,
-        fontWeight: "800",
-        color: theme.colors.white,
-    },
-
-    customisable: {
-        marginTop: theme.spacing[5],
-        fontSize: 12,
-        color: theme.colors.text.secondary,
-    },
-});
+  featuredItemCard: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    backgroundColor: theme.colors.surface.primary,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing[3],
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    gap: theme.spacing[3],
+  },
+  pressed: {
+    opacity: 0.9,
+  },
+  featuredItemLeft: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  tagRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 4,
+  },
+  vegIconBox: {
+    width: 14,
+    height: 14,
+    borderWidth: 1.5,
+    borderRadius: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  vegIconDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  bestsellerTag: {
+    backgroundColor: theme.colors.primary[50],
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: theme.radius.xs,
+  },
+  bestsellerText: {
+    fontSize: 10,
+    fontFamily: theme.typography.family.semiBold,
+    color: theme.colors.primary[600],
+  },
+  itemTitle: {
+    fontSize: theme.typography.size.sm,
+    fontFamily: theme.typography.family.bold,
+    color: theme.colors.text.primary,
+    marginTop: 2,
+  },
+  itemDescription: {
+    fontSize: theme.typography.size.xs,
+    fontFamily: theme.typography.family.regular,
+    color: theme.colors.text.secondary,
+    lineHeight: 16,
+    marginTop: 3,
+  },
+  itemBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: theme.spacing[2],
+  },
+  itemPrice: {
+    fontSize: theme.typography.size.sm,
+    fontFamily: theme.typography.family.bold,
+    color: theme.colors.text.primary,
+  },
+  featuredItemRight: {
+    width: 96,
+    height: 96,
+    borderRadius: theme.radius.md,
+    overflow: "hidden",
+  },
+  featuredImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: theme.radius.md,
+  },
+});

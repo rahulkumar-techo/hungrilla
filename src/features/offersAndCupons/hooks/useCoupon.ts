@@ -11,6 +11,6 @@ export const useCoupons = ({ restaurantId, subtotal }: couponPayload) => {
             return data ?? { coupons: [], total: 0 };
         },
         staleTime: 5 * 60 * 1000, // 5 minutes
-        enabled: Boolean(restaurantId),
+        enabled: subtotal !== undefined ? subtotal >= 0 : true,
     });
 };

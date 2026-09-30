@@ -12,6 +12,8 @@ import {
 } from "react-native";
 
 import { theme } from "@/themes";
+import { useCoupons } from "../hooks/useCoupon";
+import type { Coupon } from "../api/coupon-types";
 
 export type AddCouponCardProps = {
   /**
@@ -22,6 +24,14 @@ export type AddCouponCardProps = {
    * Currently applied discount amount in rupees
    */
   appliedDiscount?: number;
+  /**
+   * Current cart items subtotal for available coupons calculation
+   */
+  subtotal?: number;
+  /**
+   * Restaurant ID for restaurant-specific coupons
+   */
+  restaurantId?: string;
   /**
    * Validate / apply a coupon code. Return the discount amount (> 0) on
    * success, or return 0 to indicate an invalid code.
@@ -40,6 +50,8 @@ export type AddCouponCardProps = {
 export default function AddCouponCard({
   appliedCode,
   appliedDiscount = 0,
+  subtotal,
+  restaurantId,
   onApply,
   onRemove,
   isLoading = false,
@@ -47,13 +59,24 @@ export default function AddCouponCard({
   const [expanded, setExpanded] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [applyingCode, setApplyingCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showCustomInput, setShowCustomInput] = useState(false);
   const [localApplied, setLocalApplied] = useState<{
     code: string;
     discount: number;
   } | null>(null);
 
   const [rotation] = useState(new Animated.Value(0));
+
+  // Query live available coupons from backend
+  const { data: couponsData, isLoading: isLoadingCoupons } = useCoupons({
+    restaurantId,
+    subtotal,
+  });
+
+  const availableCoupons: Coupon[] =
+    couponsData?.coupons ?? couponsData?.Coupons ?? [];
 
   const activeApplied =
     appliedCode !== undefined
@@ -77,6 +100,27 @@ export default function AddCouponCard({
     setError(null);
   };
 
+  // Direct Apply 1-tap handler for listed coupons
+  const handleDirectApply = async (couponCodeToApply: string) => {
+    setError(null);
+    setApplyingCode(couponCodeToApply);
+    try {
+      const discountAmount = onApply ? await onApply(couponCodeToApply) : 0;
+      if (!discountAmount || discountAmount <= 0) {
+        setError("This coupon code is invalid or does not meet minimum order requirements.");
+        return;
+      }
+      setLocalApplied({ code: couponCodeToApply, discount: discountAmount });
+      setCode("");
+      toggleExpanded(false);
+    } catch (err: any) {
+      setError(err?.message || "Unable to validate coupon. Please try again.");
+    } finally {
+      setApplyingCode(null);
+    }
+  };
+
+  // Manual input apply
   const handleApply = async () => {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
@@ -114,10 +158,11 @@ export default function AddCouponCard({
     outputRange: ["0deg", "180deg"],
   });
 
-  const isBusy = loading || isLoading;
+  const isBusy = loading || isLoading || Boolean(applyingCode);
 
   return (
     <View style={styles.couponCard}>
+      {/* Header */}
       <Pressable style={styles.couponHeader} onPress={handleHeaderPress}>
         <View style={styles.couponLeft}>
           <View
@@ -139,6 +184,8 @@ export default function AddCouponCard({
             <Text style={styles.couponSubtitle}>
               {activeApplied
                 ? `You saved ₹${activeApplied.discount.toFixed(2)}`
+                : availableCoupons.length > 0
+                ? `${availableCoupons.length} coupon${availableCoupons.length > 1 ? "s" : ""} available · Tap to view & apply`
                 : "Have a promo code? Add it here"}
             </Text>
           </View>
@@ -164,45 +211,146 @@ export default function AddCouponCard({
         )}
       </Pressable>
 
+      {/* Expanded Content */}
       {expanded && !activeApplied && (
         <View style={styles.couponBody}>
-          <TextInput
-            value={code}
-            onChangeText={(text) => {
-              setCode(text);
-              if (error) setError(null);
-            }}
-            placeholder="Enter coupon code (e.g. WELCOME50)"
-            placeholderTextColor={theme.colors.text.tertiary}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            style={[styles.input, error && styles.inputError]}
-            editable={!isBusy}
-            onSubmitEditing={handleApply}
-            returnKeyType="done"
-          />
-
+          {/* Error Banner */}
           {error && (
             <View style={styles.errorRow}>
-              <Ionicons name="alert-circle" size={14} color="#DC2626" />
+              <Ionicons name="alert-circle" size={15} color="#DC2626" />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
-          <Pressable
-            style={[
-              styles.applyButton,
-              (isBusy || !code.trim()) && styles.applyButtonDisabled,
-            ]}
-            onPress={handleApply}
-            disabled={isBusy || !code.trim()}
-          >
-            {isBusy ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+          {/* Loading State for available coupons */}
+          {isLoadingCoupons && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color={theme.colors.primary[500]} />
+              <Text style={styles.loadingText}>Fetching available coupons...</Text>
+            </View>
+          )}
+
+          {/* Available Coupons List (Direct Apply) */}
+          {!isLoadingCoupons && availableCoupons.length > 0 && (
+            <View style={styles.couponsList}>
+              <Text style={styles.sectionHeader}>Available Coupons</Text>
+              {availableCoupons.map((item) => {
+                const isItemApplying = applyingCode === item.code;
+                const isEligible = item.isEligible !== false;
+
+                return (
+                  <View key={item.id || item.code} style={styles.availableCouponItem}>
+                    <View style={styles.availableCouponLeft}>
+                      <View style={styles.badgeRow}>
+                        <View style={styles.codeBadge}>
+                          <Text style={styles.codeBadgeText}>{item.code}</Text>
+                        </View>
+                        {item.title ? (
+                          <Text style={styles.couponOfferTitle}>{item.title}</Text>
+                        ) : null}
+                      </View>
+
+                      {item.estimatedDiscount ? (
+                        <Text style={styles.savingsText}>
+                          Save ₹{item.estimatedDiscount} on this order
+                        </Text>
+                      ) : null}
+
+                      {item.minOrderAmount ? (
+                        <Text style={styles.minOrderText}>
+                          Min. order amount: ₹{item.minOrderAmount}
+                        </Text>
+                      ) : null}
+
+                      {!isEligible && item.unmetReason ? (
+                        <Text style={styles.unmetText}>{item.unmetReason}</Text>
+                      ) : null}
+                    </View>
+
+                    {/* Direct Apply Button */}
+                    <Pressable
+                      style={[
+                        styles.directApplyButton,
+                        (!isEligible || isBusy) && styles.directApplyButtonDisabled,
+                      ]}
+                      onPress={() => handleDirectApply(item.code)}
+                      disabled={!isEligible || isBusy}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Apply coupon ${item.code}`}
+                    >
+                      {isItemApplying ? (
+                        <ActivityIndicator size="small" color={theme.colors.primary[500]} />
+                      ) : (
+                        <Text
+                          style={[
+                            styles.directApplyButtonText,
+                            !isEligible && styles.directApplyButtonTextDisabled,
+                          ]}
+                        >
+                          APPLY
+                        </Text>
+                      )}
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Optional Manual Input Toggle or Area */}
+          <View style={styles.manualInputSection}>
+            {!showCustomInput && availableCoupons.length > 0 ? (
+              <Pressable
+                style={styles.toggleInputButton}
+                onPress={() => setShowCustomInput(true)}
+              >
+                <Ionicons name="add-circle-outline" size={16} color={theme.colors.primary[500]} />
+                <Text style={styles.toggleInputText}>Have a different coupon code? (Optional)</Text>
+              </Pressable>
             ) : (
-              <Text style={styles.applyButtonText}>Apply Coupon</Text>
+              <View style={styles.inputContainer}>
+                {availableCoupons.length > 0 && (
+                  <View style={styles.manualHeaderRow}>
+                    <Text style={styles.manualInputLabel}>Enter coupon code (Optional)</Text>
+                    <Pressable onPress={() => setShowCustomInput(false)}>
+                      <Text style={styles.hideText}>Hide</Text>
+                    </Pressable>
+                  </View>
+                )}
+                <View style={styles.inputRow}>
+                  <TextInput
+                    value={code}
+                    onChangeText={(text) => {
+                      setCode(text);
+                      if (error) setError(null);
+                    }}
+                    placeholder="e.g. WELCOME50"
+                    placeholderTextColor={theme.colors.text.tertiary}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    style={[styles.input, error && styles.inputError]}
+                    editable={!isBusy}
+                    onSubmitEditing={handleApply}
+                    returnKeyType="done"
+                  />
+                  <Pressable
+                    style={[
+                      styles.inlineApplyButton,
+                      (isBusy || !code.trim()) && styles.applyButtonDisabled,
+                    ]}
+                    onPress={handleApply}
+                    disabled={isBusy || !code.trim()}
+                  >
+                    {loading ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.inlineApplyButtonText}>Apply</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </View>
             )}
-          </Pressable>
+          </View>
         </View>
       )}
     </View>
@@ -261,13 +409,157 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
     paddingBottom: theme.spacing[4],
   },
+  sectionHeader: {
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: 13,
+    color: theme.colors.text.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: theme.spacing[2],
+  },
+  loadingContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    gap: 8,
+  },
+  loadingText: {
+    fontFamily: theme.typography.family.regular,
+    fontSize: theme.typography.size.sm,
+    color: theme.colors.text.secondary,
+  },
+  couponsList: {
+    marginBottom: theme.spacing[3],
+  },
+  availableCouponItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F9FAFB",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: theme.radius.md,
+    padding: 12,
+    marginBottom: 8,
+  },
+  availableCouponLeft: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
+  codeBadge: {
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: theme.colors.primary[500],
+    backgroundColor: theme.colors.primary[50],
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  codeBadgeText: {
+    fontFamily: theme.typography.family.bold,
+    fontSize: 12,
+    color: theme.colors.primary[500],
+    letterSpacing: 0.5,
+  },
+  couponOfferTitle: {
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: 13,
+    color: theme.colors.text.primary,
+  },
+  savingsText: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: 12,
+    color: "#16A34A",
+    marginTop: 2,
+  },
+  minOrderText: {
+    fontFamily: theme.typography.family.regular,
+    fontSize: 11,
+    color: theme.colors.text.secondary,
+    marginTop: 2,
+  },
+  unmetText: {
+    fontFamily: theme.typography.family.regular,
+    fontSize: 11,
+    color: "#D97706",
+    marginTop: 2,
+  },
+  directApplyButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 6,
+    backgroundColor: theme.colors.primary[50],
+    borderWidth: 1,
+    borderColor: theme.colors.primary[500],
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 70,
+  },
+  directApplyButtonDisabled: {
+    backgroundColor: "#F3F4F6",
+    borderColor: "#E5E7EB",
+  },
+  directApplyButtonText: {
+    fontFamily: theme.typography.family.bold,
+    fontSize: 12,
+    color: theme.colors.primary[500],
+  },
+  directApplyButtonTextDisabled: {
+    color: "#9CA3AF",
+  },
+  manualInputSection: {
+    marginTop: 4,
+  },
+  toggleInputButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    gap: 6,
+  },
+  toggleInputText: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: 12,
+    color: theme.colors.primary[500],
+  },
+  inputContainer: {
+    marginTop: 4,
+  },
+  manualHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  manualInputLabel: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: 12,
+    color: theme.colors.text.secondary,
+  },
+  hideText: {
+    fontFamily: theme.typography.family.regular,
+    fontSize: 11,
+    color: theme.colors.text.tertiary,
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   input: {
+    flex: 1,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: 12,
-    marginBottom: theme.spacing[3],
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: 10,
     fontFamily: theme.typography.family.regular,
     fontSize: theme.typography.size.sm,
     color: theme.colors.text.primary,
@@ -275,11 +567,29 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: "#DC2626",
   },
+  inlineApplyButton: {
+    backgroundColor: theme.colors.primary[500],
+    borderRadius: theme.radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inlineApplyButtonText: {
+    fontFamily: theme.typography.family.semiBold,
+    fontSize: theme.typography.size.sm,
+    color: theme.colors.surface.primary,
+  },
+  applyButtonDisabled: {
+    opacity: 0.6,
+  },
   errorRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: -theme.spacing[2],
     marginBottom: theme.spacing[3],
+    backgroundColor: "#FEE2E2",
+    padding: 8,
+    borderRadius: 6,
   },
   errorText: {
     marginLeft: 6,
@@ -287,20 +597,5 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.size.sm,
     color: "#DC2626",
     flex: 1,
-  },
-  applyButton: {
-    backgroundColor: theme.colors.primary[500],
-    borderRadius: theme.radius.md,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  applyButtonDisabled: {
-    opacity: 0.6,
-  },
-  applyButtonText: {
-    fontFamily: theme.typography.family.semiBold,
-    fontSize: theme.typography.size.sm,
-    color: theme.colors.surface.primary,
   },
 });

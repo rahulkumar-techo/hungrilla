@@ -3,15 +3,18 @@ import { useCallback, useState } from "react";
 import { offerApi } from "../api/offer.api";
 import type { ValidateCouponResponse } from "../api/offer.api";
 
+export type ValidateCouponInput =
+  | string
+  | {
+      code: string;
+      subtotal?: number;
+      cartTotal?: number;
+      deliveryCharge?: number;
+      restaurantId?: string;
+    };
+
 /**
  * Manages coupon validation state and provides methods to apply/remove coupons.
- *
- * State:
- * - isLoading:     true while validating a coupon with the backend
- * - discount:      applied discount amount in rupees (default: 0)
- * - couponCode:    currently applied coupon code, or null
- * - error:         validation error message, or null
- * - finalTotal:    backend-calculated final total after discount, or null
  */
 export function useCheckCouponValidation() {
   const [isLoading, setIsLoading] = useState(false);
@@ -23,43 +26,64 @@ export function useCheckCouponValidation() {
   /**
    * Validate a coupon code against the backend API.
    *
-   * @param code      - Coupon code entered by the user
-   * @param cartTotal - Cart subtotal + delivery fee before any discount
+   * @param input          - Coupon code string OR options object with subtotal and restaurantId
+   * @param cartTotalParam - Legacy cartTotal fallback if input is string
    * @returns The discount amount in rupees if valid, 0 if invalid
    */
   const validateCoupon = useCallback(
-    async (code: string, cartTotal: number): Promise<number> => {
+    async (
+      input: ValidateCouponInput,
+      cartTotalParam?: number
+    ): Promise<number> => {
       try {
         setIsLoading(true);
         setError(null);
 
-        const response: ValidateCouponResponse = await offerApi.validateCoupon({
-          code,
-          cartTotal,
-        });
+        const payload =
+          typeof input === "string"
+            ? {
+                code: input,
+                subtotal: cartTotalParam ?? 0,
+                cartTotal: cartTotalParam ?? 0,
+              }
+            : {
+                code: input.code,
+                subtotal: input.subtotal ?? input.cartTotal ?? 0,
+                cartTotal: input.cartTotal ?? input.subtotal ?? 0,
+                deliveryCharge: input.deliveryCharge,
+                restaurantId: input.restaurantId,
+              };
+
+        const response: ValidateCouponResponse = await offerApi.validateCoupon(payload);
 
         if (!response.valid) {
           setDiscount(0);
           setCouponCode(null);
           setFinalTotal(null);
-          setError(response.message ?? "Invalid coupon.");
-          return 0;
+          const msg = response.message ?? "Invalid coupon.";
+          setError(msg);
+          throw new Error(msg);
         }
 
         setDiscount(response.discountAmount);
-        setCouponCode(code);
+        setCouponCode(payload.code);
         setFinalTotal(response.finalTotal);
 
         return response.discountAmount;
-      } catch (err) {
+      } catch (err: any) {
         console.error("Coupon validation failed", err);
+
+        const errorMessage =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Unable to validate coupon. Please try again.";
 
         setDiscount(0);
         setCouponCode(null);
         setFinalTotal(null);
-        setError("Unable to validate coupon. Please try again.");
+        setError(errorMessage);
 
-        return 0;
+        throw new Error(errorMessage);
       } finally {
         setIsLoading(false);
       }

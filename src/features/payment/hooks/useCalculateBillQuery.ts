@@ -136,9 +136,9 @@ export function useCalculateBillQuery(params: UseCalculateBillParams) {
             platformFee: bill.platformFee ?? 0,
             surgeFee: bill.surgeFee ?? 0,
             tip: bill.tip ?? tip,
-            couponDiscount: bill.couponDiscount ?? 0,
+            couponDiscount: bill.couponDiscount ?? bill.discount ?? 0,
             grandTotal: bill.grandTotal,
-            totalSavings: bill.totalSavings ?? (bill.couponDiscount ?? 0),
+            totalSavings: bill.totalSavings ?? bill.discount ?? (bill.couponDiscount ?? 0),
           };
         }
 

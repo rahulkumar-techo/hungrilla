@@ -30,8 +30,8 @@ export const menuApi = {
    * @access  Public
    */
   async getMenu(id: number | string): Promise<Menu> {
-    const { data } = await api.get<{ item: Menu }>(`/menu/${id}`);
-    return data.item;
+    const { data } = await api.get<any>(`/menu/${id}`);
+    return data?.item ?? data?.data ?? data;
   },
 
   /**

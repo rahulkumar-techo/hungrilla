@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import type { Socket } from "socket.io-client";
 import { useUserStore } from "@/store/user.store";
-import { getSocket } from "@/apis/socket";
+import { getSocket, disconnectSocket } from "@/apis/socket";
 import { subscribeSocketEvent, SocketEventName } from "@/utils/socketEvents";
 
 /**
@@ -42,6 +42,11 @@ export function useSocket() {
         activeSocket.on("connect", handleConnect);
         activeSocket.on("disconnect", handleDisconnect);
       });
+    } else {
+      disconnectSocket();
+      activeSocketRef.current = null;
+      setSocket(null);
+      setIsConnected(false);
     }
 
     return () => {

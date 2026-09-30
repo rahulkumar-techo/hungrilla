@@ -226,4 +226,16 @@ export const orderApi = {
     );
     return response;
   },
+
+  /**
+   * @route   GET /api/orders/:id/tracking-route
+   * @desc    Fetch live delivery route, partner coordinates, pickup and drop waypoints
+   * @access  Private (Customer/Admin/Delivery Partner)
+   */
+  async getTrackingRoute<T = unknown>(orderId: string): Promise<ApiResponse<T>> {
+    const { data: response } = await api.get<ApiResponse<T>>(
+      `/orders/${orderId}/tracking-route`
+    );
+    return response;
+  },
 };

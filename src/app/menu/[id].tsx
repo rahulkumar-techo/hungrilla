@@ -58,12 +58,19 @@ export default function MenuDetailsScreen() {
 
   // Read the dynamic `id` route param (e.g. /menu/12)
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { rest_id_fromExplore } = useLocalSearchParams<{ rest_id_fromExplore: string }>();
 
   // Fetch the menu details for the given id
-  const { data: menu, isLoading } = useMenu(Number(id));
-  const available = Boolean(menu?.isAvailable && menu.stock > 0);
+  const { data: menu, isLoading } = useMenu(id || "");
 
-  const restaurantId = menu?.restaurantId || "";
+  const restaurantId =
+    (menu?.restaurantId ? String(menu.restaurantId) : "") ||
+    ((menu as any)?.restaurant_id ? String((menu as any).restaurant_id) : "") ||
+    ((menu as any)?.restaurant?.id ? String((menu as any).restaurant.id) : "") ||
+    ((menu as any)?.restaurant?._id ? String((menu as any).restaurant._id) : "") ||
+    rest_id_fromExplore ||
+    (id && String(id).startsWith("rest-") ? String(id) : "") ||
+    "";
 
   const { canReview, eligibleOrder } = useCanReviewRestaurant(restaurantId, {
     enabled: isTransitionComplete && !!restaurantId,
@@ -85,8 +92,11 @@ export default function MenuDetailsScreen() {
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
 
   const menus = useMemo(() => rest_menus?.items ?? [], [rest_menus?.items]);
+  const featuredMenu = menu || menus[0] || null;
+  const available = Boolean(featuredMenu?.isAvailable && (featuredMenu.stock ?? 1) > 0);
+
   const filterItems = useMemo(() => {
-    let list = menus.filter((item) => item.id.toString() !== id);
+    let list = menus.filter((item) => String(item.id) !== String(id) && String(item.id) !== String(featuredMenu?.id));
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(
@@ -96,7 +106,7 @@ export default function MenuDetailsScreen() {
       );
     }
     return list;
-  }, [menus, id, searchQuery]);
+  }, [menus, id, featuredMenu?.id, searchQuery]);
 
   const reviews = reviewData?.reviews ?? [];
   const totalReviews = reviews.length;
@@ -140,7 +150,12 @@ export default function MenuDetailsScreen() {
     opacity: interpolate(headerTranslateY.value, [-headerHeight, 0], [0, 1]),
   }));
 
-  if (!isTransitionComplete || isLoading || !menu) {
+  const isDirectRestMode = Boolean(rest_id_fromExplore || (id && String(id).startsWith("rest-")));
+  const isScreenLoading = isDirectRestMode
+    ? isLoadingRestaurantMenus && !rest_details
+    : isLoading && !featuredMenu;
+
+  if (!isTransitionComplete || isScreenLoading || (!featuredMenu && !rest_details?.restaurant)) {
     return (
       <Screen>
         <MenuDetailsSkeleton />
@@ -148,13 +163,14 @@ export default function MenuDetailsScreen() {
     );
   }
 
-  const isVeg = menu.vegOrNonVeg === "Veg";
+  const isVeg = featuredMenu ? featuredMenu.vegOrNonVeg === "Veg" : true;
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "menu", label: "Menu" },
     { id: "reviews", label: `Reviews (${totalReviews})` },
     { id: "info", label: "Info" },
   ];
+
 
   return (
     <Screen
@@ -299,68 +315,77 @@ export default function MenuDetailsScreen() {
           {activeTab === "menu" && (
             <View style={styles.tabContent}>
               {/* Section Heading: Recommended */}
-              <Text style={styles.sectionHeading}>Recommended</Text>
 
-              {/* Current Featured Item Card */}
-              <View style={styles.featuredItemCard}>
-                <View style={styles.featuredItemLeft}>
-                  {/* Veg / Non-Veg Indicator Icon & Bestseller Tag */}
-                  <View style={styles.tagRow}>
-                    <View
-                      style={[
-                        styles.vegIconBox,
-                        {
-                          borderColor: isVeg
-                            ? theme.colors.success[500]
-                            : theme.colors.danger[500],
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.vegIconDot,
-                          {
-                            backgroundColor: isVeg
-                              ? theme.colors.success[500]
-                              : theme.colors.danger[500],
-                          },
-                        ]}
+              {/* if don't display current item card if come from restaurant sections */}
+              {!rest_id_fromExplore && (
+                <>
+                  <Text style={styles.sectionHeading}>Recommended</Text>
+
+                  {/* Current Featured Item Card */}
+                  <View style={styles.featuredItemCard}>
+                    <View style={styles.featuredItemLeft}>
+                      {/* Veg / Non-Veg Indicator Icon & Bestseller Tag */}
+                      <View style={styles.tagRow}>
+                        <View
+                          style={[
+                            styles.vegIconBox,
+                            {
+                              borderColor: isVeg
+                                ? theme.colors.success[500]
+                                : theme.colors.danger[500],
+                            },
+                          ]}
+                        >
+                          <View
+                            style={[
+                              styles.vegIconDot,
+                              {
+                                backgroundColor: isVeg
+                                  ? theme.colors.success[500]
+                                  : theme.colors.danger[500],
+                              },
+                            ]}
+                          />
+                        </View>
+                        <View style={styles.bestsellerTag}>
+                          <Text style={styles.bestsellerText}>Bestseller</Text>
+                        </View>
+                      </View>
+
+                      {/* Title & Description */}
+                      <Text style={styles.itemTitle}>{featuredMenu?.name}</Text>
+                      <Text style={styles.itemDescription} numberOfLines={2}>
+                        {featuredMenu?.description}
+                      </Text>
+
+                      {/* Price & Add Button Row */}
+                      <View style={styles.itemBottomRow}>
+                        <Text style={styles.itemPrice}>₹{featuredMenu?.price}</Text>
+                        {featuredMenu && (
+                          <AddMenuBtn
+                            item={featuredMenu}
+                            available={available}
+                            layout="inline"
+                            isCustomisable={true}
+                            onPressCustomize={() => setCustomizationVisible(true)}
+                          />
+                        )}
+                      </View>
+                    </View>
+
+                    {/* Right: Featured Food Image */}
+                    <View style={styles.featuredItemRight}>
+                      <Image
+                        source={{ uri: featuredMenu?.image }}
+                        style={styles.featuredImage}
+                        contentFit="cover"
+                        transition={150}
                       />
                     </View>
-                    <View style={styles.bestsellerTag}>
-                      <Text style={styles.bestsellerText}>Bestseller</Text>
-                    </View>
                   </View>
+                </>
+              )}
 
-                  {/* Title & Description */}
-                  <Text style={styles.itemTitle}>{menu.name}</Text>
-                  <Text style={styles.itemDescription} numberOfLines={2}>
-                    {menu.description}
-                  </Text>
-
-                  {/* Price & Add Button Row */}
-                  <View style={styles.itemBottomRow}>
-                    <Text style={styles.itemPrice}>₹{menu.price}</Text>
-                    <AddMenuBtn
-                      item={menu}
-                      available={available}
-                      layout="inline"
-                      isCustomisable={true}
-                      onPressCustomize={() => setCustomizationVisible(true)}
-                    />
-                  </View>
-                </View>
-
-                {/* Right: Featured Food Image */}
-                <View style={styles.featuredItemRight}>
-                  <Image
-                    source={{ uri: menu.image }}
-                    style={styles.featuredImage}
-                    contentFit="cover"
-                    transition={150}
-                  />
-                </View>
-              </View>
 
               {/* Other Restaurant Menu Items */}
               {isLoadingRestaurantMenus ? (
@@ -396,7 +421,7 @@ export default function MenuDetailsScreen() {
               <View style={styles.descriptionBox}>
                 <Text style={styles.infoDescText}>
                   {rest_details?.restaurant?.description ||
-                    menu.description ||
+                    featuredMenu?.description ||
                     "Authentic delicacies made with fresh ingredients and traditional recipes."}
                 </Text>
               </View>
@@ -412,11 +437,11 @@ export default function MenuDetailsScreen() {
       </Animated.ScrollView>
 
       {/* Customizable items */}
-      {menu && customizationVisible && (
+      {featuredMenu && customizationVisible && (
         <MenuItemCustomizationModal
           visible={customizationVisible}
           onClose={() => setCustomizationVisible(false)}
-          menu={menu}
+          menu={featuredMenu}
         />
       )}
 

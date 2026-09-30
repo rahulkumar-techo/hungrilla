@@ -1,37 +1,44 @@
 import { Image as ExpoImage } from "expo-image";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   RefreshControl,
   StyleSheet,
+  Text,
   UIManager,
   View,
 } from "react-native";
+import { FlashList, ListRenderItem } from "@shopify/flash-list";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { Edge, useSafeAreaInsets } from "react-native-safe-area-context";
+
 import Screen from "@/components/layout/Screen";
 import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
 import Header from "@/components/ui/Header";
 import SearchBar from "@/components/ui/SearchBar";
 import HomeFilterBar from "@/components/ui/HomeFilterBar";
 import FilterBottomSheet from "@/components/ui/FilterBottomSheet";
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import SectionHeader from "@/components/SectionHeader";
+import MenuCard from "@/components/cards/MenuCard";
+import ProductCardSkeleton from "@/components/skeleton/ProductCardSkeleton";
+import OfferComponent from "@/features/offer/components/OfferCardComponent";
+import HomeScreenBannerAnimations from "@/components/animations/HomeScreenBannerAnimations";
 
 import { useUserStore } from "@/store/user.store";
+import { useAddressStore } from "@/store/address.store";
+import { setTabBarHidden, showTabBarImmediately } from "@/store/tabBarVisibility";
 import { theme } from "@/themes";
-
-import SectionHeader from "@/components/SectionHeader";
-import MenuSection from "@/components/sections/MenusSection";
+import { useDeviceType } from "@/hooks/useDeviceType";
 import { useOffers } from "@/features/offersAndCupons/hooks/useOffersQuery.hook";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
-import { useMenus } from "@/features/menus";
+import { Menu, useMenus } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
-import OfferComponent from "@/features/offer/components/OfferCardComponent";
-import { FlashList } from "@shopify/flash-list";
-import { useAddressStore } from "@/store/address.store";
-import HomeScreenBannerAnimations from "@/components/animations/HomeScreenBannerAnimations";
-import { Edge, useSafeAreaInsets } from "react-native-safe-area-context";
 
-// Android needs this opt-in for LayoutAnimation in Old Architecture (Paper); iOS has it enabled by default, and in New Architecture (Fabric) it is a no-op.
+// Android LayoutAnimation opt-in
 if (
   Platform.OS === "android" &&
   !(global as any).nativeFabricUIManager &&
@@ -40,11 +47,6 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Fallback category images — used only when the backend doesn't send its
-// own `cat.image`. Keyed by the *cleaned* category name (emoji/prefix
-// stripped) so lookups match what normalizedCategories produces below.
-// ─────────────────────────────────────────────────────────────────────────
 export const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
   Pizza: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38",
   Burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd",
@@ -77,8 +79,7 @@ export const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
 const DEFAULT_CATEGORY_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
-const STICKY_HEADER_INDICES = [1];
-const SCREEN_SAFE_AREA: Edge[] = ["bottom"];
+const SCREEN_SAFE_AREA: Edge[] = ["top", "bottom"];
 
 const OFFER_FALLBACK_IMAGES = [
   require("@/assets/images/offers/img-1.webp"),
@@ -89,8 +90,14 @@ const OFFER_ACCENT_COLORS = ["#16A34A", "#9333EA", "#2563EB", "#D97706", "#E11D4
 const REFRESH_COLORS = [theme.colors.primary[500]];
 const OfferSeparator = () => <View style={{ width: 5 }} />;
 
+const GAP = theme.layout.cardGap;
+const INITIAL_BATCH_SIZE = 12;
+const BATCH_INCREMENT = 16;
+
 export default function Home() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width, isSmallMobile, isTablet, isDesktop } = useDeviceType();
 
   // ── Data ────────────────────────────────────────────────────────────
   const userName = useUserStore((state) => state.user?.name ?? "");
@@ -103,7 +110,6 @@ export default function Home() {
   } = useMenusCategories();
   const { data: apiOffers = [], refetch: refetchOffers } = useOffers();
   const { location, syncIfLocationChanged } = useLocation();
-  // Get address which is selected by the user/customer
   const selectedAddressLine = useAddressStore((s) => s.selectedAddress?.addressLine);
 
   const menus = useMemo(() => apiMenus ?? [], [apiMenus]);
@@ -146,9 +152,6 @@ export default function Home() {
     return [
       allCategory,
       ...categoriesApi.map((cat) => {
-        // Strip emoji/variant-selector prefixes some backends embed in the
-        // name (e.g. "🍕 Pizza" -> "Pizza") so lookups against
-        // DEFAULT_CATEGORY_IMAGES actually match.
         const cleanedName = cat.name
           .replace(
             /[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g,
@@ -159,8 +162,6 @@ export default function Home() {
         return {
           id: cat.name,
           name: cat.name,
-          // Prefer the backend-provided image, then the local dictionary,
-          // then a generic placeholder — `image` should never be empty.
           image:
             cat.image ||
             DEFAULT_CATEGORY_IMAGES[cleanedName] ||
@@ -292,27 +293,54 @@ export default function Home() {
     return list;
   }, [menus, selectedCategory, isVegOnly, selectedFilters]);
 
-  // Defer full menu rendering after initial frame to keep navigation transition instant (<50ms)
-  const [renderAllMenus, setRenderAllMenus] = useState(false);
+  // ── Progressive Pagination State ─────────────────────────────────────
+  const [displayCount, setDisplayCount] = useState(INITIAL_BATCH_SIZE);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const onEndReachedCalledDuringMomentum = useRef(true);
 
+  // Reset pagination when filtered list length changes
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        setRenderAllMenus(true);
-      }, 0);
-    });
+    setDisplayCount(INITIAL_BATCH_SIZE);
+  }, [filteredMenus.length]);
 
-    return () => {
-      cancelAnimationFrame(frame);
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
+  const numColumns = useMemo(() => {
+    if (width >= 600) return 2;
+    return 1;
+  }, [width]);
+
+  const isMultiColumn = numColumns > 1;
+
+  const skeletonList = useMemo(() => {
+    return Array.from({ length: numColumns * 2 }, (_, i) => i + 1);
+  }, [numColumns]);
 
   const visibleMenus = useMemo(() => {
-    if (renderAllMenus) return filteredMenus;
-    return filteredMenus.slice(0, 6);
-  }, [filteredMenus, renderAllMenus]);
+    if (filteredMenus.length <= INITIAL_BATCH_SIZE) return filteredMenus;
+    return filteredMenus.slice(0, displayCount);
+  }, [filteredMenus, displayCount]);
+
+  const listData = isLoading ? skeletonList : visibleMenus;
+  const hasNextPage = filteredMenus.length > displayCount;
+  const isFetchingNextPage = isLoadingMore;
+
+  const fetchNextPage = useCallback(() => {
+    setIsLoadingMore(true);
+    const timer = setTimeout(() => {
+      if (filteredMenus.length > displayCount) {
+        setDisplayCount((prev) => Math.min(prev + BATCH_INCREMENT, filteredMenus.length));
+      }
+      setIsLoadingMore(false);
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [filteredMenus.length, displayCount]);
+
+  const handleEndReached = useCallback(() => {
+    if (!onEndReachedCalledDuringMomentum.current && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+      onEndReachedCalledDuringMomentum.current = true;
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const openMenuDetails = useCallback(
     (menu: (typeof menus)[number]) => {
@@ -324,11 +352,9 @@ export default function Home() {
     [router]
   );
 
-  // ── Side effects ────────────────────────────────────────────────────
-
+  // ── Prefetch & Location sync ─────────────────────────────────────────
   const prefetchedUrls = useRef<Set<string>>(new Set());
 
-  // Prefetch menu images with a short delay so it doesn't block screen transition
   useEffect(() => {
     const timer = setTimeout(() => {
       const allUrls = menus.map((menu) => menu.image).filter(Boolean) as string[];
@@ -341,7 +367,6 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [menus]);
 
-  // Re-sync backend location with a delay so native GPS calls don't compete with screen transition
   useEffect(() => {
     const timer = setTimeout(() => {
       syncIfLocationChanged(userLocation);
@@ -379,7 +404,6 @@ export default function Home() {
     });
   }, [apiOffers]);
 
-  // Autoplay the "Best offers for you" horizontal list.
   const offersListRef = useRef<any>(null);
   const offersIndexRef = useRef(0);
 
@@ -394,7 +418,7 @@ export default function Home() {
           animated: true,
         });
       } catch {
-        // Safe catch if layout is measuring
+        // Safe catch
       }
     }, 4000);
 
@@ -429,18 +453,127 @@ export default function Home() {
     return selectedAddressLine || (location?.components.area ?? "Select Location");
   }, [selectedAddressLine, location?.components.area]);
 
-  // to leave height with matching colors
-  const insets = useSafeAreaInsets();
+  // ── Render Item & Key Extractor for Main List ────────────────────────
+  const renderItem: ListRenderItem<Menu | any> = useCallback(
+    ({ item }) => {
+      if (isLoading) {
+        return (
+          <View
+            style={[
+              styles.itemWrapper,
+              isMultiColumn && {
+                marginHorizontal: GAP / 2,
+              },
+            ]}
+          >
+            <ProductCardSkeleton />
+          </View>
+        );
+      }
+
+      return (
+        <View
+          style={[
+            styles.itemWrapper,
+            isMultiColumn && {
+              marginHorizontal: GAP / 2,
+            },
+          ]}
+        >
+          <MenuCard menu={item as Menu} onPress={() => openMenuDetails(item)} />
+        </View>
+      );
+    },
+    [isLoading, isMultiColumn, openMenuDetails]
+  );
+
+  const keyExtractor = useCallback(
+    (item: any, index: number) =>
+      isLoading ? `skeleton-${index}` : (item as Menu).id?.toString() ?? `menu-${index}`,
+    [isLoading]
+  );
+
+  const getItemType = useCallback(
+    () => (isLoading ? "skeleton" : "menu_card"),
+    [isLoading]
+  );
+
+  const ItemSeparator = useCallback(
+    () => <View style={styles.separator} />,
+    []
+  );
+
+  // ── List Footer Component ────────────────────────────────────────────
+  const ListFooter = useCallback(() => {
+    if (isFetchingNextPage) {
+      return (
+        <View style={styles.footerLoader}>
+          <ActivityIndicator size="small" color={theme.colors.primary[500]} />
+          <Text style={styles.footerLoaderText}>Loading more delicious options...</Text>
+        </View>
+      );
+    }
+
+    if (!hasNextPage && filteredMenus.length > INITIAL_BATCH_SIZE && !isLoading) {
+      return (
+        <View style={styles.endOfListContainer}>
+          <View style={styles.endLine} />
+          <Text style={styles.endOfListText}>You&apos;ve seen all menus ✨</Text>
+          <View style={styles.endLine} />
+        </View>
+      );
+    }
+
+    return <View style={{ height: 24 }} />;
+  }, [isFetchingNextPage, hasNextPage, filteredMenus.length, isLoading]);
+
+  // ── Tab Bar & Infinite Scroll Tracking ──────────────────────────────
+  const lastOffset = useRef(0);
+  const isHidden = useRef(false);
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
+      const currentOffset = contentOffset.y;
+      const diff = currentOffset - lastOffset.current;
+
+      // 1. Tab Bar Visibility
+      if (currentOffset <= 0) {
+        showTabBarImmediately();
+        isHidden.current = false;
+      } else if (Math.abs(diff) >= 10) {
+        if (diff > 0 && !isHidden.current) {
+          setTabBarHidden(true);
+          isHidden.current = true;
+        } else if (diff < 0 && isHidden.current) {
+          setTabBarHidden(false);
+          isHidden.current = false;
+        }
+      }
+      lastOffset.current = currentOffset;
+
+      // 2. Infinite Scroll Auto-Load (within 450px of bottom)
+      const paddingToBottom = 450;
+      const isCloseToBottom =
+        layoutMeasurement.height + currentOffset >= contentSize.height - paddingToBottom;
+
+      if (isCloseToBottom && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
+    },
+    [hasNextPage, isFetchingNextPage, fetchNextPage]
+  );
 
   return (
-    // NOTE: sticky headers only work on DIRECT children of the ScrollView.
-    // Children: topColoredSection (0), categorySticky (1 = sticky),
-    // "Best offers" section (2), MenuSection (3).
     <Screen
       scroll
-      stickyHeaderIndices={STICKY_HEADER_INDICES}
+      stickyHeaderIndices={[1]}
       safeArea={SCREEN_SAFE_AREA}
       horizontalPadding={false}
+      scrollProps={{
+        onScroll: handleScroll,
+        scrollEventThrottle: 16,
+      }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -449,34 +582,38 @@ export default function Home() {
           tintColor={REFRESH_COLORS[0]}
         />
       }
+      overlay={
+        <FilterBottomSheet
+          ref={filterSheetRef}
+          selectedFilters={selectedFilters}
+          onToggleFilter={toggleFilter}
+          onResetFilters={handleResetFilters}
+        />
+      }
     >
-      {/* Top Hero Section: Header, SearchBar, and Animated Promo Banner with full gradient wash */}
+      {/* 0. Top Hero Section */}
       <HomeScreenBannerAnimations
-        style={styles.topColoredSection}
+        style={[
+          styles.topColoredSection,
+          { marginTop: -insets.top, paddingTop: insets.top },
+        ]}
       >
-        <View style={{ height: insets.top }} />
-
         <Header
           userName={userName}
           location={headerLocation}
           onLocationPress={handleLocationPress}
         />
-
-        <SearchBar
-          onPress={handleSearchPress}
-        />
+        <SearchBar onPress={handleSearchPress} />
       </HomeScreenBannerAnimations>
 
-      {/* Sticky category slider & filter row (index 1) */}
-      <View style={[styles.categorySticky, { paddingTop: insets.top }]}>
+      {/* 1. Sticky Category Slider & Filter Bar (stickyHeaderIndices={[1]}) */}
+      <View style={styles.categorySticky}>
         <CategorySlider
           data={normalizedCategories}
           selectedId={selectedCategory}
           onSelect={handleCategorySelect}
           loading={isCategoriesLoading}
         />
-
-        {/* ─── Veg Mode Switch and Quick Filter Row under Categories ─── */}
         <HomeFilterBar
           isVegOnly={isVegOnly}
           onToggleVeg={handleToggleVeg}
@@ -487,8 +624,9 @@ export default function Home() {
         />
       </View>
 
+      {/* 2. Best Offers Section */}
       {liveOffers.length > 0 && (
-        <View>
+        <View style={styles.offersSection}>
           <SectionHeader title="Best offers for you" icon="gift" />
           <FlashList
             ref={offersListRef}
@@ -498,43 +636,139 @@ export default function Home() {
             showsHorizontalScrollIndicator={false}
             renderItem={renderOfferItem}
             ItemSeparatorComponent={OfferSeparator}
-            contentContainerStyle={{ marginBottom: 16 }}
+            contentContainerStyle={styles.offersListContent}
           />
         </View>
       )}
 
-      <MenuSection
-        title={selectedCategory === "all" ? "ALL RESTAURANTS" : selectedCategory}
-        menus={visibleMenus}
-        onMenuPress={openMenuDetails}
-        loading={isLoading}
-      />
+      {/* 3. Menus Section */}
+      <View style={styles.menusSectionContainer}>
+        {/* Menu Section Title */}
+        <View
+          style={[
+            styles.menuHeader,
+            isSmallMobile && styles.menuHeaderSmall,
+            (isTablet || isDesktop) && styles.menuHeaderTablet,
+          ]}
+        >
+          <Text style={styles.menuTitle}>
+            {selectedCategory === "all" ? "ALL RESTAURANTS" : selectedCategory.toUpperCase()}
+          </Text>
+          <Text style={styles.menuCount}>
+            {filteredMenus.length} {filteredMenus.length === 1 ? "Item" : "Items"}
+          </Text>
+        </View>
 
-      {/* ─── High Performance Filter BottomSheet ─── */}
-      <FilterBottomSheet
-        ref={filterSheetRef}
-        selectedFilters={selectedFilters}
-        onToggleFilter={toggleFilter}
-        onResetFilters={handleResetFilters}
-      />
+        {/* Optimized FlashList with responsive column grid and infinite loading */}
+        <FlashList
+          key={`home-flashlist-cols-${numColumns}`}
+          data={listData}
+          numColumns={numColumns}
+          scrollEnabled={false}
+          getItemType={getItemType}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          ItemSeparatorComponent={ItemSeparator}
+          ListFooterComponent={ListFooter}
+          showsVerticalScrollIndicator={false}
+          drawDistance={400}
+          contentContainerStyle={[
+            styles.content,
+            isMultiColumn && styles.multiColumnContent,
+          ]}
+        />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  // Bleeds edge-to-edge past Screen's horizontal padding, then restores
-  // inner padding so Header/SearchBar/Banner still line up with content
-  // below. Top padding comes from insets so it clears the status bar/notch.
-  topColoredSection: {
-    // marginHorizontal: -theme.layout.screenPadding,
-    // paddingHorizontal: theme.layout.screenPadding,
-    // borderBottomLeftRadius: 24,
-    // borderBottomRightRadius: 24,
-  },
+  topColoredSection: {},
   categorySticky: {
     backgroundColor: theme.colors.background.primary,
-    marginHorizontal: -theme.layout.screenPadding,
     zIndex: 100,
-    // elevation: 4,
   },
-});
+  offersSection: {
+    marginTop: 4,
+  },
+  offersListContent: {
+    paddingBottom: 4,
+  },
+  menusSectionContainer: {
+    marginTop: 4,
+    flex: 1,
+  },
+  menuHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: theme.layout.sectionGap,
+    marginBottom: theme.spacing[3],
+    marginHorizontal: 12,
+  },
+  menuHeaderSmall: {
+    marginHorizontal: 8,
+    marginBottom: theme.spacing[2],
+  },
+  menuHeaderTablet: {
+    marginHorizontal: 16,
+  },
+  menuTitle: {
+    fontFamily: theme.typography.family.bold,
+    fontSize: theme.typography.size.md,
+    color: theme.colors.text.primary,
+    fontWeight: "700",
+    letterSpacing: 0.3,
+  },
+  menuCount: {
+    fontFamily: theme.typography.family.medium,
+    fontSize: 13,
+    color: theme.colors.text.secondary,
+  },
+  content: {
+    paddingBottom: theme.spacing[4],
+  },
+  multiColumnContent: {
+    paddingHorizontal: 8,
+  },
+  separator: {
+    height: GAP,
+  },
+  itemWrapper: {
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  footerLoader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 18,
+    marginHorizontal: 16,
+    marginBottom: theme.spacing[2],
+  },
+  footerLoaderText: {
+    fontSize: 13,
+    fontFamily: theme.typography.family.medium,
+    color: theme.colors.text.secondary,
+  },
+  endOfListContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 20,
+    marginHorizontal: 24,
+    marginBottom: theme.spacing[4],
+  },
+  endLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: theme.colors.border.light,
+  },
+  endOfListText: {
+    fontSize: 12,
+    fontFamily: theme.typography.family.medium,
+    color: theme.colors.text.tertiary,
+  },
+});
