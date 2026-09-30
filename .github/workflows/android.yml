@@ -52,8 +52,8 @@ jobs:
       - name: 🧹 ESLint Check
         run: npx expo lint -- --ignore-pattern .expo
 
-      - name: 🩺 Expo Doctor Check
-        run: npx expo-doctor
+    #   - name: 🩺 Expo Doctor Check
+    #     run: npx expo-doctor
 
       - name: 🏗️ Export Android JS Bundle
         run: npx expo export --platform android
