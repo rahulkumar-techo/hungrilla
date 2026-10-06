@@ -9,7 +9,6 @@ export const ROUTES = {
   ROOT: "/" as Href,
   SEARCH: "/search" as Href,
   OFFERS: "/offers" as Href,
-  NOTIFICATIONS: "/notifications" as Href,
   ORDER_CONFIRMED: "/orderConfirmed" as Href,
   REVIEWS: (restaurantId: string | number) => `/reviews?restaurantId=${restaurantId}` as Href,
 
@@ -40,11 +39,6 @@ export const ROUTES = {
   // Menu
   MENU: {
     DETAILS: (id: string | number) => `/menu/${id}` as Href,
-  },
-
-  // Notifications
-  NOTIFICATION: {
-    DETAILS: (id: string | number) => `/notification/${id}` as Href,
   },
 
   // Orders

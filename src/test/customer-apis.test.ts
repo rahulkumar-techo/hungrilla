@@ -5,10 +5,8 @@ import { menuApi } from "@/apis/menus.api";
 import { offerApi } from "@/features/offersAndCupons/api/offer.api";
 import { paymentsApi } from "@/apis/payments.api";
 import { usersApi } from "@/apis/users.api";
-import { authApi } from "@/features/auth/api/authApi";
 import { ReviewApi } from "@/features/review/api/review.api";
 import { restaurantApi } from "@/features/restaurant/api/restaurant.api";
-import { notificationService } from "@/features/notification/services/notification.service";
 import { searchApi } from "@/features/search/api/search.api";
 
 jest.mock("@/apis/client", () => ({
@@ -391,29 +389,7 @@ describe("Customer Mobile App Endpoints Suite", () => {
   });
 
   // ==========================================================================
-  // 10. Notifications APIs
-  // ==========================================================================
-  describe("Notifications APIs", () => {
-    it("GET /notifications should fetch customer notification inbox", async () => {
-      const mockNotifs = [{ id: "notif-1", title: "Order Delivered" }];
-      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockNotifs });
-
-      const result = await notificationService.getNotifications();
-      expect(api.get).toHaveBeenCalledWith("/notifications");
-      expect(result).toEqual(mockNotifs);
-    });
-
-    it("GET /notifications/unread-count should fetch unread count", async () => {
-      (api.get as jest.Mock).mockResolvedValueOnce({ data: { unreadCount: 3 } });
-
-      const count = await notificationService.getUnreadCount();
-      expect(api.get).toHaveBeenCalledWith("/notifications/unread-count");
-      expect(count).toBe(3);
-    });
-  });
-
-  // ==========================================================================
-  // 11. Search & Discovery APIs
+  // 10. Search & Discovery APIs
   // ==========================================================================
   describe("Search APIs", () => {
     it("GET /restaurants should search restaurants with filters", async () => {

@@ -62,7 +62,8 @@ const ProfileOrderScreen = React.memo(function ProfileOrderScreen() {
   useFocusEffect(
     useCallback(() => {
       showTabBarImmediately();
-    }, [])
+      refetch();
+    }, [refetch])
   );
 
   const orders = useMemo(() => {

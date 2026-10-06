@@ -68,6 +68,12 @@ const ProfileOrderHistoryScreen = () => {
     const { data, isLoading, isError, refetch } = useOrderHistory(profile?.id ?? "");
     const { mutate: triggerReorder } = useReorder();
 
+    useFocusEffect(
+      useCallback(() => {
+        refetch();
+      }, [refetch])
+    );
+
     const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
 
     const orders = useMemo(() => data?.orders ?? [], [data]);

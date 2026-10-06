@@ -12,7 +12,6 @@ import { useCart } from "@/store/cart.store";
 import { useFavorites } from "@/store/favorites.store";
 import { useAddressStore } from "@/store/address.store";
 import { useOrder } from "@/store/order.store";
-import { useNotificationStore } from "@/features/notification/store/notification.store";
 
 export type UserRole = "customer";
 
@@ -141,7 +140,6 @@ export const useUserStore = create<AuthState & AuthActions>()((set, get) => ({
         useFavorites.getState().clearFavorites();
         useOrder.getState().clearOrders();
         useAddressStore.getState().setSelectedAddress(null);
-        useNotificationStore.getState().reset();
       } catch (e) {
         console.warn("[useUserStore] Failed to reset in-memory stores on logout:", e);
       }

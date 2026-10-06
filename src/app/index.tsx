@@ -1,8 +1,5 @@
 import LocationCard from "@/features/location/components/LocationCard";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
-import NotificationPermissionCard from "@/features/notification/components/NotificationPermissionCard";
-import { useNotificationPermission } from "@/features/notification/hooks/useNotificationPermission";
-import { useNotificationStore } from "@/features/notification/store/notification.store";
 import { useUserStore } from "@/store/user.store";
 import { ROUTES } from "@/constant/routes";
 import { theme } from "@/themes";
@@ -18,24 +15,6 @@ export default function Index(): React.JSX.Element {
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const targetHomeRoute = ROUTES.TABS.HOME;
 
-  const notificationPromptDismissed = useNotificationStore(
-    (state) => state.notificationPromptDismissed,
-  );
-  const setNotificationPromptDismissed = useNotificationStore(
-    (state) => state.setNotificationPromptDismissed,
-  );
-  const isNotificationStoreHydrated = useNotificationStore(
-    (state) => state.hasHydrated,
-  );
-
-  const {
-    hasNotificationPermission,
-    isNotificationPermissionChecked,
-    isLoading: isNotificationLoading,
-    checkNotificationPermission,
-    requestNotificationPermission,
-  } = useNotificationPermission();
-
   const { hasPermission, checkPermission } = useLocation();
 
   useFocusEffect(
@@ -43,8 +22,7 @@ export default function Index(): React.JSX.Element {
       if (!isHydrated) return;
 
       checkPermission();
-      checkNotificationPermission();
-    }, [isHydrated, checkPermission, checkNotificationPermission]),
+    }, [isHydrated, checkPermission]),
   );
 
   // GATE 1: Boot / hydration
@@ -77,33 +55,6 @@ export default function Index(): React.JSX.Element {
           onPress={() => router.replace(ROUTES.ROOT)}
         />
       </View>
-    );
-  }
-
-  // GATE 3.5: Wait for notification state to fully resolve before
-  // evaluating Gate 4, so we never judge it on stale defaults.
-  if (!isNotificationPermissionChecked || !isNotificationStoreHydrated) {
-    return (
-      <View style={[styles.centerWrapper, { backgroundColor: BACKGROUND_COLOR }]}>
-        <ActivityIndicator size="large" color={PRIMARY_COLOR} />
-      </View>
-    );
-  }
-
-  // GATE 4: Notification permission (soft gate, skippable)
-  if (!hasNotificationPermission && !notificationPromptDismissed) {
-    return (
-      <NotificationPermissionCard
-        onEnablePress={async () => {
-          await requestNotificationPermission();
-          router.replace(targetHomeRoute as any);
-        }}
-        onSkipPress={() => {
-          setNotificationPromptDismissed(true);
-          router.replace(targetHomeRoute as any);
-        }}
-        isLoading={isNotificationLoading}
-      />
     );
   }
 

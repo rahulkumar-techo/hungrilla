@@ -1,6 +1,6 @@
 import { Image as ExpoImage } from "expo-image";
 import { useRouter } from "expo-router";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   NativeScrollEvent,
@@ -13,15 +13,12 @@ import {
   View,
 } from "react-native";
 import { FlashList, ListRenderItem } from "@shopify/flash-list";
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Edge, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Screen from "@/components/layout/Screen";
 import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
 import Header from "@/components/ui/Header";
 import SearchBar from "@/components/ui/SearchBar";
-import HomeFilterBar from "@/components/ui/HomeFilterBar";
-import FilterBottomSheet from "@/components/ui/FilterBottomSheet";
 import SectionHeader from "@/components/SectionHeader";
 import MenuCard from "@/components/cards/MenuCard";
 import ProductCardSkeleton from "@/components/skeleton/ProductCardSkeleton";
@@ -176,127 +173,21 @@ export default function Home() {
   }, [categoriesApi, categoryCounts, menus.length]);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [isVegOnly, setIsVegOnly] = useState(false);
-  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
-  const filterSheetRef = useRef<BottomSheetModal>(null);
 
   const handleCategorySelect = useCallback((id: string) => {
     setSelectedCategory(id);
   }, []);
 
-  const handleToggleVeg = useCallback(() => {
-    setIsVegOnly((prev) => !prev);
-  }, []);
-
-  const toggleFilter = useCallback((value: string) => {
-    setSelectedFilters((prev) =>
-      prev.includes(value)
-        ? prev.filter((item) => item !== value)
-        : [...prev, value]
-    );
-  }, []);
-
-  const handleOpenFilters = useCallback(() => {
-    filterSheetRef.current?.present();
-  }, []);
-
-  const handleResetFilters = useCallback(() => {
-    setSelectedFilters([]);
-  }, []);
-
   const filteredMenus = useMemo(() => {
-    let list = menus;
-
-    // 1. Category Filter
     if (selectedCategory !== "all") {
-      list = list.filter((menu) => menu.category === selectedCategory);
+      return menus.filter((menu) => menu.category === selectedCategory);
     }
-
-    // 2. Veg / Non-Veg Preferences
-    if (
-      isVegOnly ||
-      selectedFilters.includes("veg_only") ||
-      selectedFilters.includes("Veg Only") ||
-      selectedFilters.includes("Veg")
-    ) {
-      list = list.filter((menu) => menu.vegOrNonVeg === "Veg");
-    } else if (
-      selectedFilters.includes("non_veg") ||
-      selectedFilters.includes("Non-Veg") ||
-      selectedFilters.includes("Non Veg")
-    ) {
-      list = list.filter(
-        (menu) =>
-          menu.vegOrNonVeg === "NonVeg" ||
-          (menu as any).vegOrNonVeg === "Non-Veg"
-      );
-    }
-
-    // 3. Customer Rating
-    if (
-      selectedFilters.includes("rating_45") ||
-      selectedFilters.includes("⭐ 4.5+")
-    ) {
-      list = list.filter((menu) => (menu.rating || 0) >= 4.5);
-    } else if (
-      selectedFilters.includes("rating_4") ||
-      selectedFilters.includes("rating_40") ||
-      selectedFilters.includes("⭐ 4.0+") ||
-      selectedFilters.includes("⭐ 4+")
-    ) {
-      list = list.filter((menu) => (menu.rating || 0) >= 4.0);
-    } else if (
-      selectedFilters.includes("rating_35") ||
-      selectedFilters.includes("⭐ 3.5+")
-    ) {
-      list = list.filter((menu) => (menu.rating || 0) >= 3.5);
-    }
-
-    // 4. Price Ranges
-    if (
-      selectedFilters.includes("price_under_150") ||
-      selectedFilters.includes("Under ₹150")
-    ) {
-      list = list.filter((menu) => menu.price < 150);
-    } else if (
-      selectedFilters.includes("price_150_300") ||
-      selectedFilters.includes("₹150 - ₹300")
-    ) {
-      list = list.filter((menu) => menu.price >= 150 && menu.price <= 300);
-    } else if (
-      selectedFilters.includes("price_above_300") ||
-      selectedFilters.includes("Above ₹300")
-    ) {
-      list = list.filter((menu) => menu.price > 300);
-    }
-
-    // 5. Sorting
-    if (
-      selectedFilters.includes("price_low") ||
-      selectedFilters.includes("Price: Low to High") ||
-      selectedFilters.includes("Lowest Price")
-    ) {
-      list = [...list].sort((a, b) => a.price - b.price);
-    } else if (
-      selectedFilters.includes("price_high") ||
-      selectedFilters.includes("Price: High to Low")
-    ) {
-      list = [...list].sort((a, b) => b.price - a.price);
-    } else if (
-      selectedFilters.includes("top_rated") ||
-      selectedFilters.includes("Top Rated") ||
-      selectedFilters.includes("Highest Rated")
-    ) {
-      list = [...list].sort((a, b) => (b.rating || 0) - (a.rating || 0));
-    }
-
-    return list;
-  }, [menus, selectedCategory, isVegOnly, selectedFilters]);
+    return menus;
+  }, [menus, selectedCategory]);
 
   // ── Progressive Pagination State ─────────────────────────────────────
   const [displayCount, setDisplayCount] = useState(INITIAL_BATCH_SIZE);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const onEndReachedCalledDuringMomentum = useRef(true);
 
   // Reset pagination when filtered list length changes
   useEffect(() => {
@@ -335,12 +226,6 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [filteredMenus.length, displayCount]);
 
-  const handleEndReached = useCallback(() => {
-    if (!onEndReachedCalledDuringMomentum.current && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-      onEndReachedCalledDuringMomentum.current = true;
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const openMenuDetails = useCallback(
     (menu: (typeof menus)[number]) => {
@@ -582,14 +467,6 @@ export default function Home() {
           tintColor={REFRESH_COLORS[0]}
         />
       }
-      overlay={
-        <FilterBottomSheet
-          ref={filterSheetRef}
-          selectedFilters={selectedFilters}
-          onToggleFilter={toggleFilter}
-          onResetFilters={handleResetFilters}
-        />
-      }
     >
       {/* 0. Top Hero Section */}
       <HomeScreenBannerAnimations
@@ -606,21 +483,13 @@ export default function Home() {
         <SearchBar onPress={handleSearchPress} />
       </HomeScreenBannerAnimations>
 
-      {/* 1. Sticky Category Slider & Filter Bar (stickyHeaderIndices={[1]}) */}
+      {/* 1. Sticky Category Slider (stickyHeaderIndices={[1]}) */}
       <View style={styles.categorySticky}>
         <CategorySlider
           data={normalizedCategories}
           selectedId={selectedCategory}
           onSelect={handleCategorySelect}
           loading={isCategoriesLoading}
-        />
-        <HomeFilterBar
-          isVegOnly={isVegOnly}
-          onToggleVeg={handleToggleVeg}
-          onOpenFilterModal={handleOpenFilters}
-          activeFilterCount={selectedFilters.length}
-          selectedFilters={selectedFilters}
-          onToggleFilter={toggleFilter}
         />
       </View>
 

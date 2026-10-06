@@ -1,83 +1,41 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
 import Screen from "@/components/layout/Screen";
 import ScreenHeader from "@/features/profile/components/ScreenHeader";
 import { theme } from "@/themes";
-import { useNotificationPermission } from "@/features/notification/hooks/useNotificationPermission";
 
 const Settings = () => {
-  const {
-    hasNotificationPermission,
-    checkNotificationPermission,
-    requestNotificationPermission,
-  } = useNotificationPermission();
-
-  const [pushEnabled, setPushEnabled] = useState(hasNotificationPermission);
-  const [localEnabled, setLocalEnabled] = useState(true);
-
-  // Silently check permission whenever screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      checkNotificationPermission();
-    }, [checkNotificationPermission])
-  );
-
-
-  const handleTogglePush = async (value: boolean) => {
-    if (value) {
-      if (!hasNotificationPermission) {
-        const granted = await requestNotificationPermission();
-        setPushEnabled(granted);
-      } else {
-        setPushEnabled(true);
-      }
-    } else {
-      setPushEnabled(false);
-    }
-  };
-
-  const handleToggleLocal = async (value: boolean) => {
-    if (value) {
-      if (!hasNotificationPermission) {
-        const granted = await requestNotificationPermission();
-        setLocalEnabled(granted);
-      } else {
-        setLocalEnabled(true);
-      }
-    } else {
-      setLocalEnabled(false);
-    }
-  };
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [hapticEnabled, setHapticEnabled] = useState(true);
 
   return (
     <Screen centerContentOnTablet safeArea={["top", "bottom"]}>
       <ScreenHeader title="Settings" />
 
       <View style={styles.content}>
-        <Text style={styles.sectionTitle}>Notifications</Text>
+        <Text style={styles.sectionTitle}>App Preferences</Text>
 
         <View style={styles.card}>
-          {/* Push Notifications */}
+          {/* Sound Effects */}
           <View style={styles.row}>
             <View style={styles.iconWrap}>
               <Ionicons
-                name="notifications-outline"
+                name="volume-high-outline"
                 size={18}
                 color={theme.colors.primary[500]}
               />
             </View>
             <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>Push Notifications</Text>
+              <Text style={styles.rowTitle}>Sound Effects</Text>
               <Text style={styles.rowDescription}>
-                Receive remote updates and order status alerts
+                Play audio feedback for orders and interactions
               </Text>
             </View>
             <Switch
-              value={pushEnabled && hasNotificationPermission}
-              onValueChange={handleTogglePush}
+              value={soundEnabled}
+              onValueChange={setSoundEnabled}
               trackColor={{
                 false: theme.colors.border.medium,
                 true: theme.colors.primary[500],
@@ -88,7 +46,7 @@ const Settings = () => {
 
           <View style={styles.divider} />
 
-          {/* Local Notifications */}
+          {/* Haptic Feedback */}
           <View style={styles.row}>
             <View style={styles.iconWrap}>
               <Ionicons
@@ -98,14 +56,14 @@ const Settings = () => {
               />
             </View>
             <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>Local Notifications</Text>
+              <Text style={styles.rowTitle}>Haptic Feedback</Text>
               <Text style={styles.rowDescription}>
-                Receive in-app alerts and immediate device updates
+                Vibrate on taps and state changes
               </Text>
             </View>
             <Switch
-              value={localEnabled}
-              onValueChange={handleToggleLocal}
+              value={hapticEnabled}
+              onValueChange={setHapticEnabled}
               trackColor={{
                 false: theme.colors.border.medium,
                 true: theme.colors.primary[500],

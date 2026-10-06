@@ -2,16 +2,19 @@ import { useSocket } from "@/hooks/useSocket";
 import { theme } from "@/themes";
 import { onOrderUpdated, OrderUpdatedEnvelope } from "@/utils/socketEvents";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSubmitReview } from "../hooks/useReview.hook";
@@ -30,6 +33,7 @@ import { useReviewModalStore } from "../store/reviewModal.store";
  */
 export const GlobalDeliveryReviewModal: React.FC = () => {
   const { socket } = useSocket();
+  const { height: windowHeight } = useWindowDimensions();
   const isOpen = useReviewModalStore((s) => s.isOpen);
   const orderData = useReviewModalStore((s) => s.orderData);
   const closeReviewModal = useReviewModalStore((s) => s.closeReviewModal);
@@ -42,6 +46,9 @@ export const GlobalDeliveryReviewModal: React.FC = () => {
   const [deliveryRating, setDeliveryRating] = useState<number>(5);
   const [reviewType, setReviewType] = useState<ReviewType>("restaurant");
   const [reviewText, setReviewText] = useState<string>("");
+  const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
+  const [keyboardHeight, setKeyboardHeight] = useState<number>(0);
+  const scrollViewRef = useRef<ScrollView>(null);
 
   const submitMutation = useSubmitReview();
 
@@ -77,6 +84,34 @@ export const GlobalDeliveryReviewModal: React.FC = () => {
     };
   }, [socket, handleOrderUpdated]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setKeyboardHeight(0);
+      return;
+    }
+
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 50);
+    });
+
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [isOpen]);
+
 const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
   0: { label: "Tap to rate", emoji: "⭐" },
   1: { label: "Terrible", emoji: "😠" },
@@ -87,12 +122,23 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
 };
 
   const handleClose = () => {
+    Keyboard.dismiss();
+    setKeyboardHeight(0);
     setRating(0);
     setFoodRating(0);
     setDeliveryRating(0);
     setReviewType("restaurant");
     setReviewText("");
+    setIsInputFocused(false);
     closeReviewModal();
+  };
+
+  const handleOverlayPress = () => {
+    if (keyboardHeight > 0) {
+      Keyboard.dismiss();
+    } else {
+      handleClose();
+    }
   };
 
   const handleSubmit = async () => {
@@ -210,9 +256,19 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
       statusBarTranslucent
       onRequestClose={handleClose}
     >
-      <View style={styles.backdrop}>
-        <Pressable style={styles.overlayPressable} onPress={handleClose} />
-        <View style={styles.container}>
+      <View style={[styles.backdrop, { paddingBottom: keyboardHeight }]}>
+        <Pressable style={styles.overlayPressable} onPress={handleOverlayPress} />
+        <View
+          style={[
+            styles.container,
+            {
+              maxHeight:
+                keyboardHeight > 0
+                  ? Math.max(windowHeight - keyboardHeight - 40, 280)
+                  : "88%",
+            },
+          ]}
+        >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTitleWrap}>
@@ -238,7 +294,11 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
           </View>
 
           <ScrollView
+            ref={scrollViewRef}
+            style={styles.scroll}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             contentContainerStyle={styles.scrollContent}
           >
             {/* Review Type Tabs */}
@@ -275,17 +335,44 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; emoji: string }> = {
             </View>
 
             {/* Feedback Text Input */}
-            <Text style={styles.sectionTitle}>Write your feedback (optional)</Text>
-            <TextInput
-              style={styles.textInput}
-              multiline
-              numberOfLines={4}
-              placeholder="Tell others what you enjoyed or how the food was..."
-              placeholderTextColor={theme.colors.text.tertiary}
-              value={reviewText}
-              onChangeText={setReviewText}
-              textAlignVertical="top"
-            />
+            <View style={styles.inputSection}>
+              <View style={styles.inputHeaderRow}>
+                <Text style={styles.sectionTitle}>Write your feedback (optional)</Text>
+                <View style={styles.inputHeaderRight}>
+                  {keyboardHeight > 0 && (
+                    <Pressable
+                      onPress={() => Keyboard.dismiss()}
+                      hitSlop={8}
+                      style={styles.doneBtn}
+                    >
+                      <Text style={styles.doneBtnText}>Done</Text>
+                    </Pressable>
+                  )}
+                  <Text style={styles.charCountText}>{reviewText.length}/500</Text>
+                </View>
+              </View>
+              <TextInput
+                style={[
+                  styles.textInput,
+                  isInputFocused && styles.textInputFocused,
+                ]}
+                multiline
+                numberOfLines={4}
+                maxLength={500}
+                placeholder="Tell others what you enjoyed or how the food was..."
+                placeholderTextColor={theme.colors.text.tertiary}
+                value={reviewText}
+                onChangeText={setReviewText}
+                onFocus={() => {
+                  setIsInputFocused(true);
+                  setTimeout(() => {
+                    scrollViewRef.current?.scrollToEnd({ animated: true });
+                  }, 100);
+                }}
+                onBlur={() => setIsInputFocused(false)}
+                textAlignVertical="top"
+              />
+            </View>
           </ScrollView>
 
           {/* Action Buttons */}
@@ -329,7 +416,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   overlayPressable: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
   },
   container: {
     backgroundColor: theme.colors.surface.primary,
@@ -337,8 +424,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: theme.spacing[4],
     paddingTop: theme.spacing[4],
-    paddingBottom: theme.spacing[6],
-    maxHeight: "88%",
+    paddingBottom: Platform.OS === "ios" ? theme.spacing[6] : theme.spacing[5],
+    flexShrink: 1,
     ...theme.shadow.lg,
   },
   header: {
@@ -379,6 +466,9 @@ const styles = StyleSheet.create({
     padding: theme.spacing[1],
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.surface.secondary,
+  },
+  scroll: {
+    flexShrink: 1,
   },
   scrollContent: {
     gap: theme.spacing[3],
@@ -482,6 +572,35 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: theme.colors.border.light,
   },
+  inputSection: {
+    gap: 6,
+  },
+  inputHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  inputHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  doneBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.primary[50],
+  },
+  doneBtnText: {
+    fontFamily: theme.typography.family.bold,
+    fontSize: theme.typography.size.xs,
+    color: theme.colors.primary[500],
+  },
+  charCountText: {
+    fontFamily: theme.typography.family.regular,
+    fontSize: theme.typography.size.xs,
+    color: theme.colors.text.tertiary,
+  },
   textInput: {
     backgroundColor: theme.colors.surface.secondary,
     borderRadius: theme.radius.md,
@@ -489,9 +608,14 @@ const styles = StyleSheet.create({
     fontFamily: theme.typography.family.regular,
     fontSize: theme.typography.size.sm,
     color: theme.colors.text.primary,
-    minHeight: 85,
-    borderWidth: 1,
+    minHeight: 100,
+    maxHeight: 140,
+    borderWidth: 1.5,
     borderColor: theme.colors.border.light,
+  },
+  textInputFocused: {
+    borderColor: theme.colors.primary[500],
+    backgroundColor: theme.colors.surface.primary,
   },
   footer: {
     paddingTop: theme.spacing[2],

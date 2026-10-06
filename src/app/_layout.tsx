@@ -18,9 +18,6 @@ import { OfflineBanner } from "@/components/ui/OfflineBanner";
 
 import { theme } from "@/themes";
 import soundService from "@/services/sound.service";
-import { usePushNotifications } from '@/features/notification/hooks/usePushNotifications';
-import { useNotificationListener } from '@/features/notification/hooks/useNotificationListener';
-import { useNotificationNavigation } from '@/features/notification/hooks/useNotificationNavigation';
 import { enableScreens } from 'react-native-screens';
 import { screenTransition } from "@/utils/transitions";
 import { useScreenProfiler } from "@/hooks/usePerformanceMonitor";
@@ -69,15 +66,7 @@ export default function RootLayout() {
         setCustomAnimDone(true);
     }, []);
 
-    // Requests notification permission, registers the Expo push token,
-    // and sends it to the backend after the user is authenticated.
-    usePushNotifications();
 
-    // Listens for incoming notifications while the app is running
-    useNotificationListener();
-
-    // Handles notification tap events and deep-links users to the appropriate screen.
-    useNotificationNavigation();
 
     return (
         <KeyboardProvider>
