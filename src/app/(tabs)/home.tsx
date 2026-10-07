@@ -19,10 +19,8 @@ import Screen from "@/components/layout/Screen";
 import CategorySlider, { Category } from "@/components/sliders/CategorySlider";
 import Header from "@/components/ui/Header";
 import SearchBar from "@/components/ui/SearchBar";
-import SectionHeader from "@/components/SectionHeader";
 import MenuCard from "@/components/cards/MenuCard";
 import ProductCardSkeleton from "@/components/skeleton/ProductCardSkeleton";
-import OfferComponent from "@/features/offer/components/OfferCardComponent";
 import HomeScreenBannerAnimations from "@/components/animations/HomeScreenBannerAnimations";
 
 import { useUserStore } from "@/store/user.store";
@@ -30,7 +28,6 @@ import { useAddressStore } from "@/store/address.store";
 import { setTabBarHidden, showTabBarImmediately } from "@/store/tabBarVisibility";
 import { theme } from "@/themes";
 import { useDeviceType } from "@/hooks/useDeviceType";
-import { useOffers } from "@/features/offersAndCupons/hooks/useOffersQuery.hook";
 import { useLocation } from "@/features/location/hooks/Usecustomerlocation";
 import { Menu, useMenus } from "@/features/menus";
 import { useMenusCategories } from "@/features/menus/hooks/useMenusCategoriesQuery";
@@ -78,14 +75,7 @@ const DEFAULT_CATEGORY_FALLBACK_IMAGE =
 
 const SCREEN_SAFE_AREA: Edge[] = ["top", "bottom"];
 
-const OFFER_FALLBACK_IMAGES = [
-  require("@/assets/images/offers/img-1.webp"),
-  require("@/assets/images/offers/img-2.webp"),
-  require("@/assets/images/offers/img-3.webp"),
-];
-const OFFER_ACCENT_COLORS = ["#16A34A", "#9333EA", "#2563EB", "#D97706", "#E11D48"];
 const REFRESH_COLORS = [theme.colors.primary[500]];
-const OfferSeparator = () => <View style={{ width: 5 }} />;
 
 const GAP = theme.layout.cardGap;
 const INITIAL_BATCH_SIZE = 12;
@@ -105,7 +95,6 @@ export default function Home() {
     isLoading: isCategoriesLoading,
     refetch: refetchCategories,
   } = useMenusCategories();
-  const { data: apiOffers = [], refetch: refetchOffers } = useOffers();
   const { location, syncIfLocationChanged } = useLocation();
   const selectedAddressLine = useAddressStore((s) => s.selectedAddress?.addressLine);
 
@@ -117,13 +106,13 @@ export default function Home() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refetchMenus(), refetchCategories(), refetchOffers()]);
+      await Promise.all([refetchMenus(), refetchCategories()]);
     } catch (error) {
       console.error("Pull-to-refresh data sync execution failure:", error);
     } finally {
       setRefreshing(false);
     }
-  }, [refetchMenus, refetchCategories, refetchOffers]);
+  }, [refetchMenus, refetchCategories]);
 
   // ── Category normalization ──────────────────────────────────────────
   const categoryCounts = useMemo(() => {
@@ -259,72 +248,7 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [syncIfLocationChanged, userLocation]);
 
-  const liveOffers = useMemo(() => {
-    if (!apiOffers || apiOffers.length === 0) return [];
-    return apiOffers.map((o, index) => {
-      const discountLabel = o.discountPercent
-        ? `${o.discountPercent}% OFF`
-        : o.maxDiscount
-        ? `₹${o.maxDiscount} OFF`
-        : "SPECIAL OFFER";
-      const subtitle =
-        o.description ||
-        (o.minOrderAmount ? `on orders above ₹${o.minOrderAmount}` : "Valid for today");
-      const validTill = o.validTill
-        ? `Valid till ${new Date(o.validTill).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "short",
-          })}`
-        : "Limited time";
 
-      return {
-        id: o.id || o.code || `offer-${index}`,
-        title: o.title || discountLabel,
-        subtitle,
-        couponCode: o.code,
-        validTill,
-        accentColor: OFFER_ACCENT_COLORS[index % OFFER_ACCENT_COLORS.length],
-        image: OFFER_FALLBACK_IMAGES[index % OFFER_FALLBACK_IMAGES.length],
-      };
-    });
-  }, [apiOffers]);
-
-  const offersListRef = useRef<any>(null);
-  const offersIndexRef = useRef(0);
-
-  useEffect(() => {
-    if (liveOffers.length <= 1) return;
-    const interval = setInterval(() => {
-      if (!offersListRef.current) return;
-      offersIndexRef.current = (offersIndexRef.current + 1) % liveOffers.length;
-      try {
-        offersListRef.current.scrollToIndex({
-          index: offersIndexRef.current,
-          animated: true,
-        });
-      } catch {
-        // Safe catch
-      }
-    }, 4000);
-
-    return () => clearInterval(interval);
-  }, [liveOffers.length]);
-
-  const renderOfferItem = useCallback(
-    ({ item }: { item: (typeof liveOffers)[number] }) => (
-      <OfferComponent
-        title={item.title}
-        subtitle={item.subtitle}
-        couponCode={item.couponCode}
-        validTill={item.validTill}
-        accentColor={item.accentColor}
-        image={item.image}
-      />
-    ),
-    []
-  );
-
-  const offerKeyExtractor = useCallback((item: (typeof liveOffers)[number]) => item.id, []);
 
   const handleLocationPress = useCallback(() => {
     router.push("/addresses");
@@ -493,22 +417,7 @@ export default function Home() {
         />
       </View>
 
-      {/* 2. Best Offers Section */}
-      {liveOffers.length > 0 && (
-        <View style={styles.offersSection}>
-          <SectionHeader title="Best offers for you" icon="gift" />
-          <FlashList
-            ref={offersListRef}
-            data={liveOffers}
-            keyExtractor={offerKeyExtractor}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            renderItem={renderOfferItem}
-            ItemSeparatorComponent={OfferSeparator}
-            contentContainerStyle={styles.offersListContent}
-          />
-        </View>
-      )}
+
 
       {/* 3. Menus Section */}
       <View style={styles.menusSectionContainer}>
@@ -557,12 +466,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background.primary,
     zIndex: 100,
   },
-  offersSection: {
-    marginTop: 4,
-  },
-  offersListContent: {
-    paddingBottom: 4,
-  },
+
   menusSectionContainer: {
     marginTop: 4,
     flex: 1,
